@@ -568,3 +568,10 @@ input, textarea { font: inherit; color: inherit; }
   font-size: 16px; line-height: 1.4; padding: 8px 0; max-height: 150px; align-self: center;
 }
 .field textarea::placeholder { color: var(--muted); }
+
+/* Connection status (family lists) */
+.net-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: 11px; font-size: 13px; font-weight: 600; margin-left: -2px; }
+.net-pill.off { background: var(--surface2); color: var(--ink); box-shadow: inset 0 0 0 .5px var(--hairline); }
+.net-pill.sync { background: var(--accent-soft); color: var(--accent-text); }
+.off-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: breathe 1s ease-in-out infinite; }

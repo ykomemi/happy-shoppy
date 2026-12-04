@@ -219,5 +219,10 @@
     "goToday": "Avui",
     "notesCount_one": "{{count}} nota",
     "notesCount_other": "{{count}} notes"
+  },
+  "offline": {
+    "status": "Sense connexió, els canvis se sincronitzaran",
+    "syncing": "Sincronitzant canvis…",
+    "needsConnection": "Això necessita connexió"
   }
 }

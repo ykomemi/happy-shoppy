@@ -219,5 +219,10 @@
     "goToday": "Today",
     "notesCount_one": "{{count}} note",
     "notesCount_other": "{{count}} notes"
+  },
+  "offline": {
+    "status": "Offline, changes will sync",
+    "syncing": "Syncing changes…",
+    "needsConnection": "This needs a connection"
   }
 }

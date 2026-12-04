@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 import { KIND_ORDER, myItemsKey, myHistoryKey } from './kinds';
+import {
+  storedUser, itemsCacheKey, historyCacheKey, readCache, writeCache,
+  enqueue, flush, pendingOps, applyOps, onFlushed, noteResult, isNetworkError, isOffline, newId, clearOfflineData,
+} from './offline';
 
 const FAMILY_ID = 'family_komemi';
 
@@ -11,27 +15,46 @@ function persist(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
 }
 
+export class OfflineError extends Error {}
+
+// Family list as last seen, with changes that are still waiting to sync
+function familySnapshot(kind) {
+  return applyOps(readCache(itemsCacheKey(kind)) || [], pendingOps(kind));
+}
+const sortNewest = (rows) => [...rows].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
 // scope: "my" (this phone) | "family" (Supabase, live)
 // kind:  "shopping" | "travel" | "notes" | null (home screen — nothing loaded)
 export function useShoppingList(scope = "family", kind = "shopping") {
-  const [user, setUser] = useState(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [items, setItems] = useState(() => scope === "my" && kind ? load(myItemsKey(kind), []) : []);
-  const [history, setHistory] = useState(() => scope === "my" && kind ? load(myHistoryKey(kind), []) : []);
-  const [loading, setLoading] = useState(() => scope !== "my" && !!kind);
+  // Open straight from the saved sign-in: no network round-trip needed
+  const [user, setUser] = useState(() => storedUser());
+  const [authReady, setAuthReady] = useState(() => !!storedUser());
+  const [items, setItems] = useState(() => {
+    if (!kind) return [];
+    return scope === "my" ? load(myItemsKey(kind), []) : familySnapshot(kind);
+  });
+  const [history, setHistory] = useState(() => {
+    if (!kind) return [];
+    return scope === "my" ? load(myHistoryKey(kind), []) : (readCache(historyCacheKey(kind)) || []);
+  });
+  const [loading, setLoading] = useState(() => scope !== "my" && !!kind && !readCache(itemsCacheKey(kind)));
 
   const itemsKey = kind ? myItemsKey(kind) : null;
   const histKey = kind ? myHistoryKey(kind) : null;
   const by = () => user?.user_metadata?.full_name || 'Someone';
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
+    // Confirm the sign-in in the background. A network failure keeps the user
+    // signed in; only an explicit "no session" from Supabase signs them out.
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (session?.user) setUser(session.user);
+      else if (!error) setUser(null);
       setAuthReady(true);
+    }).catch(() => setAuthReady(true));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') { setUser(null); clearOfflineData(); }
+      else if (session?.user) { setUser(session.user); flush(); }
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => setUser(session?.user ?? null)
-    );
     return () => subscription.unsubscribe();
   }, []);
 
@@ -50,22 +73,45 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       return;
     }
 
-    setLoading(true);
-    setItems([]);
-    setHistory([]);
+    // Show the saved copy immediately, then refresh from the server
+    const cached = readCache(itemsCacheKey(kind));
+    setItems(familySnapshot(kind));
+    setHistory(readCache(historyCacheKey(kind)) || []);
+    setLoading(!cached);
     let alive = true;
 
     supabase.from('families')
       .upsert({ id: FAMILY_ID })
-      .then(() => {});
+      .then(() => {}, () => {});
 
-    const fetchItems = () => supabase.from('items')
-      .select('*')
-      .eq('family_id', FAMILY_ID)
-      .eq('list_type', kind)
-      .order('created_at', { ascending: false })
-      .then(({ data }) => { if (alive) { setItems(data || []); setLoading(false); } });
-    fetchItems();
+    const fetchItems = async () => {
+      const res = await supabase.from('items')
+        .select('*')
+        .eq('family_id', FAMILY_ID)
+        .eq('list_type', kind)
+        .order('created_at', { ascending: false });
+      noteResult(res);
+      if (!alive) return;
+      if (res.error) { setLoading(false); return; } // offline: keep showing the saved copy
+      writeCache(itemsCacheKey(kind), res.data || []);
+      setItems(sortNewest(applyOps(res.data || [], pendingOps(kind))));
+      setLoading(false);
+    };
+    const fetchHistory = async () => {
+      const res = await supabase.from('history')
+        .select('*')
+        .eq('family_id', FAMILY_ID)
+        .eq('list_type', kind)
+        .order('created_at', { ascending: false });
+      noteResult(res);
+      if (!alive || res.error) return;
+      writeCache(historyCacheKey(kind), res.data || []);
+      setHistory(res.data || []);
+    };
+
+    // send anything queued first, then load fresh data
+    flush().finally(() => { fetchItems(); fetchHistory(); });
+    const off = onFlushed(fetchItems);
 
     const channel = supabase
       .channel('items-changes-' + kind)
@@ -77,15 +123,22 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       }, fetchItems)
       .subscribe();
 
-    supabase.from('history')
-      .select('*')
-      .eq('family_id', FAMILY_ID)
-      .eq('list_type', kind)
-      .order('created_at', { ascending: false })
-      .then(({ data }) => { if (alive) setHistory(data || []); });
-
-    return () => { alive = false; supabase.removeChannel(channel); };
+    return () => { alive = false; off(); supabase.removeChannel(channel); };
   }, [user, scope, kind]);
+
+  // Apply a family change locally and to the saved copy, queue it, try to send.
+  // Replaying ops on the saved copy later is safe: inserts are de-duplicated
+  // by id, updates and deletes are idempotent.
+  function familyChange(op) {
+    enqueue({ kind, ...op });
+    setItems(prev => sortNewest(applyOps(prev, [op])));
+    writeCache(itemsCacheKey(kind), applyOps(readCache(itemsCacheKey(kind)) || [], [op]));
+    flush();
+  }
+
+  function requireOnline() {
+    if (isOffline()) throw new OfflineError("offline");
+  }
 
   async function addItem(name, qty = '', emoji = '🛒') {
     if (scope === "my") {
@@ -100,13 +153,13 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       setItems(updated);
       return newItem;
     }
-    const { data } = await supabase.from('items').insert({
-      family_id: FAMILY_ID, list_type: kind,
-      name, qty, emoji,
-      done: false,
-      added_by: by(),
-    }).select().single();
-    return data;
+    const row = {
+      id: newId(), family_id: FAMILY_ID, list_type: kind,
+      name, qty, emoji, done: false, added_by: by(), done_by: null,
+      created_at: new Date().toISOString(),
+    };
+    familyChange({ type: 'insert', row });
+    return row;
   }
 
   async function updateItem(id, patch) {
@@ -116,8 +169,7 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       setItems(updated);
       return;
     }
-    setItems(prev => prev.map(item => item.id === id ? { ...item, ...patch } : item));
-    await supabase.from('items').update(patch).eq('id', id);
+    familyChange({ type: 'update', id, patch });
   }
 
   async function toggleItem(id, currentDone) {
@@ -128,7 +180,7 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       setItems(updated);
       return;
     }
-    await supabase.from('items').update(patch).eq('id', id);
+    familyChange({ type: 'update', id, patch });
   }
 
   async function deleteItem(id) {
@@ -138,7 +190,7 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       setItems(updated);
       return;
     }
-    await supabase.from('items').delete().eq('id', id);
+    familyChange({ type: 'delete', id });
   }
 
   async function clearItems(historyLimit) {
@@ -157,9 +209,13 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       setItems([]);
       return;
     }
-    await supabase.from('history').insert({
+    requireOnline();
+    await flush();
+    const ins = await supabase.from('history').insert({
       family_id: FAMILY_ID, list_type: kind, date, items, saved_by: by(),
     });
+    noteResult(ins);
+    if (ins.error) { if (isNetworkError(ins)) throw new OfflineError("offline"); throw ins.error; }
     const { data: allHistory } = await supabase
       .from('history')
       .select('id, created_at')
@@ -174,12 +230,15 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       .delete()
       .eq('family_id', FAMILY_ID)
       .eq('list_type', kind);
+    setItems([]);
+    writeCache(itemsCacheKey(kind), []);
     const { data } = await supabase.from('history')
       .select('*')
       .eq('family_id', FAMILY_ID)
       .eq('list_type', kind)
       .order('created_at', { ascending: false });
     setHistory(data || []);
+    writeCache(historyCacheKey(kind), data || []);
   }
 
   async function clearHistory() {
@@ -188,8 +247,10 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       setHistory([]);
       return;
     }
+    requireOnline();
     await supabase.from('history').delete().eq('family_id', FAMILY_ID).eq('list_type', kind);
     setHistory([]);
+    writeCache(historyCacheKey(kind), []);
   }
 
   // Settings → "Clear all history": every list type, current scope
@@ -199,7 +260,11 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       setHistory([]);
       return;
     }
-    await supabase.from('history').delete().eq('family_id', FAMILY_ID);
+    requireOnline();
+    const res = await supabase.from('history').delete().eq('family_id', FAMILY_ID);
+    noteResult(res);
+    if (isNetworkError(res)) throw new OfflineError("offline");
+    KIND_ORDER.forEach(k => writeCache(historyCacheKey(k), []));
     setHistory([]);
   }
 
@@ -208,21 +273,25 @@ export function useShoppingList(scope = "family", kind = "shopping") {
     if (!list?.length) return;
     const fresh = list.map((item, i) => ({
       name: item.name, qty: item.qty || '', emoji: item.emoji || '🛒', done: false, added_by: by(),
-      ...(scope === "my" ? {
-        id: `my-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
-        list_type: kind,
-        created_at: new Date(Date.now() - i).toISOString(),
-      } : {}),
+      list_type: kind,
+      created_at: new Date(Date.now() - i).toISOString(),
       // notes keep their original date so the calendar stays truthful
       ...(kind === "notes" && item.created_at ? { created_at: item.created_at } : {}),
     }));
     if (scope === "my") {
-      const updated = [...fresh, ...load(itemsKey, [])];
+      const updated = [
+        ...fresh.map((f, i) => ({ ...f, id: `my-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}` })),
+        ...load(itemsKey, []),
+      ];
       persist(itemsKey, updated);
       setItems(updated);
       return;
     }
-    await supabase.from('items').insert(fresh.map(f => ({ ...f, family_id: FAMILY_ID, list_type: kind })));
+    const ops = fresh.map(f => ({ type: 'insert', row: { ...f, id: newId(), family_id: FAMILY_ID, done_by: null } }));
+    ops.forEach(op => enqueue({ kind, ...op }));
+    setItems(prev => sortNewest(applyOps(prev, ops)));
+    writeCache(itemsCacheKey(kind), applyOps(readCache(itemsCacheKey(kind)) || [], ops));
+    flush();
   }
 
   async function restoreHistory(entry) {
@@ -231,15 +300,18 @@ export function useShoppingList(scope = "family", kind = "shopping") {
     await addMany(entry.items);
   }
 
+  // Used by "Move to family list": queued, so it also works offline
   async function addItemToFamily(name, qty = '', emoji = '🛒', extra = {}) {
-    const { data } = await supabase.from('items').insert({
-      family_id: FAMILY_ID, list_type: kind,
-      name, qty, emoji,
-      done: false,
-      added_by: by(),
+    const row = {
+      id: newId(), family_id: FAMILY_ID, list_type: kind,
+      name, qty, emoji, done: false, added_by: by(), done_by: null,
+      created_at: new Date().toISOString(),
       ...extra,
-    }).select().single();
-    return data;
+    };
+    enqueue({ kind, type: 'insert', row });
+    writeCache(itemsCacheKey(kind), applyOps(readCache(itemsCacheKey(kind)) || [], [{ type: 'insert', row }]));
+    flush();
+    return row;
   }
 
   const login = () => supabase.auth.signInWithOAuth({
@@ -247,7 +319,7 @@ export function useShoppingList(scope = "family", kind = "shopping") {
     options: { redirectTo: window.location.origin }
   });
 
-  const logout = () => supabase.auth.signOut();
+  const logout = async () => { await supabase.auth.signOut(); clearOfflineData(); setUser(null); };
 
   return {
     user, authReady, loading, items, history,
@@ -259,24 +331,33 @@ export function useShoppingList(scope = "family", kind = "shopping") {
 
 // Counts + previews for the home screen (all kinds, one scope)
 export function useListSummaries(user, scope, active) {
-  const [summary, setSummary] = useState(() => summarise(scope === "my" ? readMy() : []));
+  const [summary, setSummary] = useState(() => summarise(scope === "my" ? readMy() : readFamilyCache()));
 
   useEffect(() => {
     if (!active) return;
     if (scope === "my") { setSummary(summarise(readMy())); return; }
+    setSummary(summarise(readFamilyCache()));
     if (!user) return;
     let alive = true;
-    const fetchAll = () => supabase.from('items')
-      .select('id,name,done,list_type,created_at,emoji')
-      .eq('family_id', FAMILY_ID)
-      .order('created_at', { ascending: false })
-      .then(({ data }) => { if (alive) setSummary(summarise(data || [])); });
-    fetchAll();
+    const fetchAll = async () => {
+      const res = await supabase.from('items')
+        .select('*')
+        .eq('family_id', FAMILY_ID)
+        .order('created_at', { ascending: false });
+      noteResult(res);
+      if (!alive) return;
+      if (res.error) { setSummary(summarise(readFamilyCache())); return; }
+      // refresh each list's saved copy while we're at it
+      for (const k of KIND_ORDER) writeCache(itemsCacheKey(k), res.data.filter(r => (r.list_type || 'shopping') === k));
+      setSummary(summarise(readFamilyCache()));
+    };
+    flush().finally(fetchAll);
+    const off = onFlushed(fetchAll);
     const channel = supabase
       .channel('items-summary')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter: `family_id=eq.${FAMILY_ID}` }, fetchAll)
       .subscribe();
-    return () => { alive = false; supabase.removeChannel(channel); };
+    return () => { alive = false; off(); supabase.removeChannel(channel); };
   }, [user, scope, active]);
 
   return summary;
@@ -286,10 +367,14 @@ function readMy() {
   return KIND_ORDER.flatMap(k => load(myItemsKey(k), []).map(i => ({ ...i, list_type: k })));
 }
 
+function readFamilyCache() {
+  return KIND_ORDER.flatMap(k => familySnapshot(k).map(i => ({ ...i, list_type: k })));
+}
+
 function summarise(rows) {
   const out = {};
   for (const k of KIND_ORDER) {
-    const list = rows.filter(r => (r.list_type || 'shopping') === k);
+    const list = sortNewest(rows.filter(r => (r.list_type || 'shopping') === k));
     const open = list.filter(r => !r.done);
     out[k] = { total: list.length, open: open.length, preview: (k === "notes" ? list : open).slice(0, 3) };
   }

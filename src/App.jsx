@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useShoppingList, useListSummaries } from './useShoppingList';
+import { useShoppingList, useListSummaries, OfflineError } from './useShoppingList';
+import { isOffline } from "./offline";
 import { THEMES, applyTheme } from "./theme";
 import { getEmojiFor } from "./emoji";
 import { KINDS, myItemsKey, voicePrompt, photoPrompt } from "./kinds";
@@ -283,9 +284,18 @@ export default function App() {
     showToast(t('notes.saved'));
   }
 
+  // Runs an action that needs the server; explains instead of failing offline
+  async function online(fn) {
+    if (activeList === "family" && isOffline()) { showToast(t('offline.needsConnection')); return false; }
+    try { await fn(); return true; }
+    catch (e) {
+      if (e instanceof OfflineError) { showToast(t('offline.needsConnection')); return false; }
+      console.error(e); showToast(t('list.couldntRead')); return false;
+    }
+  }
+
   async function clearAll() {
-    await clearItems(settings.historyLimit);
-    showToast(t('clear.savedToHistory'));
+    if (await online(() => clearItems(settings.historyLimit))) showToast(t('clear.savedToHistory'));
   }
 
   async function restoreList(entry) {
@@ -327,8 +337,7 @@ export default function App() {
   }
 
   async function handleClearHistory() {
-    await clearAllHistory();
-    showToast(t('settings.historyCleared'));
+    if (await online(() => clearAllHistory())) showToast(t('settings.historyCleared'));
   }
 
   function shareList() {
@@ -377,6 +386,7 @@ export default function App() {
   }
 
   function startVoice() {
+    if (isOffline()) { showToast(t('offline.needsConnection')); return; }
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { showToast(t('list.voiceNotSupported')); return; }
     if (listening) { try { voiceRef.current?.stop(); } catch {} return; }
@@ -409,6 +419,11 @@ export default function App() {
       recognition.start();
       voiceTimer.current = setTimeout(() => { try { recognition.stop(); } catch {} }, kind === "notes" ? 30000 : 5000);
     } catch { showToast(t('list.voiceNotSupported')); }
+  }
+
+  function pickPhoto() {
+    if (isOffline()) { showToast(t('offline.needsConnection')); return; }
+    fileRef.current.click();
   }
 
   async function handleImage(e) {
@@ -550,7 +565,7 @@ export default function App() {
           kind={kind}
           input={input} setInput={setInput} onSubmit={addManual}
           onVoice={startVoice} listening={listening}
-          onCamera={() => fileRef.current.click()}
+          onCamera={pickPhoto}
           busyText={busyText}
           suggestions={suggestions} onPickSuggestion={pickSuggestion}
           onFocusChange={setInputFocused} kbOpen={inputFocused}
