@@ -5,6 +5,7 @@ import { ItemRow } from "./ItemRow";
 import { Segmented } from "./Segmented";
 import { getEmojiFor } from "../emoji";
 import { TRAVEL_TEMPLATES } from "../kinds";
+import { useNet } from "../offline";
 
 export function firstName(full) {
   return (full || "").trim().split(/\s+/)[0] || "";
@@ -31,7 +32,11 @@ export function PageHeader({ title, sub, actions, onBack }) {
 
 export function ScopeSub({ scope }) {
   const { t } = useTranslation();
-  return scope === "family" ? <><span className="live-dot" />{t("list.liveFamily")}</> : t("list.onlyYou");
+  const { offline, pending } = useNet();
+  if (scope !== "family") return t("list.onlyYou");
+  if (offline) return <span className="net-pill off" role="status"><span className="off-dot" />{t("offline.status")}</span>;
+  if (pending) return <span className="net-pill sync" role="status"><span className="sync-dot" />{t("offline.syncing")}</span>;
+  return <><span className="live-dot" />{t("list.liveFamily")}</>;
 }
 
 export function ScopeSwitch({ scope, onChange }) {
