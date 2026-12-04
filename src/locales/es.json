@@ -1,5 +1,5 @@
 {
-  "appTitle": "Mi Lista de la Compra",
+  "appTitle": "Listas en familia",
   "themes": {
     "default": "Clásico",
     "princess": "Mi Lista Real",
@@ -70,13 +70,14 @@
     "title": "Historial",
     "empty": "Sin historial aún",
     "emptySub": "Cuando limpias una lista, se guarda aquí para volver a usarla.",
-    "items": "{{count}} artículos",
     "more": "+{{count}} más",
     "restore": "Restaurar",
     "restored": "¡Lista restaurada!",
     "showAll": "Ver todo",
     "hide": "Ocultar",
-    "savedBy": "Guardado por {{name}}"
+    "savedBy": "Guardado por {{name}}",
+    "items_other": "{{count}} artículos",
+    "items_one": "1 artículo"
   },
   "settings": {
     "title": "Ajustes",
@@ -107,7 +108,7 @@
   },
   "completion": "🎉 ¡Listo! Todo está en el carro",
   "themeNames": {
-    "default": "Clásico",
+    "default": "Crema",
     "princess": "Princesa",
     "soccer": "Fútbol",
     "nature": "Naturaleza",
@@ -115,8 +116,108 @@
     "barcelona": "Barça"
   },
   "login": {
-    "tagline": "Una lista de la compra para toda la familia.",
+    "tagline": "La compra, los viajes y las notas, compartidos con toda la familia.",
     "continue": "Continuar con Google",
     "footnote": "Los cambios llegan al instante a todos los móviles de la familia."
+  },
+  "home": {
+    "title": "Listas",
+    "settings": "Ajustes",
+    "back": "Listas"
+  },
+  "kinds": {
+    "shopping": {
+      "name": "Compra",
+      "toDo": "Por comprar",
+      "doneSection": "En el carro",
+      "progress": "de {{total}} en el carro",
+      "allDone": "Todo está en el carro",
+      "homeCount": "{{count}} por comprar",
+      "homeEmpty": "Nada por comprar",
+      "placeholder": "Añadir un artículo",
+      "emptyMyTitle": "Tu lista está vacía",
+      "emptyMySub": "Escribe, habla o escanea una foto abajo. Solo tú ves esta lista.",
+      "emptyFamilyTitle": "La lista familiar está vacía",
+      "emptyFamilySub": "Lo que añadas aquí aparece al momento en el móvil de todos.",
+      "completion": "🎉 ¡Listo! Todo está en el carro",
+      "clearAction": "Limpiar y guardar en el historial",
+      "clearTitle": "¿Guardar y limpiar la lista?",
+      "historyTitle": "Historial",
+      "historyEmpty": "Aún no hay historial",
+      "historyEmptySub": "Cuando limpias una lista, se guarda aquí para volver a usarla."
+    },
+    "travel": {
+      "name": "Viajes",
+      "toDo": "Por hacer",
+      "doneSection": "Listo",
+      "progress": "de {{total}} listos",
+      "allDone": "Todo listo para el viaje",
+      "homeCount": "{{count}} por hacer",
+      "homeEmpty": "Ningún viaje previsto",
+      "placeholder": "Añadir algo para llevar o hacer",
+      "emptyMyTitle": "Planea un viaje",
+      "emptyMySub": "Empieza con una plantilla o añade lo tuyo. Solo tú ves esta lista.",
+      "emptyFamilyTitle": "Planea un viaje en familia",
+      "emptyFamilySub": "Empieza con una plantilla o añade lo tuyo. Todos lo ven al momento.",
+      "completion": "🧳 ¡Todo listo! Buen viaje",
+      "clearAction": "Limpiar y guardar en el historial",
+      "clearTitle": "¿Guardar y limpiar la lista del viaje?",
+      "historyTitle": "Historial",
+      "historyEmpty": "Aún no hay viajes",
+      "historyEmptySub": "Cuando limpias una lista de viaje, se guarda aquí para reutilizarla."
+    },
+    "notes": {
+      "name": "Notas",
+      "homeEmpty": "Aún no hay notas",
+      "placeholder": "Escribe una nota",
+      "emptyMyTitle": "Aún no hay notas",
+      "emptyMySub": "Escribe o dicta una nota abajo. Solo tú ves estas notas.",
+      "emptyFamilyTitle": "Aún no hay notas familiares",
+      "emptyFamilySub": "Las notas que añadas aquí aparecen al momento en el móvil de todos.",
+      "clearAction": "Archivar todas las notas",
+      "clearTitle": "¿Archivar todas las notas?",
+      "historyTitle": "Archivo",
+      "historyEmpty": "Nada archivado",
+      "historyEmptySub": "Las notas archivadas se guardan aquí para recuperarlas.",
+      "homeCount_one": "{{count}} nota",
+      "homeCount_other": "{{count}} notas"
+    }
+  },
+  "travel": {
+    "templates": "Empieza con una plantilla",
+    "addTemplate": "Añadir desde una plantilla",
+    "templateAdded": "{{count}} elementos añadidos",
+    "tpl": {
+      "flight": "Vuelo",
+      "ride": "Taxi o traslado",
+      "train": "Tren",
+      "hotel": "Hotel",
+      "weekend": "Fin de semana"
+    }
+  },
+  "notes": {
+    "list": "Lista",
+    "calendar": "Calendario",
+    "day": "Día",
+    "week": "Semana",
+    "month": "Mes",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "noNotesDay": "No hay notas este día",
+    "noNotesWeek": "No hay notas esta semana",
+    "edit": "Editar nota",
+    "save": "Guardar",
+    "delete": "Eliminar nota",
+    "saved": "Nota guardada",
+    "added": "Nota añadida",
+    "morning": "Mañana",
+    "afternoon": "Tarde",
+    "evening": "Noche",
+    "night": "Madrugada",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "goToday": "Hoy",
+    "notesCount_one": "{{count}} nota",
+    "notesCount_other": "{{count}} notas"
   }
 }

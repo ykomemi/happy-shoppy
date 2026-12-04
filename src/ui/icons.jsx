@@ -117,4 +117,56 @@ export const Icon = {
       <path d="M11 12h9.5M17 8.5l3.5 3.5-3.5 3.5" />
     </svg>
   ),
+  Cart: (p) => (
+    <svg {...base} {...p}>
+      <path d="M3.5 4.5h2.2l2 10.2a1.6 1.6 0 0 0 1.6 1.3h7.6a1.6 1.6 0 0 0 1.6-1.2l1.4-6.3H6.7" />
+      <circle cx="9.8" cy="19.6" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="16.6" cy="19.6" r="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  ),
+  Plane: (p) => (
+    <svg {...base} {...p}>
+      <path d="M10.2 13.8 4 11.6l1.3-1.3 7 .6 4.3-4.4c.9-.9 2.4-1.1 3-.5.6.6.4 2.1-.5 3l-4.4 4.3.6 7-1.3 1.3-2.2-6.2-2.9 2.8.3 2.4-1 1-1.4-3.1-3.1-1.4 1-1 2.4.3z" />
+    </svg>
+  ),
+  Pencil: (p) => (
+    <svg {...base} {...p}>
+      <path d="M4.5 19.5l1-4.2L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.7 18.5z" />
+      <path d="M13.8 7l3.2 3.2M4.5 19.5h15" />
+    </svg>
+  ),
+  Back: (p) => (
+    <svg {...base} strokeWidth={2.3} {...p}>
+      <path d="M15 5l-7 7 7 7" />
+    </svg>
+  ),
+  Next: (p) => (
+    <svg {...base} strokeWidth={2.3} {...p}>
+      <path d="M9 5l7 7-7 7" />
+    </svg>
+  ),
+  Calendar: (p) => (
+    <svg {...base} {...p}>
+      <rect x="3.8" y="5.2" width="16.4" height="15" rx="2.4" />
+      <path d="M3.8 9.8h16.4M8.2 3.4v3.4M15.8 3.4v3.4" />
+    </svg>
+  ),
+  Cards: (p) => (
+    <svg {...base} {...p}>
+      <rect x="4" y="4" width="16" height="7" rx="2" />
+      <rect x="4" y="13" width="16" height="7" rx="2" />
+    </svg>
+  ),
+  Archive: (p) => (
+    <svg {...base} {...p}>
+      <rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2" />
+      <path d="M5.2 9v9.3a1.7 1.7 0 0 0 1.7 1.7h10.2a1.7 1.7 0 0 0 1.7-1.7V9M10 13h4" />
+    </svg>
+  ),
+  Template: (p) => (
+    <svg {...base} {...p}>
+      <rect x="4" y="3.8" width="16" height="16.4" rx="2.4" />
+      <path d="M8 8.5h8M8 12h8M8 15.5h5" />
+    </svg>
+  ),
 };

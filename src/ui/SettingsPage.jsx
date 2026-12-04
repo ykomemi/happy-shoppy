@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 import { Segmented } from "./Segmented";
 import { THEMES, THEME_ORDER } from "../theme";
+import { KINDS } from "../kinds";
+import { PageHeader } from "./ListPage";
 
 const LANGUAGES = [
   { value: "en", label: "English" },
@@ -19,16 +21,14 @@ function Section({ title, children, note }) {
   );
 }
 
-export function SettingsPage({ settings, setSettings, history, memory, onClearHistory, onClearMemory, user, logout, activeList }) {
+export function SettingsPage({ settings, setSettings, memory, onClearHistory, onClearMemory, user, logout, activeList, onBack }) {
   const { t } = useTranslation();
   const name = user?.user_metadata?.full_name || user?.email || "";
   const avatar = user?.user_metadata?.avatar_url;
 
   return (
     <div className="page">
-      <header className="page-header">
-        <div className="title-row"><h1 className="large-title">{t("settings.title")}</h1></div>
-      </header>
+      <PageHeader onBack={onBack} title={t("settings.title")} />
 
       {user && (
         <Section title={t("settings.account")}>
@@ -56,10 +56,10 @@ export function SettingsPage({ settings, setSettings, history, memory, onClearHi
             return (
               <button key={key} className="swatch" aria-pressed={on} onClick={() => setSettings((s) => ({ ...s, theme: key }))}>
                 <div className="chips-mini">
-                  <i style={{ background: th.accent }} />
-                  <i style={{ background: th.accent2 }} />
-                  <i style={{ background: th.tag }} />
-                  <i style={{ background: th.bg }} />
+                  {(th.followsKind
+                    ? [KINDS.shopping.color, KINDS.travel.color, KINDS.notes.color, th.bg]
+                    : [th.accent, th.accent2, th.tag, th.bg]
+                  ).map((c, i) => <i key={i} style={{ background: c }} />)}
                 </div>
                 <div className="sw-name">{t("themeNames." + key)}{on && <Icon.Check />}</div>
               </button>
@@ -85,7 +85,7 @@ export function SettingsPage({ settings, setSettings, history, memory, onClearHi
       </Section>
 
       <Section title={t("settings.data")}>
-        <button className={"cell destructive" + (history.length ? "" : " disabled")} onClick={onClearHistory}>
+        <button className="cell destructive" onClick={onClearHistory}>
           <Icon.Trash style={{ width: 22, height: 22 }} /><span className="cell-label">{t("settings.clearHistory")}</span>
         </button>
         <button className={"cell destructive" + (memory.length ? "" : " disabled")} onClick={onClearMemory}>

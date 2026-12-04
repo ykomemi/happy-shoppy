@@ -3,11 +3,12 @@
 // Each theme is a palette of design tokens applied as CSS variables.
 export const THEMES = {
   default: {
-    icon: "🛒", dark: false,
-    bg: "#EEF0EC", surface: "#FFFFFF", surface2: "#F3F4F1",
-    ink: "#16181D", muted: "#6E7178", hairline: "rgba(22,24,29,0.09)",
-    accent: "#2B48D4", accent2: "#1B2F9E", accentSoft: "#E3E8FB", onAccent: "#FFFFFF",
-    tag: "#FFD43B", tagInk: "#3A2E00", danger: "#E5383B",
+    // Cream: accent follows the open list type (see KINDS)
+    icon: "🛒", dark: false, followsKind: true,
+    bg: "#FFFBEC", surface: "#FFFFFF", surface2: "#FBF6E6",
+    ink: "#1F1D17", muted: "#8A8577", hairline: "rgba(31,29,23,0.09)",
+    accent: "#1F1D17", accent2: "#3A362C", accentSoft: "#F1ECDC", onAccent: "#FFFFFF",
+    tag: "#F6E7B8", tagInk: "#5E4708", danger: "#D9534F",
   },
   princess: {
     icon: "👸", dark: false,
@@ -48,13 +49,25 @@ export const THEMES = {
 
 export const THEME_ORDER = ["default", "barcelona", "princess", "soccer", "nature", "space"];
 
-export function applyTheme(T) {
+import { KINDS } from "./kinds";
+
+export function applyTheme(T, kind) {
+  const K = T.followsKind && kind ? KINDS[kind] : null;
+  const accent = K ? K.color : T.accent;
+  const accentText = K ? K.text : (T.followsKind ? T.ink : T.accent);
+  const accent2 = K ? K.text : T.accent2;
+  const accentSoft = K ? K.soft : T.accentSoft;
+  const loginBg = T.followsKind
+    ? "linear-gradient(160deg, #D4A73D 0%, #E06666 52%, #7B8CE6 100%)"
+    : `linear-gradient(160deg, ${T.accent} 0%, ${T.accent2} 100%)`;
   const r = document.documentElement.style;
   const map = {
     bg: T.bg, surface: T.surface, surface2: T.surface2, ink: T.ink, muted: T.muted,
-    hairline: T.hairline, accent: T.accent, accent2: T.accent2, "accent-soft": T.accentSoft,
-    "on-accent": T.onAccent, tag: T.tag, "tag-ink": T.tagInk, danger: T.danger,
-    "bar-bg": T.dark ? "rgba(26,29,39,0.72)" : "rgba(255,255,255,0.72)",
+    hairline: T.hairline, accent, accent2, "accent-soft": accentSoft, "accent-text": accentText,
+    "btn-bg": T.followsKind ? T.ink : T.accent, "btn-ink": T.followsKind ? T.bg : T.onAccent,
+    "login-bg": loginBg,
+    "on-accent": T.onAccent, tag: K ? K.soft : T.tag, "tag-ink": K ? K.text : T.tagInk, danger: T.danger,
+    "bar-bg": T.dark ? "rgba(26,29,39,0.72)" : (T.followsKind ? "rgba(255,251,236,0.78)" : "rgba(255,255,255,0.72)"),
     "sheet-shadow": T.dark ? "0 -10px 40px rgba(0,0,0,0.6)" : "0 -10px 40px rgba(22,24,29,0.14)",
   };
   Object.entries(map).forEach(([k, v]) => r.setProperty("--" + k, v));

@@ -1,0 +1,160 @@
+// ─── LIST KINDS ──────────────────────────────────────────────────────────────
+// One config per list type. `color` fills tiles/checks, `text` is the darker
+// shade used for accent-colored text so it stays readable on cream/white.
+export const KINDS = {
+  shopping: {
+    color: "#D4A73D", text: "#8F6A12", soft: "#F6ECD0",
+    emoji: "🛒", checklist: true, memoryKey: "shopMemory",
+  },
+  travel: {
+    color: "#7B8CE6", text: "#4353B8", soft: "#E4E8FA",
+    emoji: "🧳", checklist: true, memoryKey: "shopMemory:travel",
+  },
+  notes: {
+    color: "#E06666", text: "#B33A3A", soft: "#FBE3E1",
+    emoji: "📝", checklist: false, memoryKey: null,
+  },
+};
+
+export const KIND_ORDER = ["shopping", "travel", "notes"];
+
+// localStorage keys for the private ("My list") scope. Shopping keeps the
+// original keys so existing private lists carry over untouched.
+export const myItemsKey = (kind) => (kind === "shopping" ? "myListItems" : `myListItems:${kind}`);
+export const myHistoryKey = (kind) => (kind === "shopping" ? "myListHistory" : `myListHistory:${kind}`);
+
+// ─── TRAVEL EMOJI ────────────────────────────────────────────────────────────
+export const TRAVEL_EMOJIS = {
+  passport: "🛂", pasaporte: "🛂", passaport: "🛂",
+  dni: "🪪", id: "🪪", "id card": "🪪", identidad: "🪪", identitat: "🪪",
+  boarding: "🎫", ticket: "🎫", billete: "🎫", bitllet: "🎫", "tarjeta de embarque": "🎫", "targeta d'embarcament": "🎫",
+  taxi: "🚕", uber: "🚕", cabify: "🚕", ride: "🚕",
+  flight: "✈️", "check in": "✈️", vuelo: "✈️", vol: "✈️", plane: "✈️", avión: "✈️", avió: "✈️", airport: "✈️", aeropuerto: "✈️", aeroport: "✈️", "check-in": "✈️",
+  car: "🚗", coche: "🚗", cotxe: "🚗", gasolina: "⛽", fuel: "⛽", parking: "🅿️", aparcamiento: "🅿️", aparcament: "🅿️",
+  train: "🚆", tren: "🚆", renfe: "🚆",
+  bus: "🚌", autobús: "🚌",
+  hotel: "🏨", airbnb: "🏠", apartment: "🏠", apartamento: "🏠", apartament: "🏠",
+  booking: "🗓️", reserva: "🗓️", confirmation: "🗓️", confirmación: "🗓️", confirmació: "🗓️",
+  address: "📍", dirección: "📍", adreça: "📍",
+  charger: "🔌", cargador: "🔌", carregador: "🔌", adapter: "🔌", adaptador: "🔌", "power bank": "🔋", batería: "🔋", bateria: "🔋",
+  headphones: "🎧", auriculares: "🎧", auriculars: "🎧",
+  phone: "📱", móvil: "📱", mòbil: "📱", laptop: "💻", portátil: "💻", portàtil: "💻",
+  camera: "📷", cámara: "📷", càmera: "📷",
+  sunscreen: "🧴", "crema solar": "🧴", liquids: "🧴", líquidos: "🧴", líquids: "🧴", toiletries: "🧴", neceser: "🧴",
+  toothbrush: "🪥", cepillo: "🪥", raspall: "🪥",
+  clothes: "👕", ropa: "👕", roba: "👕", "t-shirt": "👕", camiseta: "👕", pyjamas: "👕", pijama: "👕",
+  shoes: "👟", zapatos: "👟", zapatillas: "👟", sabates: "👟",
+  swimsuit: "🩱", bañador: "🩱", banyador: "🩱", towel: "🏖️", toalla: "🏖️", tovallola: "🏖️",
+  jacket: "🧥", chaqueta: "🧥", jaqueta: "🧥", abrigo: "🧥", umbrella: "🌂", paraguas: "🌂", paraigua: "🌂",
+  sunglasses: "🕶️", "gafas de sol": "🕶️", "ulleres de sol": "🕶️",
+  money: "💶", cash: "💶", dinero: "💶", efectivo: "💶", diners: "💶", efectiu: "💶", euros: "💶",
+  card: "💳", tarjeta: "💳", targeta: "💳",
+  keys: "🔑", llaves: "🔑", claus: "🔑",
+  medicine: "💊", medicinas: "💊", medicaments: "💊", pastillas: "💊",
+  insurance: "📄", seguro: "📄", assegurança: "📄", visa: "📄", documents: "📄", documentos: "📄",
+  book: "📖", libro: "📖", llibre: "📖", kindle: "📖",
+  map: "🗺️", mapa: "🗺️",
+  snacks: "🍫", water: "💧", agua: "💧", aigua: "💧",
+  pillow: "😴", almohada: "😴", coixí: "😴",
+  suitcase: "🧳", maleta: "🧳", bag: "🎒", mochila: "🎒", motxilla: "🎒",
+  plants: "🪴", plantas: "🪴", plantes: "🪴", window: "🪟", ventanas: "🪟", finestres: "🪟",
+  lights: "💡", luces: "💡", llums: "💡",
+};
+
+// ─── TRAVEL TEMPLATES ────────────────────────────────────────────────────────
+export const TRAVEL_TEMPLATES = [
+  {
+    id: "flight", emoji: "✈️",
+    items: {
+      en: ["Passport or ID", "Boarding pass", "Phone charger", "Headphones", "Liquids bag", "Power bank", "Check in online"],
+      es: ["Pasaporte o DNI", "Tarjeta de embarque", "Cargador del móvil", "Auriculares", "Bolsa de líquidos", "Batería externa", "Hacer check-in online"],
+      ca: ["Passaport o DNI", "Targeta d'embarcament", "Carregador del mòbil", "Auriculars", "Bossa de líquids", "Bateria externa", "Fer el check-in en línia"],
+    },
+  },
+  {
+    id: "ride", emoji: "🚕",
+    items: {
+      en: ["Book the taxi", "Pickup address", "Booking confirmation", "Card or cash", "Phone charged"],
+      es: ["Reservar el taxi", "Dirección de recogida", "Confirmación de la reserva", "Tarjeta o efectivo", "Móvil cargado"],
+      ca: ["Reservar el taxi", "Adreça de recollida", "Confirmació de la reserva", "Targeta o efectiu", "Mòbil carregat"],
+    },
+  },
+  {
+    id: "train", emoji: "🚆",
+    items: {
+      en: ["Train ticket", "ID card", "Phone charger", "Snacks", "Water", "Book"],
+      es: ["Billete de tren", "DNI", "Cargador del móvil", "Snacks", "Agua", "Libro"],
+      ca: ["Bitllet de tren", "DNI", "Carregador del mòbil", "Snacks", "Aigua", "Llibre"],
+    },
+  },
+  {
+    id: "hotel", emoji: "🏨",
+    items: {
+      en: ["Hotel booking", "Hotel address", "Toothbrush", "Toiletries", "Pyjamas", "Phone charger"],
+      es: ["Reserva del hotel", "Dirección del hotel", "Cepillo de dientes", "Neceser", "Pijama", "Cargador del móvil"],
+      ca: ["Reserva de l'hotel", "Adreça de l'hotel", "Raspall de dents", "Neceser", "Pijama", "Carregador del mòbil"],
+    },
+  },
+  {
+    id: "weekend", emoji: "🎒",
+    items: {
+      en: ["Clothes", "Shoes", "Jacket", "Toothbrush", "Sunglasses", "Keys", "Water the plants"],
+      es: ["Ropa", "Zapatos", "Chaqueta", "Cepillo de dientes", "Gafas de sol", "Llaves", "Regar las plantas"],
+      ca: ["Roba", "Sabates", "Jaqueta", "Raspall de dents", "Ulleres de sol", "Claus", "Regar les plantes"],
+    },
+  },
+];
+
+// ─── AI PROMPTS ──────────────────────────────────────────────────────────────
+const LANG_RULE =
+  "IMPORTANT: Return text in the SAME language the user used. Do not translate. Mixed English/Spanish/Catalan is normal in Barcelona; keep each word as spoken.";
+
+export function voicePrompt(kind, transcript) {
+  if (kind === "notes") {
+    return (
+      "You are a dictation assistant. Speech recognition captured this note: \"" + transcript + "\"\n\n" +
+      "Clean it up: fix punctuation, capitalisation and obvious speech-recognition mistakes. Do not summarise, shorten, add content or change the meaning.\n\n" +
+      LANG_RULE + "\n\nReturn ONLY the cleaned note text, no quotes, no markdown."
+    );
+  }
+  if (kind === "shopping") {
+    // Unchanged from the original, proven shopping prompt
+    return (
+      "You are a multilingual shopping list assistant working in Barcelona, Spain. The user just spoke and the speech recognition captured: \"" + transcript + "\"\n\n" +
+      "The user may have spoken in English, Spanish, Catalan, or a natural mix of all three (very common in Barcelona).\n\n" +
+      "Your job:\n" +
+      "- Extract ALL items that could be bought in a supermarket\n" +
+      "- Understand quantities in any language (dos, two, dues, 2)\n" +
+      "- Handle brand names (Cola Cao, Fairy, Mercadona brand, etc)\n" +
+      "- If a word sounds like a product even if misspelled by speech recognition, include it\n\n" +
+      "IMPORTANT: Return item names in the SAME language the user spoke them. Do not translate. If they said 'llet' keep 'llet', if they said 'leche' keep 'leche', if they said 'milk' keep 'milk'. The app will handle display.\n\n" +
+      "Return ONLY valid JSON, no markdown, no explanation:\n" +
+      "[{\"name\":\"item name\",\"qty\":\"quantity or empty string\"}]\n\n" +
+      "If nothing shopping-related was detected return: []"
+    );
+  }
+  const what = kind === "travel"
+    ? "Extract ALL travel to-dos and things to pack or bring (documents, tickets, bookings, rides, clothes, gadgets, tasks before leaving)."
+    : "Extract ALL items that could be bought in a supermarket. Handle brand names (Cola Cao, Fairy, Mercadona brand, etc).";
+  return (
+    "You are a multilingual list assistant working in Barcelona, Spain. The user just spoke and the speech recognition captured: \"" + transcript + "\"\n\n" +
+    "Your job:\n- " + what + "\n" +
+    "- Understand quantities in any language (dos, two, dues, 2)\n" +
+    "- If a word sounds like a valid item even if misspelled by speech recognition, include it\n\n" +
+    LANG_RULE + "\n\n" +
+    "Return ONLY valid JSON, no markdown, no explanation:\n" +
+    "[{\"name\":\"item name\",\"qty\":\"quantity or empty string\"}]\n\n" +
+    "If nothing relevant was detected return: []"
+  );
+}
+
+export function photoPrompt(kind) {
+  if (kind === "notes") {
+    return "Transcribe the text in this image (handwritten or printed) as a single note. Keep the original language and line breaks. Return ONLY the text. If there is no readable text, return an empty string.";
+  }
+  if (kind === "shopping") {
+    return 'Extract any shopping list items from this image. Return ONLY a JSON array, no markdown, no explanation. Each object: {"name":"item name","qty":"quantity if visible else empty string"}. Example: [{"name":"Milk","qty":"2L"},{"name":"Bread","qty":""}]. If nothing found return [].';
+  }
+  const what = "travel to-dos or packing items";
+  return 'Extract any ' + what + ' from this image. Return ONLY a JSON array, no markdown, no explanation. Each object: {"name":"item name","qty":"quantity if visible else empty string"}. Keep the original language. If nothing found return [].';
+}

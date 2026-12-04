@@ -1,5 +1,5 @@
 {
-  "appTitle": "La Meva Llista de la Compra",
+  "appTitle": "Llistes en família",
   "themes": {
     "default": "Clàssic",
     "princess": "La Meva Llista Reial",
@@ -70,13 +70,14 @@
     "title": "Historial",
     "empty": "Sense historial encara",
     "emptySub": "Quan buides una llista, es desa aquí per tornar-la a fer servir.",
-    "items": "{{count}} articles",
     "more": "+{{count}} més",
     "restore": "Restaurar",
     "restored": "Llista restaurada!",
     "showAll": "Veure tot",
     "hide": "Amagar",
-    "savedBy": "Desat per {{name}}"
+    "savedBy": "Desat per {{name}}",
+    "items_other": "{{count}} articles",
+    "items_one": "1 article"
   },
   "settings": {
     "title": "Configuració",
@@ -107,7 +108,7 @@
   },
   "completion": "🎉 Fet! Tot és al carro",
   "themeNames": {
-    "default": "Clàssic",
+    "default": "Crema",
     "princess": "Princesa",
     "soccer": "Futbol",
     "nature": "Natura",
@@ -115,8 +116,108 @@
     "barcelona": "Barça"
   },
   "login": {
-    "tagline": "Una llista de la compra per a tota la família.",
+    "tagline": "La compra, els viatges i les notes, compartits amb tota la família.",
     "continue": "Continua amb Google",
     "footnote": "Els canvis arriben a l'instant a tots els mòbils de la família."
+  },
+  "home": {
+    "title": "Llistes",
+    "settings": "Configuració",
+    "back": "Llistes"
+  },
+  "kinds": {
+    "shopping": {
+      "name": "Compra",
+      "toDo": "Per comprar",
+      "doneSection": "Al carro",
+      "progress": "de {{total}} al carro",
+      "allDone": "Tot és al carro",
+      "homeCount": "{{count}} per comprar",
+      "homeEmpty": "Res per comprar",
+      "placeholder": "Afegeix un article",
+      "emptyMyTitle": "La teva llista és buida",
+      "emptyMySub": "Escriu, parla o escaneja una foto a baix. Només tu veus aquesta llista.",
+      "emptyFamilyTitle": "La llista familiar és buida",
+      "emptyFamilySub": "El que hi afegeixis apareix a l'instant al mòbil de tothom.",
+      "completion": "🎉 Fet! Tot és al carro",
+      "clearAction": "Buida i desa a l'historial",
+      "clearTitle": "Vols desar i buidar la llista?",
+      "historyTitle": "Historial",
+      "historyEmpty": "Encara no hi ha historial",
+      "historyEmptySub": "Quan buides una llista, es desa aquí per tornar-la a fer servir."
+    },
+    "travel": {
+      "name": "Viatges",
+      "toDo": "Per fer",
+      "doneSection": "A punt",
+      "progress": "de {{total}} a punt",
+      "allDone": "Tot a punt per al viatge",
+      "homeCount": "{{count}} per fer",
+      "homeEmpty": "Cap viatge previst",
+      "placeholder": "Afegeix alguna cosa per endur o fer",
+      "emptyMyTitle": "Planifica un viatge",
+      "emptyMySub": "Comença amb una plantilla o afegeix el teu. Només tu veus aquesta llista.",
+      "emptyFamilyTitle": "Planifica un viatge en família",
+      "emptyFamilySub": "Comença amb una plantilla o afegeix el teu. Tothom ho veu a l'instant.",
+      "completion": "🧳 Tot a punt! Bon viatge",
+      "clearAction": "Buida i desa a l'historial",
+      "clearTitle": "Vols desar i buidar la llista del viatge?",
+      "historyTitle": "Historial",
+      "historyEmpty": "Encara no hi ha viatges",
+      "historyEmptySub": "Quan buides una llista de viatge, es desa aquí per reutilitzar-la."
+    },
+    "notes": {
+      "name": "Notes",
+      "homeEmpty": "Encara no hi ha notes",
+      "placeholder": "Escriu una nota",
+      "emptyMyTitle": "Encara no hi ha notes",
+      "emptyMySub": "Escriu o dicta una nota a baix. Només tu veus aquestes notes.",
+      "emptyFamilyTitle": "Encara no hi ha notes familiars",
+      "emptyFamilySub": "Les notes que hi afegeixis apareixen a l'instant al mòbil de tothom.",
+      "clearAction": "Arxiva totes les notes",
+      "clearTitle": "Vols arxivar totes les notes?",
+      "historyTitle": "Arxiu",
+      "historyEmpty": "No hi ha res arxivat",
+      "historyEmptySub": "Les notes arxivades es desen aquí per recuperar-les.",
+      "homeCount_one": "{{count}} nota",
+      "homeCount_other": "{{count}} notes"
+    }
+  },
+  "travel": {
+    "templates": "Comença amb una plantilla",
+    "addTemplate": "Afegeix des d'una plantilla",
+    "templateAdded": "{{count}} elements afegits",
+    "tpl": {
+      "flight": "Vol",
+      "ride": "Taxi o trasllat",
+      "train": "Tren",
+      "hotel": "Hotel",
+      "weekend": "Cap de setmana"
+    }
+  },
+  "notes": {
+    "list": "Llista",
+    "calendar": "Calendari",
+    "day": "Dia",
+    "week": "Setmana",
+    "month": "Mes",
+    "today": "Avui",
+    "yesterday": "Ahir",
+    "noNotesDay": "No hi ha notes aquest dia",
+    "noNotesWeek": "No hi ha notes aquesta setmana",
+    "edit": "Edita la nota",
+    "save": "Desa",
+    "delete": "Elimina la nota",
+    "saved": "Nota desada",
+    "added": "Nota afegida",
+    "morning": "Matí",
+    "afternoon": "Tarda",
+    "evening": "Vespre",
+    "night": "Nit",
+    "prev": "Anterior",
+    "next": "Següent",
+    "goToday": "Avui",
+    "notesCount_one": "{{count}} nota",
+    "notesCount_other": "{{count}} notes"
   }
 }

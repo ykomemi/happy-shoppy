@@ -1,10 +1,13 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useShoppingList } from './useShoppingList';
+import { useShoppingList, useListSummaries } from './useShoppingList';
 import { THEMES, applyTheme } from "./theme";
-import { getEmoji } from "./emoji";
+import { getEmojiFor } from "./emoji";
+import { KINDS, myItemsKey, voicePrompt, photoPrompt } from "./kinds";
 import { Icon } from "./ui/icons";
-import { ListPage, Composer } from "./ui/ListPage";
+import { ListPage, Composer, TemplateChips } from "./ui/ListPage";
+import { HomePage } from "./ui/HomePage";
+import { NotesPage, NoteEditor } from "./ui/NotesPage";
 import { HistoryPage } from "./ui/HistoryPage";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
@@ -26,36 +29,71 @@ function persist(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
 }
 
+async function askOpenAI(content, maxTokens) {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + import.meta.env.VITE_OPENAI_API_KEY,
+    },
+    body: JSON.stringify({ model: "gpt-4o", max_tokens: maxTokens, messages: [{ role: "user", content }] }),
+  });
+  const data = await response.json();
+  return data.choices?.[0]?.message?.content || "";
+}
+
+function parseItems(text) {
+  try {
+    const clean = (text || "[]").replace(/```json|```/g, "").trim();
+    const match = clean.match(/\[.*\]/s);
+    const parsed = JSON.parse(match ? match[0] : clean);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    console.error("Parse error:", text);
+    return [];
+  }
+}
+
+const cleanNote = (text) => (text || "").replace(/```[a-z]*|```/g, "").trim().replace(/^"(.*)"$/s, "$1").trim();
+
 const LOGIN_PRODUCE = [
   { e: "🍅", top: "9%", left: "8%", d: 0.05, r: -12 },
-  { e: "🥖", top: "6%", left: "58%", d: 0.15, r: 18 },
-  { e: "🍋", top: "20%", left: "34%", d: 0.25, r: -6 },
+  { e: "✈️", top: "6%", left: "58%", d: 0.15, r: 18 },
+  { e: "📝", top: "20%", left: "34%", d: 0.25, r: -6 },
   { e: "🥑", top: "24%", left: "76%", d: 0.35, r: 10 },
-  { e: "🧀", top: "34%", left: "12%", d: 0.45, r: 8 },
-  { e: "🥛", top: "38%", left: "54%", d: 0.55, r: -14 },
+  { e: "🧳", top: "34%", left: "12%", d: 0.45, r: 8 },
+  { e: "🥖", top: "38%", left: "54%", d: 0.55, r: -14 },
 ];
+
+const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil };
 
 // ─── APP ─────────────────────────────────────────────────────────────────────
 export default function App() {
   const { t, i18n } = useTranslation();
+  const [kind, setKind] = useState(null); // null = home screen
   const [page, setPage] = useState("list");
   const [activeList, setActiveList] = useState(() => load("activeList", "family"));
   const [settings, setSettings] = useState(() => load("shopSettings", { theme: "default", historyLimit: 3, language: "en" }));
-  const [memory, setMemory] = useState(() => load("shopMemory", []));
+  const [memories, setMemories] = useState(() => ({
+    shopping: load(KINDS.shopping.memoryKey, []),
+    travel: load(KINDS.travel.memoryKey, []),
+  }));
   const [input, setInput] = useState("");
   const [scanning, setScanning] = useState(false);
   const {
     user, authReady, loading, items, history,
-    addItem: dbAddItem, toggleItem, deleteItem: dbDeleteItem,
-    clearItems, clearHistory, restoreHistory, addItemToFamily, login, logout
-  } = useShoppingList(activeList);
+    addItem: dbAddItem, updateItem, toggleItem, deleteItem: dbDeleteItem, addMany,
+    clearItems, clearAllHistory, restoreHistory, addItemToFamily, login, logout
+  } = useShoppingList(activeList, kind);
+  const summary = useListSummaries(user, activeList, kind === null);
   const [listening, setListening] = useState(false);
   const [toast, setToast] = useState(null);
   const [newItemId, setNewItemId] = useState(null);
   const [removingId, setRemovingId] = useState(null);
   const [doneOpen, setDoneOpen] = useState(false);
   const [confetti, setConfetti] = useState([]);
-  const [sheet, setSheet] = useState(null); // "more" | "clear" | "move" | "clearHistory"
+  const [sheet, setSheet] = useState(null); // "more" | "clear" | "move" | "clearHistory" | "templates"
+  const [editingNote, setEditingNote] = useState(null);
   const [interpreting, setInterpreting] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
@@ -65,15 +103,52 @@ export default function App() {
   const voiceTimer = useRef(null);
 
   const T = THEMES[settings.theme] || THEMES.default;
+  const K = kind ? KINDS[kind] : null;
+  const memory = (kind && memories[kind]) || [];
 
-  useEffect(() => { applyTheme(T); }, [settings.theme]);
+  useEffect(() => { applyTheme(T, kind); }, [settings.theme, kind]);
   useEffect(() => { persist("shopSettings", settings); }, [settings]);
-  useEffect(() => { persist("shopMemory", memory); }, [memory]);
+  useEffect(() => {
+    persist(KINDS.shopping.memoryKey, memories.shopping);
+    persist(KINDS.travel.memoryKey, memories.travel);
+  }, [memories]);
 
   useEffect(() => {
     if (settings.language) i18n.changeLanguage(settings.language);
     document.documentElement.lang = settings.language || "en";
   }, [settings.language]);
+
+  // ── navigation (hardware/browser back returns to the home screen) ─────────
+  useEffect(() => {
+    window.history.replaceState({ k: null, page: "list" }, "");
+    const onPop = (e) => {
+      const st = e.state || {};
+      setKind(st.k || null);
+      setPage(st.page || "list");
+      setSheet(null);
+      setEditingNote(null);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  function openKind(k) {
+    window.history.pushState({ k, page: "list" }, "");
+    setKind(k); setPage("list"); setInput(""); setDoneOpen(false);
+  }
+  function openHomeSettings() {
+    window.history.pushState({ k: null, page: "settings" }, "");
+    setPage("settings");
+  }
+  function goBack() {
+    const st = window.history.state || {};
+    if (st.k || st.page === "settings") window.history.back();
+    else { setKind(null); setPage("list"); }
+  }
+  function goTab(p) {
+    window.history.replaceState({ k: kind, page: p }, "");
+    setPage(p);
+  }
 
   // Large title → compact bar on scroll
   useEffect(() => {
@@ -96,18 +171,21 @@ export default function App() {
     return () => { vv.removeEventListener("resize", onResize); vv.removeEventListener("scroll", onResize); };
   }, []);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [page]);
+  useEffect(() => { window.scrollTo(0, 0); }, [page, kind]);
 
+  // Confetti when a checklist is completed (not when merely switching lists)
   const prevAllDone = useRef(false);
+  const prevCtx = useRef("");
   useEffect(() => {
     const total = items.length;
-    const doneCount = items.filter(i => i.done).length;
-    const allDone = total > 0 && doneCount === total;
-    if (allDone && !prevAllDone.current) triggerConfetti();
+    const allDone = total > 0 && items.every(i => i.done);
+    const ctx = kind + ":" + activeList;
+    if (ctx !== prevCtx.current) { prevCtx.current = ctx; prevAllDone.current = allDone; return; }
+    if (K?.checklist && allDone && !prevAllDone.current) triggerConfetti();
     prevAllDone.current = allDone;
   }, [items]);
 
-  const suggestions = input.length >= 2
+  const suggestions = K?.memoryKey && input.length >= 2
     ? memory.filter(m => m.toLowerCase().includes(input.toLowerCase())).slice(0, 15)
     : [];
 
@@ -118,14 +196,14 @@ export default function App() {
   }
 
   function triggerConfetti() {
-    const colors = [T.accent, T.accent2, T.tag, "#34C759", "#FF9F0A"];
+    const colors = [KINDS.shopping.color, KINDS.travel.color, KINDS.notes.color, T.tag, "#34C759"];
     const pieces = Array.from({ length: 60 }, (_, i) => ({
       id: i, color: colors[i % colors.length],
       left: Math.random() * 100, delay: Math.random() * 0.6,
       dur: 1.8 + Math.random() * 1.5, round: Math.random() > 0.5,
     }));
     setConfetti(pieces);
-    showToast(t('completion'));
+    showToast(t(`kinds.${kind}.completion`));
     if (navigator.vibrate) navigator.vibrate([12, 60, 12]);
     setTimeout(() => setConfetti([]), 4500);
   }
@@ -150,9 +228,14 @@ export default function App() {
   async function addItem(name, qty = "") {
     if (!name.trim()) return;
     const trimmed = name.trim();
-    const emoji = getEmoji(trimmed);
+    const emoji = getEmojiFor(trimmed, kind);
     const data = await dbAddItem(trimmed, qty, emoji);
-    setMemory(prev => [trimmed, ...prev.filter(m => m.toLowerCase() !== trimmed.toLowerCase())].slice(0, 100));
+    if (K?.memoryKey) {
+      setMemories(prev => ({
+        ...prev,
+        [kind]: [trimmed, ...(prev[kind] || []).filter(m => m.toLowerCase() !== trimmed.toLowerCase())].slice(0, 100),
+      }));
+    }
     if (data?.id) {
       setNewItemId(data.id);
       setTimeout(() => setNewItemId(null), 600);
@@ -164,6 +247,7 @@ export default function App() {
     if (!input.trim()) return;
     addItem(input);
     setInput("");
+    if (kind === "notes") showToast(t('notes.added'));
   }
 
   function pickSuggestion(s) {
@@ -186,6 +270,19 @@ export default function App() {
     }, 320);
   }
 
+  async function handleTemplate(tpl) {
+    const lang = (settings.language || "en").slice(0, 2);
+    const names = tpl.items[lang] || tpl.items.en;
+    await addMany(names.map(n => ({ name: n, emoji: getEmojiFor(n, "travel") })));
+    showToast(t('travel.templateAdded', { count: names.length }));
+    playPop("add");
+  }
+
+  async function saveNote(id, text) {
+    await updateItem(id, { name: text });
+    showToast(t('notes.saved'));
+  }
+
   async function clearAll() {
     await clearItems(settings.historyLimit);
     showToast(t('clear.savedToHistory'));
@@ -193,7 +290,7 @@ export default function App() {
 
   async function restoreList(entry) {
     await restoreHistory(entry);
-    setPage("list");
+    goTab("list");
     showToast(t('history.restored'));
   }
 
@@ -205,9 +302,10 @@ export default function App() {
   async function handleMoveToFamily() {
     const snapshot = [...items];
     await Promise.all(snapshot.map(item =>
-      addItemToFamily(item.name, item.qty || '', item.emoji || '🛒')
+      addItemToFamily(item.name, item.qty || '', item.emoji || K.emoji,
+        kind === "notes" && item.created_at ? { created_at: item.created_at } : {})
     ));
-    persist("myListItems", []);
+    persist(myItemsKey(kind), []);
     switchList("family");
     showToast(t('list.moved'));
   }
@@ -217,28 +315,34 @@ export default function App() {
       id: `my-${Date.now()}-${i}`,
       name: item.name,
       qty: item.qty || '',
-      emoji: item.emoji || '🛒',
+      emoji: item.emoji || K.emoji,
       done: false,
+      list_type: kind,
       added_by: item.added_by || 'Someone',
-      created_at: new Date().toISOString(),
+      created_at: kind === "notes" ? item.created_at : new Date().toISOString(),
     }));
-    persist("myListItems", copy);
+    persist(myItemsKey(kind), copy);
     switchList("my");
     showToast(t('list.copiedToMine'));
   }
 
   async function handleClearHistory() {
-    await clearHistory();
+    await clearAllHistory();
     showToast(t('settings.historyCleared'));
   }
 
   function shareList() {
-    const todo = items.filter(i => !i.done);
-    const done = items.filter(i => i.done);
-    const title = activeList === "family" ? t('list.family') : t('list.myList');
-    let text = T.icon + " " + title + "\n\n";
-    if (todo.length) text += todo.map(i => i.emoji + " " + i.name + (i.qty ? " – " + i.qty : "")).join("\n");
-    if (done.length) text += "\n\n✅ " + t('list.inCart') + ":\n" + done.map(i => "✓ " + i.name).join("\n");
+    const title = t(`kinds.${kind}.name`);
+    let text;
+    if (kind === "notes") {
+      text = "📝 " + title + "\n\n" + items.map(i => i.name).join("\n\n");
+    } else {
+      const todo = items.filter(i => !i.done);
+      const done = items.filter(i => i.done);
+      text = K.emoji + " " + title + "\n\n";
+      if (todo.length) text += todo.map(i => i.emoji + " " + i.name + (i.qty ? " – " + i.qty : "")).join("\n");
+      if (done.length) text += "\n\n✅ " + t(`kinds.${kind}.doneSection`) + ":\n" + done.map(i => "✓ " + i.name).join("\n");
+    }
     if (navigator.share) {
       navigator.share({ title, text }).catch(() => {});
     } else {
@@ -249,42 +353,15 @@ export default function App() {
   async function interpretVoice(transcript) {
     setInterpreting(true);
     try {
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + import.meta.env.VITE_OPENAI_API_KEY,
-        },
-        body: JSON.stringify({
-          model: "gpt-4o",
-          max_tokens: 500,
-          messages: [{ role: "user", content:
-            "You are a multilingual shopping list assistant working in Barcelona, Spain. The user just spoke and the speech recognition captured: \"" + transcript + "\"\n\n" +
-            "The user may have spoken in English, Spanish, Catalan, or a natural mix of all three (very common in Barcelona).\n\n" +
-            "Your job:\n" +
-            "- Extract ALL items that could be bought in a supermarket\n" +
-            "- Understand quantities in any language (dos, two, dues, 2)\n" +
-            "- Handle brand names (Cola Cao, Fairy, Mercadona brand, etc)\n" +
-            "- If a word sounds like a product even if misspelled by speech recognition, include it\n\n" +
-            "IMPORTANT: Return item names in the SAME language the user spoke them. Do not translate. If they said 'llet' keep 'llet', if they said 'leche' keep 'leche', if they said 'milk' keep 'milk'. The app will handle display.\n\n" +
-            "Return ONLY valid JSON, no markdown, no explanation:\n" +
-            "[{\"name\":\"item name\",\"qty\":\"quantity or empty string\"}]\n\n" +
-            "If nothing shopping-related was detected return: []"
-          }],
-        }),
-      });
-      const data = await response.json();
-      const text = data.choices?.[0]?.message?.content || "[]";
-      let parsed = [];
-      try {
-        const clean = text.replace(/```json|```/g, "").trim();
-        const match = clean.match(/\[.*\]/s);
-        parsed = JSON.parse(match ? match[0] : clean);
-      } catch(e) {
-        console.error("Parse error:", text);
-        parsed = [];
+      const text = await askOpenAI(voicePrompt(kind, transcript), kind === "notes" ? 1000 : 500);
+      if (kind === "notes") {
+        const note = cleanNote(text) || transcript;
+        await addItem(note);
+        showToast(t('notes.added'));
+        return;
       }
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      const parsed = parseItems(text);
+      if (parsed.length > 0) {
         parsed.forEach(item => addItem(item.name, item.qty || ""));
         showToast(t('list.addedItems', { count: parsed.length }));
       } else {
@@ -292,7 +369,8 @@ export default function App() {
       }
     } catch (err) {
       console.error(err);
-      showToast(t('list.couldntRead'));
+      if (kind === "notes" && transcript) { await addItem(transcript); showToast(t('notes.added')); }
+      else showToast(t('list.couldntRead'));
     } finally {
       setInterpreting(false);
     }
@@ -306,17 +384,30 @@ export default function App() {
     voiceRef.current = recognition;
     recognition.lang = "es-ES";
     recognition.interimResults = false;
-    recognition.continuous = false;
+    recognition.continuous = kind === "notes"; // let people talk longer for notes
     recognition.onstart = () => { setListening(true); if (navigator.vibrate) navigator.vibrate(10); };
     recognition.onend = () => { setListening(false); clearTimeout(voiceTimer.current); };
     recognition.onerror = () => { setListening(false); showToast(t('list.voiceNotSupported')); };
     recognition.onresult = (event) => {
+      if (kind === "notes") {
+        // continuous: wait for the session to end, then use everything said
+        voiceRef.current._transcript = Array.from(event.results).map(r => r[0].transcript).join(" ").trim();
+        return;
+      }
       const transcript = event.results[0][0].transcript.trim();
       interpretVoice(transcript);
     };
+    if (kind === "notes") {
+      recognition.onend = () => {
+        setListening(false);
+        clearTimeout(voiceTimer.current);
+        const said = recognition._transcript;
+        if (said) interpretVoice(said);
+      };
+    }
     try {
       recognition.start();
-      voiceTimer.current = setTimeout(() => { try { recognition.stop(); } catch {} }, 5000);
+      voiceTimer.current = setTimeout(() => { try { recognition.stop(); } catch {} }, kind === "notes" ? 30000 : 5000);
     } catch { showToast(t('list.voiceNotSupported')); }
   }
 
@@ -328,24 +419,18 @@ export default function App() {
     try {
       const base64 = await fileToBase64(file);
       const mediaType = file.type || "image/jpeg";
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": "Bearer " + import.meta.env.VITE_OPENAI_API_KEY,
-        },
-        body: JSON.stringify({
-          model: "gpt-4o", max_tokens: 1000,
-          messages: [{ role: "user", content: [
-            { type: "image_url", image_url: { url: "data:" + mediaType + ";base64," + base64 } },
-            { type: "text", text: 'Extract any shopping list items from this image. Return ONLY a JSON array, no markdown, no explanation. Each object: {"name":"item name","qty":"quantity if visible else empty string"}. Example: [{"name":"Milk","qty":"2L"},{"name":"Bread","qty":""}]. If nothing found return [].' }
-          ]}]
-        })
-      });
-      const data = await response.json();
-      const text = data.choices?.[0]?.message?.content || "[]";
-      const parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
-      if (!Array.isArray(parsed) || parsed.length === 0) {
+      const text = await askOpenAI([
+        { type: "image_url", image_url: { url: "data:" + mediaType + ";base64," + base64 } },
+        { type: "text", text: photoPrompt(kind) },
+      ], 1000);
+      if (kind === "notes") {
+        const note = cleanNote(text);
+        if (note) { await addItem(note); showToast(t('notes.added')); }
+        else showToast(t('list.noItemsFound'));
+        return;
+      }
+      const parsed = parseItems(text);
+      if (parsed.length === 0) {
         showToast(t('list.noItemsFound'));
       } else {
         parsed.forEach(item => addItem(item.name, item.qty || ""));
@@ -361,9 +446,10 @@ export default function App() {
 
   const todo = items.filter(i => !i.done);
   const done = items.filter(i => i.done);
-  const listTitle = activeList === "family" ? t('list.family') : t('list.myList');
-  const pageTitles = { list: listTitle, history: t('history.title'), settings: t('settings.title') };
   const booting = loading && items.length === 0;
+  const compactTitle = !kind
+    ? (page === "settings" ? t('settings.title') : t('home.title'))
+    : { list: t(`kinds.${kind}.name`), history: t(`kinds.${kind}.historyTitle`), settings: t('settings.title') }[page];
 
   const toastEl = toast ? <div className="toast" key={toast.key} role="status">{toast.msg}</div> : null;
 
@@ -398,9 +484,11 @@ export default function App() {
   );
 
   const busyText = scanning || interpreting ? t('list.aiReading') : null;
+  const showComposer = kind && page === "list";
+  const KindGlyph = kind ? KIND_ICON[kind] : null;
 
   return (
-    <div className={"app" + (page === "list" ? " has-composer" : "")}>
+    <div className={"app" + (showComposer ? " has-composer" : "") + (!kind ? " no-tabs" : "")}>
       <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleImage} />
 
       <div className="confetti" aria-hidden>
@@ -416,34 +504,50 @@ export default function App() {
       {toastEl}
 
       <div className={"compact-bar" + (scrolled ? " show" : "")} aria-hidden={!scrolled}>
-        <span className="title">{pageTitles[page]}</span>
+        <span className="title">{compactTitle}</span>
       </div>
 
-      <main key={page}>
-        {page === "list" && (
+      <main key={(kind || "home") + page}>
+        {!kind && page !== "settings" && (
+          <HomePage scope={activeList} switchScope={switchList} summary={summary} onOpen={openKind} onSettings={openHomeSettings} />
+        )}
+        {kind && page === "list" && kind !== "notes" && (
           <ListPage
+            kind={kind}
             activeList={activeList} switchList={switchList}
             items={items} todo={todo} done={done} booting={booting}
             toggle={toggle} deleteItem={deleteItem}
             newItemId={newItemId} removingId={removingId}
             doneOpen={doneOpen} setDoneOpen={setDoneOpen}
-            onShare={shareList} onMore={() => setSheet("more")}
+            onShare={shareList} onMore={() => setSheet("more")} onBack={goBack}
+            onTemplate={handleTemplate}
           />
         )}
-        {page === "history" && <HistoryPage history={history} restoreList={restoreList} />}
+        {kind === "notes" && page === "list" && (
+          <NotesPage
+            activeList={activeList} switchList={switchList}
+            items={items} booting={booting}
+            onBack={goBack} onShare={shareList} onMore={() => setSheet("more")}
+            onOpen={setEditingNote} onDelete={deleteItem}
+            removingId={removingId} newItemId={newItemId}
+          />
+        )}
+        {kind && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} />}
         {page === "settings" && (
           <SettingsPage
             settings={settings} setSettings={setSettings}
-            history={history} memory={memory}
+            memory={[...memories.shopping, ...memories.travel]}
             onClearHistory={() => setSheet("clearHistory")}
-            onClearMemory={() => { setMemory([]); showToast(t('settings.memoryCleared')); }}
+            onClearMemory={() => { setMemories({ shopping: [], travel: [] }); showToast(t('settings.memoryCleared')); }}
             user={user} logout={logout} activeList={activeList}
+            onBack={goBack}
           />
         )}
       </main>
 
-      {page === "list" && (
+      {showComposer && (
         <Composer
+          kind={kind}
           input={input} setInput={setInput} onSubmit={addManual}
           onVoice={startVoice} listening={listening}
           onCamera={() => fileRef.current.click()}
@@ -453,17 +557,19 @@ export default function App() {
         />
       )}
 
-      <nav className={"tabbar" + (inputFocused ? " hidden" : "")}>
-        {[
-          { id: "list", icon: <Icon.List />, label: t('nav.list') },
-          { id: "history", icon: <Icon.Clock />, label: t('nav.history') },
-          { id: "settings", icon: <Icon.Sliders />, label: t('nav.settings') },
-        ].map(tab => (
-          <button key={tab.id} onClick={() => setPage(tab.id)} aria-current={page === tab.id ? "page" : undefined}>
-            {tab.icon}{tab.label}
-          </button>
-        ))}
-      </nav>
+      {kind && (
+        <nav className={"tabbar" + (inputFocused ? " hidden" : "")}>
+          {[
+            { id: "list", icon: <KindGlyph />, label: t(`kinds.${kind}.name`) },
+            { id: "history", icon: kind === "notes" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
+            { id: "settings", icon: <Icon.Sliders />, label: t('nav.settings') },
+          ].map(tab => (
+            <button key={tab.id} onClick={() => goTab(tab.id)} aria-current={page === tab.id ? "page" : undefined}>
+              {tab.icon}{tab.label}
+            </button>
+          ))}
+        </nav>
+      )}
 
       {sheet === "more" && (
         <Sheet onClose={() => setSheet(null)} label={t('list.more')}>
@@ -471,13 +577,30 @@ export default function App() {
             <>
               <div className="sheet-menu">
                 <button className="menu-item" onClick={() => close(shareList)}><Icon.Share />{t('list.share')}</button>
+                {kind === "travel" && (
+                  <button className="menu-item" onClick={() => close(() => setSheet("templates"))}><Icon.Template />{t('travel.addTemplate')}</button>
+                )}
                 <button className="menu-item" onClick={() => close(() => setSheet("move"))}>
                   {activeList === "my" ? <Icon.People /> : <Icon.Person />}
                   {activeList === "my" ? t('list.moveToFamily') : t('list.copyToMine')}
                 </button>
-                <button className="menu-item destructive" onClick={() => close(() => setSheet("clear"))}><Icon.Broom />{t('list.clearAndSave')}</button>
+                <button className="menu-item destructive" onClick={() => close(() => setSheet("clear"))}>
+                  {kind === "notes" ? <Icon.Archive /> : <Icon.Broom />}{t(`kinds.${kind}.clearAction`)}
+                </button>
               </div>
               <button className="btn plain" onClick={() => close()}>{t('clear.cancel')}</button>
+            </>
+          )}
+        </Sheet>
+      )}
+
+      {sheet === "templates" && (
+        <Sheet onClose={() => setSheet(null)} label={t('travel.addTemplate')}>
+          {(close) => (
+            <>
+              <div className="sheet-hero" style={{ paddingBottom: 12 }}><h3>{t('travel.addTemplate')}</h3></div>
+              <TemplateChips onPick={(tpl) => close(() => handleTemplate(tpl))} />
+              <button className="btn plain" style={{ marginTop: 16 }} onClick={() => close()}>{t('clear.cancel')}</button>
             </>
           )}
         </Sheet>
@@ -498,10 +621,10 @@ export default function App() {
       {sheet === "clear" && (
         <ConfirmSheet
           onClose={() => setSheet(null)}
-          emoji="🧾"
-          title={t('clear.title')}
+          emoji={kind === "notes" ? "🗃️" : "🧾"}
+          title={t(`kinds.${kind}.clearTitle`)}
           body={activeList === "my" ? t('clear.subtitleMy') : t('clear.subtitleFamily')}
-          confirmLabel={t('clear.confirm')}
+          confirmLabel={kind === "notes" ? t(`kinds.notes.clearAction`) : t('clear.confirm')}
           cancelLabel={t('clear.cancel')}
           onConfirm={clearAll}
         />
@@ -517,6 +640,15 @@ export default function App() {
           cancelLabel={t('settings.cancel')}
           onConfirm={handleClearHistory}
           tone="danger"
+        />
+      )}
+
+      {editingNote && (
+        <NoteEditor
+          note={editingNote}
+          onClose={() => setEditingNote(null)}
+          onSave={saveNote}
+          onDelete={deleteItem}
         />
       )}
     </div>
