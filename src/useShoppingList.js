@@ -12,6 +12,7 @@ function persist(key, val) {
 
 export function useShoppingList(listType = "family") {
   const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
   const [items, setItems] = useState(() => listType === "my" ? load("myListItems", []) : []);
   const [history, setHistory] = useState(() => listType === "my" ? load("myListHistory", []) : []);
   const [loading, setLoading] = useState(() => listType !== "my");
@@ -19,6 +20,7 @@ export function useShoppingList(listType = "family") {
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
+      setAuthReady(true);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => setUser(session?.user ?? null)
@@ -40,6 +42,8 @@ export function useShoppingList(listType = "family") {
     }
 
     setLoading(true);
+    setItems([]);
+    setHistory([]);
 
     supabase.from('families')
       .upsert({ id: FAMILY_ID })
@@ -212,6 +216,16 @@ export function useShoppingList(listType = "family") {
     return data;
   }
 
+  async function clearHistory() {
+    if (listType === "my") {
+      persist("myListHistory", []);
+      setHistory([]);
+      return;
+    }
+    await supabase.from('history').delete().eq('family_id', FAMILY_ID);
+    setHistory([]);
+  }
+
   const login = () => supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: window.location.origin }
@@ -220,9 +234,9 @@ export function useShoppingList(listType = "family") {
   const logout = () => supabase.auth.signOut();
 
   return {
-    user, loading, items, history,
+    user, authReady, loading, items, history,
     addItem, toggleItem, deleteItem,
-    clearItems, restoreHistory, addItemToFamily,
+    clearItems, clearHistory, restoreHistory, addItemToFamily,
     login, logout
   };
 }
