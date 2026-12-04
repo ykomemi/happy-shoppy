@@ -38,7 +38,7 @@ export function Sheet({ onClose, children, label }) {
         role="dialog" aria-modal="true" aria-label={label}
         style={dy ? { transform: `translate(-50%, ${dy}px)`, transition: "none", animation: "none" } : undefined}
       >
-        <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ padding: "4px 0 2px", cursor: "grab" }}>
+        <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ padding: "4px 0 2px", cursor: "grab", touchAction: "none" }}>
           <div className="grabber" />
         </div>
         {typeof children === "function" ? children(close) : children}

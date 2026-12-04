@@ -1,5 +1,5 @@
 {
-  "appTitle": "My Shopping List",
+  "appTitle": "Family Lists",
   "themes": {
     "default": "Classic",
     "princess": "My Royal List",
@@ -70,13 +70,14 @@
     "title": "History",
     "empty": "No history yet",
     "emptySub": "When you clear a list, it's saved here so you can shop it again.",
-    "items": "{{count}} items",
     "more": "+{{count}} more",
     "restore": "Restore",
     "restored": "List restored!",
     "showAll": "Show all",
     "hide": "Hide",
-    "savedBy": "Saved by {{name}}"
+    "savedBy": "Saved by {{name}}",
+    "items_other": "{{count}} items",
+    "items_one": "1 item"
   },
   "settings": {
     "title": "Settings",
@@ -107,7 +108,7 @@
   },
   "completion": "🎉 All done! Everything's in the cart",
   "themeNames": {
-    "default": "Classic",
+    "default": "Cream",
     "princess": "Princess",
     "soccer": "Football",
     "nature": "Nature",
@@ -115,8 +116,108 @@
     "barcelona": "Barça"
   },
   "login": {
-    "tagline": "One shopping list for the whole family.",
+    "tagline": "Shopping, trips and notes, shared with the whole family.",
     "continue": "Continue with Google",
     "footnote": "Changes sync to every phone in the family instantly."
+  },
+  "home": {
+    "title": "Lists",
+    "settings": "Settings",
+    "back": "Lists"
+  },
+  "kinds": {
+    "shopping": {
+      "name": "Shopping",
+      "toDo": "To buy",
+      "doneSection": "In the cart",
+      "progress": "of {{total}} in the cart",
+      "allDone": "Everything's in the cart",
+      "homeCount": "{{count}} to buy",
+      "homeEmpty": "Nothing to buy",
+      "placeholder": "Add an item",
+      "emptyMyTitle": "Nothing on your list",
+      "emptyMySub": "Type, speak or scan a photo below. Only you can see this list.",
+      "emptyFamilyTitle": "The family list is empty",
+      "emptyFamilySub": "Anything you add here appears on everyone's phone straight away.",
+      "completion": "🎉 All done! Everything's in the cart",
+      "clearAction": "Clear and save to history",
+      "clearTitle": "Save and clear the list?",
+      "historyTitle": "History",
+      "historyEmpty": "No history yet",
+      "historyEmptySub": "When you clear a list, it's saved here so you can shop it again."
+    },
+    "travel": {
+      "name": "Travel",
+      "toDo": "To do",
+      "doneSection": "Ready",
+      "progress": "of {{total}} ready",
+      "allDone": "All set for the trip",
+      "homeCount": "{{count}} to do",
+      "homeEmpty": "No trip planned",
+      "placeholder": "Add something to pack or do",
+      "emptyMyTitle": "Plan a trip",
+      "emptyMySub": "Start from a template or add your own. Only you can see this list.",
+      "emptyFamilyTitle": "Plan a family trip",
+      "emptyFamilySub": "Start from a template or add your own. Everyone sees it straight away.",
+      "completion": "🧳 All set! Have a good trip",
+      "clearAction": "Clear and save to history",
+      "clearTitle": "Save and clear the trip list?",
+      "historyTitle": "History",
+      "historyEmpty": "No past trips yet",
+      "historyEmptySub": "When you clear a trip list, it's saved here so you can reuse it."
+    },
+    "notes": {
+      "name": "Notes",
+      "homeEmpty": "No notes yet",
+      "placeholder": "Write a note",
+      "emptyMyTitle": "No notes yet",
+      "emptyMySub": "Type or dictate a note below. Only you can see these notes.",
+      "emptyFamilyTitle": "No family notes yet",
+      "emptyFamilySub": "Notes you add here appear on everyone's phone straight away.",
+      "clearAction": "Archive all notes",
+      "clearTitle": "Archive all notes?",
+      "historyTitle": "Archive",
+      "historyEmpty": "Nothing archived",
+      "historyEmptySub": "Archived notes are kept here so you can bring them back.",
+      "homeCount_one": "{{count}} note",
+      "homeCount_other": "{{count}} notes"
+    }
+  },
+  "travel": {
+    "templates": "Start from a template",
+    "addTemplate": "Add from a template",
+    "templateAdded": "Added {{count}} items",
+    "tpl": {
+      "flight": "Flight",
+      "ride": "Ride or taxi",
+      "train": "Train",
+      "hotel": "Hotel stay",
+      "weekend": "Weekend bag"
+    }
+  },
+  "notes": {
+    "list": "List",
+    "calendar": "Calendar",
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "noNotesDay": "No notes on this day",
+    "noNotesWeek": "No notes this week",
+    "edit": "Edit note",
+    "save": "Save",
+    "delete": "Delete note",
+    "saved": "Note saved",
+    "added": "Note added",
+    "morning": "Morning",
+    "afternoon": "Afternoon",
+    "evening": "Evening",
+    "night": "Night",
+    "prev": "Previous",
+    "next": "Next",
+    "goToday": "Today",
+    "notesCount_one": "{{count}} note",
+    "notesCount_other": "{{count}} notes"
   }
 }

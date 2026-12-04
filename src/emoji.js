@@ -1,3 +1,5 @@
+import { TRAVEL_EMOJIS, KINDS } from "./kinds";
+
 // ─── EMOJIS ──────────────────────────────────────────────────────────────────
 export const EMOJIS = {
   // Dairy
@@ -93,4 +95,22 @@ export function getEmoji(name) {
     if (lower.includes(k)) return v;
   }
   return "🛒";
+}
+
+
+// Kind-aware emoji: travel words first, then the food map for shopping.
+export function getEmojiFor(name, kind = "shopping") {
+  if (kind === "notes") return KINDS.notes.emoji;
+  const lower = " " + name.toLowerCase() + " ";
+  if (kind === "travel") {
+    // Whole-word matching so "cargador" isn't read as "car". Keys of 4+
+    // letters also match as a word prefix (ticket → tickets); phrases match as-is.
+    const words = lower.trim().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    for (const [k, v] of Object.entries(TRAVEL_EMOJIS)) {
+      if (/[^\p{L}\p{N}]/u.test(k)) { if (lower.includes(k)) return v; continue; }
+      if (words.some(w => w === k || (k.length >= 4 && w.startsWith(k)))) return v;
+    }
+    return KINDS.travel.emoji;
+  }
+  return getEmoji(name);
 }
