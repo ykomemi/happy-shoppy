@@ -13,10 +13,10 @@
     "emptySub": "Toca + per afegir articles o escanejar una foto",
     "toBuy": "Per comprar",
     "done": "Fet",
-    "addPlaceholder": "Afegir un article...",
+    "addPlaceholder": "Afegeix un article",
     "typeItem": "Escriu un article",
     "typeItemSub": "Afegir manualment",
-    "scanPhoto": "Escanejar foto",
+    "scanPhoto": "Escaneja una foto",
     "scanPhotoSub": "La IA llegeix la llista",
     "aiReading": "La IA està llegint la teva llista...",
     "noItemsFound": "No s'han trobat articles",
@@ -27,25 +27,56 @@
     "couldntCopy": "No s'ha pogut copiar",
     "voiceNotSupported": "Veu no compatible amb aquest navegador",
     "share": "Compartir",
-    "clear": "Netejar"
+    "clear": "Netejar",
+    "myList": "La meva llista",
+    "family": "Família",
+    "inCart": "Al carro",
+    "listening": "Escoltant…",
+    "progress": "de {{total}} al carro",
+    "allInCart": "Tot és al carro",
+    "addedBy": "Afegit per {{name}}",
+    "delete": "Elimina",
+    "more": "Més opcions",
+    "voice": "Afegeix per veu",
+    "addButton": "Afegeix l'article",
+    "liveFamily": "En directe amb la família",
+    "onlyYou": "Només en aquest mòbil",
+    "emptyMyTitle": "La teva llista és buida",
+    "emptyMySub": "Escriu, parla o escaneja una foto a baix. Només tu veus aquesta llista.",
+    "emptyFamilyTitle": "La llista familiar és buida",
+    "emptyFamilySub": "El que hi afegeixis apareix a l'instant al mòbil de tothom.",
+    "moveToFamily": "Mou a la llista familiar",
+    "copyToMine": "Copia a la meva llista",
+    "clearAndSave": "Buida i desa a l'historial",
+    "moveTitle": "Vols moure-ho a la llista familiar?",
+    "moveSub": "Aquests articles s'afegeixen a la llista compartida i es treuen de la teva.",
+    "moveConfirm": "Mou els articles",
+    "copyTitle": "Vols copiar-ho a la teva llista?",
+    "copySub": "Es desa una còpia privada d'aquests articles a la teva llista.",
+    "copyConfirm": "Copia els articles",
+    "moved": "Mogut a la llista familiar",
+    "copiedToMine": "Copiat a la teva llista"
   },
   "clear": {
     "title": "Desar i netejar la llista?",
     "subtitle": "La teva llista es desarà a l'Historial perquè puguis restaurar-la quan vulguis.",
     "cancel": "Cancel·lar",
     "confirm": "Netejar i Desar",
-    "savedToHistory": "Desat a l'historial"
+    "savedToHistory": "Desat a l'historial",
+    "subtitleMy": "Els teus articles es desen a l'historial per poder-los restaurar.",
+    "subtitleFamily": "Els articles es desen a l'historial familiar i qualsevol els pot restaurar."
   },
   "history": {
     "title": "Historial",
     "empty": "Sense historial encara",
-    "emptySub": "Les llistes es desen quan les neteges",
+    "emptySub": "Quan buides una llista, es desa aquí per tornar-la a fer servir.",
     "items": "{{count}} articles",
     "more": "+{{count}} més",
     "restore": "Restaurar",
     "restored": "Llista restaurada!",
     "showAll": "Veure tot",
-    "hide": "Amagar"
+    "hide": "Amagar",
+    "savedBy": "Desat per {{name}}"
   },
   "settings": {
     "title": "Configuració",
@@ -56,12 +87,36 @@
     "clearHistory": "Esborrar tot l'historial",
     "clearHistoryConfirm": "Esborrar tot l'historial?",
     "historyCleared": "Historial esborrat",
-    "language": "Idioma"
+    "language": "Idioma",
+    "account": "Compte",
+    "signOut": "Tanca la sessió",
+    "appearance": "Aparença",
+    "syncFamily": "La llista familiar se sincronitza en directe",
+    "syncMy": "La meva llista es desa en aquest mòbil",
+    "clearMemory": "Esborra els suggeriments",
+    "memoryCleared": "Suggeriments esborrats",
+    "clearHistorySub": "S'esborren les llistes desades de l'historial. No es pot desfer.",
+    "clearHistoryAction": "Esborra l'historial",
+    "cancel": "Cancel·la",
+    "historyLimitHelp": "Llistes anteriors desades"
   },
   "nav": {
     "list": "Llista",
     "history": "Historial",
     "settings": "Configuració"
   },
-  "completion": "🎉 Tot fet! Molt bé!"
+  "completion": "🎉 Fet! Tot és al carro",
+  "themeNames": {
+    "default": "Clàssic",
+    "princess": "Princesa",
+    "soccer": "Futbol",
+    "nature": "Natura",
+    "space": "Espai",
+    "barcelona": "Barça"
+  },
+  "login": {
+    "tagline": "Una llista de la compra per a tota la família.",
+    "continue": "Continua amb Google",
+    "footnote": "Els canvis arriben a l'instant a tots els mòbils de la família."
+  }
 }

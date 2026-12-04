@@ -13,7 +13,7 @@
     "emptySub": "Tap + to add items or scan a photo",
     "toBuy": "To buy",
     "done": "Done",
-    "addPlaceholder": "Add an item...",
+    "addPlaceholder": "Add an item",
     "typeItem": "Type an item",
     "typeItemSub": "Add manually",
     "scanPhoto": "Scan a photo",
@@ -27,25 +27,56 @@
     "couldntCopy": "Couldn't copy",
     "voiceNotSupported": "Voice not supported on this browser",
     "share": "Share",
-    "clear": "Clear"
+    "clear": "Clear",
+    "myList": "My list",
+    "family": "Family",
+    "inCart": "In the cart",
+    "listening": "Listening…",
+    "progress": "of {{total}} in the cart",
+    "allInCart": "Everything's in the cart",
+    "addedBy": "Added by {{name}}",
+    "delete": "Delete",
+    "more": "More options",
+    "voice": "Add by voice",
+    "addButton": "Add item",
+    "liveFamily": "Live with your family",
+    "onlyYou": "Only on this phone",
+    "emptyMyTitle": "Nothing on your list",
+    "emptyMySub": "Type, speak or scan a photo below. Only you can see this list.",
+    "emptyFamilyTitle": "The family list is empty",
+    "emptyFamilySub": "Anything you add here appears on everyone's phone straight away.",
+    "moveToFamily": "Move to family list",
+    "copyToMine": "Copy to my list",
+    "clearAndSave": "Clear and save to history",
+    "moveTitle": "Move to the family list?",
+    "moveSub": "These items are added to the shared list and removed from yours.",
+    "moveConfirm": "Move items",
+    "copyTitle": "Copy to your list?",
+    "copySub": "A private copy of these items is saved to your list.",
+    "copyConfirm": "Copy items",
+    "moved": "Moved to the family list",
+    "copiedToMine": "Copied to your list"
   },
   "clear": {
     "title": "Save & clear list?",
     "subtitle": "Your list will be saved to History so you can restore it anytime.",
     "cancel": "Cancel",
     "confirm": "Clear & Save",
-    "savedToHistory": "Saved to history"
+    "savedToHistory": "Saved to history",
+    "subtitleMy": "Your items are saved to your history so you can restore them later.",
+    "subtitleFamily": "Items are saved to the family history so anyone can restore them."
   },
   "history": {
     "title": "History",
     "empty": "No history yet",
-    "emptySub": "Lists are saved when you clear them",
+    "emptySub": "When you clear a list, it's saved here so you can shop it again.",
     "items": "{{count}} items",
     "more": "+{{count}} more",
     "restore": "Restore",
     "restored": "List restored!",
     "showAll": "Show all",
-    "hide": "Hide"
+    "hide": "Hide",
+    "savedBy": "Saved by {{name}}"
   },
   "settings": {
     "title": "Settings",
@@ -56,12 +87,36 @@
     "clearHistory": "Clear all history",
     "clearHistoryConfirm": "Clear all history?",
     "historyCleared": "History cleared",
-    "language": "Language"
+    "language": "Language",
+    "account": "Account",
+    "signOut": "Sign out",
+    "appearance": "Appearance",
+    "syncFamily": "The family list syncs live",
+    "syncMy": "My list is stored on this phone",
+    "clearMemory": "Clear autocomplete suggestions",
+    "memoryCleared": "Suggestions cleared",
+    "clearHistorySub": "Saved lists are deleted from this history. This can't be undone.",
+    "clearHistoryAction": "Clear history",
+    "cancel": "Cancel",
+    "historyLimitHelp": "Past lists kept in history"
   },
   "nav": {
     "list": "List",
     "history": "History",
     "settings": "Settings"
   },
-  "completion": "🎉 All done! Great job!"
+  "completion": "🎉 All done! Everything's in the cart",
+  "themeNames": {
+    "default": "Classic",
+    "princess": "Princess",
+    "soccer": "Football",
+    "nature": "Nature",
+    "space": "Space",
+    "barcelona": "Barça"
+  },
+  "login": {
+    "tagline": "One shopping list for the whole family.",
+    "continue": "Continue with Google",
+    "footnote": "Changes sync to every phone in the family instantly."
+  }
 }

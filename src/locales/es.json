@@ -13,10 +13,10 @@
     "emptySub": "Toca + para añadir artículos o escanear una foto",
     "toBuy": "Por comprar",
     "done": "Hecho",
-    "addPlaceholder": "Añadir un artículo...",
+    "addPlaceholder": "Añadir un artículo",
     "typeItem": "Escribe un artículo",
     "typeItemSub": "Añadir manualmente",
-    "scanPhoto": "Escanear foto",
+    "scanPhoto": "Escanear una foto",
     "scanPhotoSub": "La IA lee la lista",
     "aiReading": "La IA está leyendo tu lista...",
     "noItemsFound": "No se encontraron artículos",
@@ -27,25 +27,56 @@
     "couldntCopy": "No se pudo copiar",
     "voiceNotSupported": "Voz no compatible con este navegador",
     "share": "Compartir",
-    "clear": "Limpiar"
+    "clear": "Limpiar",
+    "myList": "Mi lista",
+    "family": "Familia",
+    "inCart": "En el carro",
+    "listening": "Escuchando…",
+    "progress": "de {{total}} en el carro",
+    "allInCart": "Todo está en el carro",
+    "addedBy": "Añadido por {{name}}",
+    "delete": "Eliminar",
+    "more": "Más opciones",
+    "voice": "Añadir por voz",
+    "addButton": "Añadir artículo",
+    "liveFamily": "En directo con tu familia",
+    "onlyYou": "Solo en este móvil",
+    "emptyMyTitle": "Tu lista está vacía",
+    "emptyMySub": "Escribe, habla o escanea una foto abajo. Solo tú ves esta lista.",
+    "emptyFamilyTitle": "La lista familiar está vacía",
+    "emptyFamilySub": "Lo que añadas aquí aparece al momento en el móvil de todos.",
+    "moveToFamily": "Mover a la lista familiar",
+    "copyToMine": "Copiar a mi lista",
+    "clearAndSave": "Limpiar y guardar en el historial",
+    "moveTitle": "¿Mover a la lista familiar?",
+    "moveSub": "Estos artículos se añaden a la lista compartida y se quitan de la tuya.",
+    "moveConfirm": "Mover artículos",
+    "copyTitle": "¿Copiar a tu lista?",
+    "copySub": "Se guarda una copia privada de estos artículos en tu lista.",
+    "copyConfirm": "Copiar artículos",
+    "moved": "Movido a la lista familiar",
+    "copiedToMine": "Copiado a tu lista"
   },
   "clear": {
     "title": "¿Guardar y limpiar lista?",
     "subtitle": "Tu lista se guardará en el Historial para que puedas restaurarla cuando quieras.",
     "cancel": "Cancelar",
     "confirm": "Limpiar y Guardar",
-    "savedToHistory": "Guardado en historial"
+    "savedToHistory": "Guardado en historial",
+    "subtitleMy": "Tus artículos se guardan en tu historial para poder restaurarlos.",
+    "subtitleFamily": "Los artículos se guardan en el historial familiar y cualquiera puede restaurarlos."
   },
   "history": {
     "title": "Historial",
     "empty": "Sin historial aún",
-    "emptySub": "Las listas se guardan cuando las limpias",
+    "emptySub": "Cuando limpias una lista, se guarda aquí para volver a usarla.",
     "items": "{{count}} artículos",
     "more": "+{{count}} más",
     "restore": "Restaurar",
     "restored": "¡Lista restaurada!",
     "showAll": "Ver todo",
-    "hide": "Ocultar"
+    "hide": "Ocultar",
+    "savedBy": "Guardado por {{name}}"
   },
   "settings": {
     "title": "Ajustes",
@@ -56,12 +87,36 @@
     "clearHistory": "Borrar todo el historial",
     "clearHistoryConfirm": "¿Borrar todo el historial?",
     "historyCleared": "Historial borrado",
-    "language": "Idioma"
+    "language": "Idioma",
+    "account": "Cuenta",
+    "signOut": "Cerrar sesión",
+    "appearance": "Apariencia",
+    "syncFamily": "La lista familiar se sincroniza en directo",
+    "syncMy": "Mi lista se guarda en este móvil",
+    "clearMemory": "Borrar sugerencias de autocompletar",
+    "memoryCleared": "Sugerencias borradas",
+    "clearHistorySub": "Se borran las listas guardadas del historial. No se puede deshacer.",
+    "clearHistoryAction": "Borrar historial",
+    "cancel": "Cancelar",
+    "historyLimitHelp": "Listas anteriores guardadas"
   },
   "nav": {
     "list": "Lista",
     "history": "Historial",
     "settings": "Ajustes"
   },
-  "completion": "🎉 ¡Todo hecho! ¡Bien hecho!"
+  "completion": "🎉 ¡Listo! Todo está en el carro",
+  "themeNames": {
+    "default": "Clásico",
+    "princess": "Princesa",
+    "soccer": "Fútbol",
+    "nature": "Naturaleza",
+    "space": "Espacio",
+    "barcelona": "Barça"
+  },
+  "login": {
+    "tagline": "Una lista de la compra para toda la familia.",
+    "continue": "Continuar con Google",
+    "footnote": "Los cambios llegan al instante a todos los móviles de la familia."
+  }
 }

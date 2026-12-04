@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'My Shopping List',
         short_name: 'Shopping',
         description: 'Smart shopping list with AI photo scanning',
-        theme_color: '#f9ca24',
-        background_color: '#fef9f0',
+        theme_color: '#EEF0EC',
+        background_color: '#EEF0EC',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
@@ -29,6 +29,11 @@ export default defineConfig({
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'CacheFirst',
             options: { cacheName: 'google-fonts-cache', expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 } }
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: { cacheName: 'google-fonts-files', expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 }, cacheableResponse: { statuses: [0, 200] } }
           }
         ]
       }

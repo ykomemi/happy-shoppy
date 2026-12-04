@@ -1,0 +1,120 @@
+// Minimal stroke icon set (24px grid, currentColor).
+const base = {
+  width: 24, height: 24, viewBox: "0 0 24 24", fill: "none",
+  stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round",
+  "aria-hidden": true,
+};
+
+export const Icon = {
+  List: (p) => (
+    <svg {...base} {...p}>
+      <path d="M9 6.5h11M9 12h11M9 17.5h11" />
+      <path d="M3.8 6.4l1.2 1.2 2.1-2.4" />
+      <path d="M3.8 11.9l1.2 1.2 2.1-2.4" />
+      <path d="M3.8 17.4l1.2 1.2 2.1-2.4" />
+    </svg>
+  ),
+  Clock: (p) => (
+    <svg {...base} {...p}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  ),
+  Sliders: (p) => (
+    <svg {...base} {...p}>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2.2" />
+      <circle cx="9" cy="17" r="2.2" />
+    </svg>
+  ),
+  Share: (p) => (
+    <svg {...base} {...p}>
+      <path d="M12 3.5v11M8 7.2l4-3.7 4 3.7" />
+      <path d="M7.5 10.5H6.8A1.8 1.8 0 0 0 5 12.3v6.4a1.8 1.8 0 0 0 1.8 1.8h10.4a1.8 1.8 0 0 0 1.8-1.8v-6.4a1.8 1.8 0 0 0-1.8-1.8h-.7" />
+    </svg>
+  ),
+  More: (p) => (
+    <svg {...base} {...p}>
+      <circle cx="6" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="18" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    </svg>
+  ),
+  Camera: (p) => (
+    <svg {...base} {...p}>
+      <path d="M4 8.8A1.8 1.8 0 0 1 5.8 7h1.9l1.5-2.2h5.6L16.3 7h1.9A1.8 1.8 0 0 1 20 8.8v8.4a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 17.2z" />
+      <circle cx="12" cy="12.6" r="3.3" />
+    </svg>
+  ),
+  Mic: (p) => (
+    <svg {...base} {...p}>
+      <rect x="9" y="3.5" width="6" height="11" rx="3" />
+      <path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7v2.8" />
+    </svg>
+  ),
+  ArrowUp: (p) => (
+    <svg {...base} strokeWidth={2.3} {...p}>
+      <path d="M12 19V5.5M6.5 11 12 5.5l5.5 5.5" />
+    </svg>
+  ),
+  Trash: (p) => (
+    <svg {...base} {...p}>
+      <path d="M4.5 6.8h15M9.5 6.8V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v1.8" />
+      <path d="M6.5 6.8l.9 12a1.8 1.8 0 0 0 1.8 1.7h5.6a1.8 1.8 0 0 0 1.8-1.7l.9-12" />
+    </svg>
+  ),
+  Check: (p) => (
+    <svg {...base} strokeWidth={2.8} {...p}>
+      <path d="M6 12.5l4 4 8-9" />
+    </svg>
+  ),
+  Chevron: (p) => (
+    <svg {...base} strokeWidth={2.2} {...p}>
+      <path d="M7 10l5 5 5-5" />
+    </svg>
+  ),
+  Restore: (p) => (
+    <svg {...base} {...p}>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" />
+      <path d="M4.5 4.5V9H9" />
+    </svg>
+  ),
+  People: (p) => (
+    <svg {...base} {...p}>
+      <circle cx="9" cy="8.5" r="3.2" />
+      <path d="M3.5 19.5c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" />
+      <circle cx="16.8" cy="9.5" r="2.5" />
+      <path d="M16.5 14.6c2.1.2 3.6 1.7 4 4.4" />
+    </svg>
+  ),
+  Person: (p) => (
+    <svg {...base} {...p}>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 19.5c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5" />
+    </svg>
+  ),
+  Move: (p) => (
+    <svg {...base} {...p}>
+      <path d="M4 12h12M12 7.5 16.5 12 12 16.5" />
+      <path d="M20 5v14" />
+    </svg>
+  ),
+  Broom: (p) => (
+    <svg {...base} {...p}>
+      <path d="M14.5 3.5 11 11" />
+      <path d="M6.5 11.5h9l1.5 9h-12z" />
+      <path d="M9 15v5.5M12.5 15v5.5" />
+    </svg>
+  ),
+  Sparkle: (p) => (
+    <svg {...base} {...p}>
+      <path d="M12 4v4M12 16v4M4 12h4M16 12h4M6.5 6.5l2.3 2.3M15.2 15.2l2.3 2.3M17.5 6.5l-2.3 2.3M8.8 15.2l-2.3 2.3" />
+    </svg>
+  ),
+  Logout: (p) => (
+    <svg {...base} {...p}>
+      <path d="M14 4.5H7A1.5 1.5 0 0 0 5.5 6v12A1.5 1.5 0 0 0 7 19.5h7" />
+      <path d="M11 12h9.5M17 8.5l3.5 3.5-3.5 3.5" />
+    </svg>
+  ),
+};
