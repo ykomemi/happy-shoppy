@@ -69,7 +69,7 @@ export function TemplateChips({ onPick }) {
   );
 }
 
-function Basket({ kind, items, done }) {
+function Basket({ kind, items, done, onNewList }) {
   const { t } = useTranslation();
   const total = items.length;
   const complete = total > 0 && done.length === total;
@@ -95,14 +95,20 @@ function Basket({ kind, items, done }) {
         </div>
       </div>
       <div className="track"><div style={{ width: (total ? (done.length / total) * 100 : 0) + "%" }} /></div>
+      {complete && (
+        <div className="basket-done">
+          <span>{t("list.savedWhenReopened")}</span>
+          <button className="basket-new" onClick={onNewList}><Icon.Restore style={{ transform: "scaleX(-1)" }} />{t("list.startNew")}</button>
+        </div>
+      )}
     </div>
   );
 }
 
 export function ListPage({
   kind, activeList, switchList, items, todo, done, booting,
-  toggle, deleteItem, newItemId, removingId, doneOpen, setDoneOpen,
-  onShare, onMore, onBack, onTemplate,
+  toggle, deleteItem, newItemId, removingId,
+  onShare, onMore, onBack, onTemplate, onNewList,
 }) {
   const { t } = useTranslation();
   const isFamily = activeList === "family";
@@ -143,35 +149,19 @@ export function ListPage({
         </div>
       ) : (
         <>
-          <Basket kind={kind} items={items} done={done} />
+          <Basket kind={kind} items={items} done={done} onNewList={onNewList} />
 
-          {todo.length > 0 && (
-            <>
-              <div className="section-head"><span>{k("toDo")}<span className="count">{todo.length}</span></span></div>
-              <div className="group">
-                {todo.map((item) => (
-                  <ItemRow key={item.id} item={item} meta={meta(item)} isNew={item.id === newItemId} removing={item.id === removingId} {...rowProps} />
-                ))}
-              </div>
-            </>
-          )}
-
-          {done.length > 0 && (
-            <>
-              <div className="section-head">
-                <button aria-expanded={doneOpen} onClick={() => setDoneOpen((o) => !o)}>
-                  {k("doneSection")}<span className="count">{done.length}</span><Icon.Chevron />
-                </button>
-              </div>
-              {doneOpen && (
-                <div className="group" style={{ animation: "fadeIn .2s ease" }}>
-                  {done.map((item) => (
-                    <ItemRow key={item.id} item={item} meta={meta(item)} isNew={false} removing={item.id === removingId} {...rowProps} />
-                  ))}
-                </div>
-              )}
-            </>
-          )}
+          {/* One list: ticked items stay where they are, struck through */}
+          <div className="section-head">
+            {todo.length > 0
+              ? <span>{k("toDo")}<span className="count">{todo.length}</span></span>
+              : <span>{k("doneSection")}<span className="count">{done.length}</span></span>}
+          </div>
+          <div className="group">
+            {items.map((item) => (
+              <ItemRow key={item.id} item={item} meta={meta(item)} isNew={item.id === newItemId} removing={item.id === removingId} {...rowProps} />
+            ))}
+          </div>
         </>
       )}
     </div>

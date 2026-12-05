@@ -38,6 +38,9 @@ export function useShoppingList(scope = "family", kind = "shopping") {
     return scope === "my" ? load(myHistoryKey(kind), []) : (readCache(historyCacheKey(kind)) || []);
   });
   const [loading, setLoading] = useState(() => scope !== "my" && !!kind && !readCache(itemsCacheKey(kind)));
+  // "<scope>:<kind>" once items reflect that list. For family lists only after
+  // a successful server fetch, so decisions are never made on a stale copy.
+  const [freshFor, setFreshFor] = useState(null);
 
   const itemsKey = kind ? myItemsKey(kind) : null;
   const histKey = kind ? myHistoryKey(kind) : null;
@@ -59,12 +62,14 @@ export function useShoppingList(scope = "family", kind = "shopping") {
   }, []);
 
   useEffect(() => {
+    setFreshFor(null);
     if (!kind) { setItems([]); setHistory([]); setLoading(false); return; }
 
     if (scope === "my") {
       setItems(load(itemsKey, []));
       setHistory(load(histKey, []));
       setLoading(false);
+      setFreshFor(scope + ":" + kind);
       return;
     }
 
@@ -96,6 +101,7 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       writeCache(itemsCacheKey(kind), res.data || []);
       setItems(sortNewest(applyOps(res.data || [], pendingOps(kind))));
       setLoading(false);
+      setFreshFor(scope + ":" + kind);
     };
     const fetchHistory = async () => {
       const res = await supabase.from('history')
@@ -322,7 +328,7 @@ export function useShoppingList(scope = "family", kind = "shopping") {
   const logout = async () => { await supabase.auth.signOut(); clearOfflineData(); setUser(null); };
 
   return {
-    user, authReady, loading, items, history,
+    user, authReady, loading, items, history, freshFor,
     addItem, updateItem, toggleItem, deleteItem, addMany,
     clearItems, clearHistory, clearAllHistory, restoreHistory, addItemToFamily,
     login, logout
