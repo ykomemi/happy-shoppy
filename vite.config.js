@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'My Shopping List',
-        short_name: 'Shopping',
-        description: 'Smart shopping list with AI photo scanning',
+        name: 'Listas',
+        short_name: 'Listas',
+        description: 'Shopping, travel and notes lists shared with your family',
         theme_color: '#EEF0EC',
         background_color: '#EEF0EC',
         display: 'standalone',

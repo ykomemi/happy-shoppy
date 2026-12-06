@@ -55,6 +55,12 @@ function parseItems(text) {
   }
 }
 
+// First launch only: English, Spanish or Catalan, following the phone
+function deviceLanguage() {
+  const l = ((navigator.languages && navigator.languages[0]) || navigator.language || "en").toLowerCase();
+  return l.startsWith("ca") ? "ca" : l.startsWith("es") ? "es" : "en";
+}
+
 const cleanNote = (text) => (text || "").replace(/```[a-z]*|```/g, "").trim().replace(/^"(.*)"$/s, "$1").trim();
 
 const LOGIN_PRODUCE = [
@@ -74,7 +80,7 @@ export default function App() {
   const [kind, setKind] = useState(null); // null = home screen
   const [page, setPage] = useState("list");
   const [activeList, setActiveList] = useState(() => load("activeList", "family"));
-  const [settings, setSettings] = useState(() => load("shopSettings", { theme: "default", historyLimit: 3, language: "en" }));
+  const [settings, setSettings] = useState(() => load("shopSettings", { theme: "default", historyLimit: 3, language: deviceLanguage() }));
   const [memories, setMemories] = useState(() => ({
     shopping: load(KINDS.shopping.memoryKey, []),
     travel: load(KINDS.travel.memoryKey, []),

@@ -30,6 +30,19 @@ export function SettingsPage({ settings, setSettings, memory, onClearHistory, on
     <div className="page">
       <TopBar onBack={onBack} title={t("settings.title")} />
 
+      <Section title={t("settings.language")}>
+        {LANGUAGES.map((l) => {
+          const on = settings.language === l.value;
+          return (
+            <button key={l.value} className="cell lang" aria-pressed={on} lang={l.value}
+              onClick={() => setSettings((s) => ({ ...s, language: l.value }))}>
+              <span className="cell-label">{l.label}</span>
+              {on && <Icon.Check className="lang-check" />}
+            </button>
+          );
+        })}
+      </Section>
+
       {user && (
         <Section title={t("settings.account")}>
           <div className="profile">
@@ -65,12 +78,6 @@ export function SettingsPage({ settings, setSettings, memory, onClearHistory, on
               </button>
             );
           })}
-        </div>
-      </Section>
-
-      <Section title={t("settings.language")}>
-        <div className="seg-cell">
-          <Segmented value={settings.language} onChange={(v) => setSettings((s) => ({ ...s, language: v }))} options={LANGUAGES} />
         </div>
       </Section>
 
