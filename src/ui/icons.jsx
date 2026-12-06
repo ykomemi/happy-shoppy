@@ -170,3 +170,14 @@ export const Icon = {
     </svg>
   ),
 };
+
+// The Listas mark (same geometry as public/icon.svg), drawn in the ink color
+export function LogoMark({ size = 72 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 500 500" aria-hidden="true" fill="currentColor">
+      <rect x="106.45" y="118.54" width="287.09" height="73" rx="36.5" />
+      <rect x="106.45" y="213.5" width="192.86" height="73" rx="36.5" />
+      <rect x="106.45" y="308.47" width="102.05" height="73" rx="36.5" />
+    </svg>
+  );
+}
