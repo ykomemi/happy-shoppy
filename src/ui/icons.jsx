@@ -175,9 +175,9 @@ export const Icon = {
 export function LogoMark({ size = 72 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 500 500" aria-hidden="true" fill="currentColor">
-      <rect x="125.71" y="132.57" width="248.57" height="50" rx="25" />
-      <rect x="125.71" y="225" width="166.86" height="50" rx="25" />
-      <rect x="125.71" y="317.43" width="84" height="50" rx="25" />
+      <rect x="135.71" y="152.57" width="228.57" height="50" rx="25"/>
+      <rect x="135.71" y="225" width="146.86" height="50" rx="25"/>
+      <rect x="135.71" y="297.43" width="64" height="50" rx="25"/>
     </svg>
   );
 }
