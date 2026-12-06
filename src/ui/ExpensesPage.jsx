@@ -227,6 +227,14 @@ export function ExpenseEditor({ draft, defaultCurrency, onClose, onSave, onDelet
   if (!type) missing.push(t("expenses.type"));
   const valid = missing.length === 0;
   const isNew = !draft.id;
+  const { i18n } = useTranslation();
+  const sym = useMemo(() => {
+    try {
+      const parts = new Intl.NumberFormat(i18n.language || "en", { style: "currency", currency }).formatToParts(1);
+      const ci = parts.findIndex((x) => x.type === "currency"), ii = parts.findIndex((x) => x.type === "integer");
+      return { text: parts[ci].value, first: ci < ii };
+    } catch { return { text: currency === "USD" ? "$" : "€", first: true }; }
+  }, [currency, i18n.language]);
 
   // focus the first missing field (amount for a fresh form)
   useEffect(() => {
@@ -262,12 +270,19 @@ export function ExpenseEditor({ draft, defaultCurrency, onClose, onSave, onDelet
             <div className="heard"><Icon.Camera style={{ width: 16, height: 16 }} />{t("expenses.fromPhoto")}</div>
           )}
 
-          <div className="amount-field">
-            <button type="button" className="cur-toggle" onClick={() => setCurrency((c) => (c === "EUR" ? "USD" : "EUR"))} aria-label={t("expenses.currency")}>
-              {currency === "USD" ? "$" : "€"}
+          {/* Same presentation as the list total: plain symbol, left-aligned,
+              symbol before or after the number as the language writes it */}
+          <div className={"amount-field" + (sym.first ? "" : " suffix")}>
+            <button type="button" className="cur-toggle" onClick={() => setCurrency((c) => (c === "EUR" ? "USD" : "EUR"))}
+              aria-label={t("expenses.currency")} title={t("expenses.currency")}>
+              {sym.text}
             </button>
-            <input ref={amountRef} className="amount-input" inputMode="decimal" placeholder="0,00" value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} aria-label={t("expenses.amount")} aria-required="true" />
+            {/* the hidden mirror gives the input the exact width of its text */}
+            <span className="amount-wrap">
+              <span className="amount-mirror" aria-hidden="true">{amount || "0,00"}</span>
+              <input ref={amountRef} className="amount-input" size={1} inputMode="decimal" placeholder="0,00" value={amount}
+                onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} aria-label={t("expenses.amount")} aria-required="true" />
+            </span>
           </div>
 
           <label className="f-label"><span className="f-head">{t("expenses.name")} <span className="req">*</span></span>
