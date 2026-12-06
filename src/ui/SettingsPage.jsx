@@ -81,6 +81,19 @@ export function SettingsPage({ settings, setSettings, memory, onClearHistory, on
         </div>
       </Section>
 
+      <Section title={t("expenses.settingsTitle")} note={t("expenses.currencyNote")}>
+        {[["EUR", t("expenses.currencyEUR")], ["USD", t("expenses.currencyUSD")]].map(([code, label]) => {
+          const on = (settings.currency || "EUR") === code;
+          return (
+            <button key={code} className="cell cur-cell" aria-pressed={on} onClick={() => setSettings((s) => ({ ...s, currency: code }))}>
+              <span className="cur-badge" aria-hidden>{code === "USD" ? "$" : "€"}</span>
+              <span className="cell-label">{label}</span>
+              {on && <Icon.Check className="lang-check" />}
+            </button>
+          );
+        })}
+      </Section>
+
       <Section title={t("settings.historyLimit")} note={t("settings.historyLimitSub")}>
         <div className="seg-cell">
           <Segmented

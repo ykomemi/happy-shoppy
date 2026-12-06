@@ -163,6 +163,14 @@ export const Icon = {
       <path d="M5.2 9v9.3a1.7 1.7 0 0 0 1.7 1.7h10.2a1.7 1.7 0 0 0 1.7-1.7V9M10 13h4" />
     </svg>
   ),
+  Wallet: (p) => (
+    <svg {...base} {...p}>
+      <path d="M4.5 7.5A2.5 2.5 0 0 1 7 5h10.5v3" />
+      <rect x="4.5" y="7.5" width="15.5" height="11.5" rx="2.5" />
+      <path d="M16 13.2h4" />
+      <circle cx="16.4" cy="13.2" r=".4" fill="currentColor" />
+    </svg>
+  ),
   Template: (p) => (
     <svg {...base} {...p}>
       <rect x="4" y="3.8" width="16" height="16.4" rx="2.4" />
