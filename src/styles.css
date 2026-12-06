@@ -630,3 +630,8 @@ input, textarea { font: inherit; color: inherit; }
 .track { margin-top: 10px; height: 5px; }
 .basket + .section-head { padding-top: 16px; }
 .view-switch { padding-top: 8px; }
+
+/* Language picker: native checkmark list */
+.cell.lang { gap: 12px; }
+.lang-check { width: 20px; height: 20px; color: var(--accent-text); stroke-width: 2.6; }
+.cell.lang[aria-pressed="true"] .cell-label { font-weight: 650; }
