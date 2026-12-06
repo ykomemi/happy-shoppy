@@ -9,8 +9,8 @@
   </defs>
   <rect class="st0" width="500" height="500"/>
   <g>
-    <rect x="106.45" y="118.54" width="287.09" height="73" rx="36.5" ry="36.5"/>
-    <rect x="106.45" y="213.5" width="192.86" height="73" rx="36.5" ry="36.5"/>
-    <rect x="106.45" y="308.47" width="102.05" height="73" rx="36.5" ry="36.5"/>
+    <rect x="125.71" y="132.57" width="248.57" height="50" rx="25" ry="25"/>
+    <rect x="125.71" y="225" width="166.86" height="50" rx="25" ry="25"/>
+    <rect x="125.71" y="317.43" width="84" height="50" rx="25" ry="25"/>
   </g>
 </svg>
