@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
-import { KIND_ORDER, myItemsKey, myHistoryKey } from './kinds';
+import { KINDS, KIND_ORDER, myItemsKey, myHistoryKey } from './kinds';
 import {
   storedUser, itemsCacheKey, historyCacheKey, readCache, writeCache,
   enqueue, flush, pendingOps, applyOps, onFlushed, noteResult, isNetworkError, isOffline, newId, clearOfflineData,
@@ -24,7 +24,7 @@ function familySnapshot(kind) {
 const sortNewest = (rows) => [...rows].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
 // scope: "my" (this phone) | "family" (Supabase, live)
-// kind:  "shopping" | "travel" | "notes" | null (home screen — nothing loaded)
+// kind:  "shopping" | "travel" | "notes" | "expenses" | "birthdays" | null (home screen — nothing loaded)
 export function useShoppingList(scope = "family", kind = "shopping") {
   // Open straight from the saved sign-in: no network round-trip needed
   const [user, setUser] = useState(() => storedUser());
@@ -410,8 +410,9 @@ function readMy() {
   return KIND_ORDER.flatMap(k => load(myItemsKey(k), []).map(i => ({ ...i, list_type: k })));
 }
 
+// Private-only kinds (birthdays) always come from this phone
 function readFamilyCache() {
-  return KIND_ORDER.flatMap(k => familySnapshot(k).map(i => ({ ...i, list_type: k })));
+  return KIND_ORDER.flatMap(k => (KINDS[k].privateOnly ? load(myItemsKey(k), []) : familySnapshot(k)).map(i => ({ ...i, list_type: k })));
 }
 
 function summarise(rows) {
@@ -419,7 +420,7 @@ function summarise(rows) {
   for (const k of KIND_ORDER) {
     const list = sortNewest(rows.filter(r => (r.list_type || 'shopping') === k));
     const open = list.filter(r => !r.done);
-    out[k] = { total: list.length, open: open.length, preview: (k === "notes" || k === "expenses" ? list : open).slice(0, 3), rows: k === "expenses" ? list : undefined };
+    out[k] = { total: list.length, open: open.length, preview: (k === "notes" || k === "expenses" ? list : open).slice(0, 3), rows: k === "expenses" || k === "birthdays" ? list : undefined };
   }
   return out;
 }

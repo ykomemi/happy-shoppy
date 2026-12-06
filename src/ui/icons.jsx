@@ -178,6 +178,15 @@ export const Icon = {
       <circle cx="16.4" cy="13.2" r=".4" fill="currentColor" />
     </svg>
   ),
+  Cake: (p) => (
+    <svg {...base} {...p}>
+      <path d="M12 3.2c.9 1 1 1.9.1 2.7-.9-.8-1-1.7-.1-2.7z" fill="currentColor" />
+      <path d="M12 6.6v3" />
+      <path d="M5 13.6V19.5h14v-5.9" />
+      <path d="M4.5 11.6a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1.1c-1.25 1.25-2.5 1.25-3.75 0-1.25 1.25-2.5 1.25-3.75 0-1.25 1.25-2.5 1.25-3.75 0-1.25 1.25-2.5 1.25-3.75 0z" />
+      <path d="M3.5 19.5h17" />
+    </svg>
+  ),
   Template: (p) => (
     <svg {...base} {...p}>
       <rect x="4" y="3.8" width="16" height="16.4" rx="2.4" />

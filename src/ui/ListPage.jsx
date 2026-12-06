@@ -251,17 +251,17 @@ export function Composer({
       )}
       <form className="composer-row" onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
         <div className={"field" + (multiline ? " multiline" : "")}>
-          {kind === "expenses"
-            // Expenses: the bar opens the full form (amount, name, type, tag, comment)
+          {kind === "expenses" || kind === "birthdays"
+            // Expenses and birthdays: the bar opens the full form
             ? <button type="button" className="add-input field-open" onClick={onOpenForm}>
-                {listening ? t("list.listening") : t("expenses.addPrompt")}
+                {listening ? t("list.listening") : t(kind === "birthdays" ? "birthdays.addPrompt" : "expenses.addPrompt")}
               </button>
             : multiline
               ? <textarea ref={ta} rows={1} {...fieldProps} />
               : <input enterKeyHint="done" {...fieldProps} />}
           {hasText ? (
             <button type="submit" className="in-btn send" onPointerDown={(e) => e.preventDefault()} aria-label={t("list.addButton")}><Icon.ArrowUp /></button>
-          ) : (
+          ) : kind !== "birthdays" && (
             <button type="button" className="in-btn" onClick={onCamera} aria-label={t("list.scanPhoto")}><Icon.Camera /></button>
           )}
         </div>

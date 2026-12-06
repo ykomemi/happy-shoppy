@@ -14,6 +14,8 @@ import {
   guessCategory, guessType, categoryOf, parseTypedExpense, toNumber, fmtMoney, spentAt, monthKey,
   expenseVoicePrompt, receiptPrompt, CATEGORY_BY_ID, EXPENSE_TYPES,
 } from "./expenses";
+import { BirthdaysPage, BirthdayDetail, BirthdayEditor } from "./ui/BirthdaysPage";
+import { birthdayVoicePrompt, parseSpokenBirthday, sortUpcoming, addToCalendar } from "./birthdays";
 import { HistoryPage } from "./ui/HistoryPage";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
@@ -77,7 +79,7 @@ const LOGIN_PRODUCE = [
   { e: "🥖", top: "38%", left: "54%", d: 0.55, r: -14 },
 ];
 
-const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet };
+const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake };
 
 // ─── APP ─────────────────────────────────────────────────────────────────────
 export default function App() {
@@ -97,7 +99,7 @@ export default function App() {
     user, authReady, loading, items, history, freshFor,
     addItem: dbAddItem, updateItem, toggleItem, deleteItem: dbDeleteItem, addMany,
     clearItems, clearAllHistory, restoreHistory, addItemToFamily, login, logout
-  } = useShoppingList(activeList, kind);
+  } = useShoppingList(kind && KINDS[kind].privateOnly ? "my" : activeList, kind);
   const summary = useListSummaries(user, activeList, kind === null);
   const [listening, setListening] = useState(false);
   const [toast, setToast] = useState(null);
@@ -110,6 +112,9 @@ export default function App() {
   const [expenseDraft, setExpenseDraft] = useState(null);     // new / edited / AI-read expense
   const [expenseQueue, setExpenseQueue] = useState([]);       // several expenses from one voice message, reviewed one by one
   const [queueTotal, setQueueTotal] = useState(0);
+  const [bdayDetail, setBdayDetail] = useState(null);
+  const [bdayDraft, setBdayDraft] = useState(null);
+  const [bdayQueue, setBdayQueue] = useState([]);
   const [interpreting, setInterpreting] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
@@ -332,6 +337,45 @@ export default function App() {
     showToast(t('expenses.saved'));
   }
 
+  // ── birthdays ──────────────────────────────────────────────────────────────
+  const bdayFields = (f) => ({
+    bday_day: Number(f.bday_day), bday_month: Number(f.bday_month),
+    bday_year: f.bday_year ? Number(f.bday_year) : null, note: f.note || null,
+  });
+  async function saveBirthday(f) {
+    const name = (f.name || "").trim();
+    if (!name || !f.bday_day || !f.bday_month) return;
+    if (f.id) {
+      await updateItem(f.id, { name, ...bdayFields(f) });
+      showToast(t('birthdays.saved'));
+      return;
+    }
+    const data = await dbAddItem(name, "", "🎂", bdayFields(f));
+    if (data?.id) { setNewItemId(data.id); setTimeout(() => setNewItemId(null), 600); }
+    playPop("add");
+    showToast(t('birthdays.added', { name }));
+  }
+  // AI or local parse → a draft the user confirms (keeps whatever was understood)
+  function toBdayDraft(x, source) {
+    if (!x) return null;
+    const name = x.name ? String(x.name).trim() : "";
+    const day = Number(x.day), month = Number(x.month), year = Number(x.year);
+    const okDay = day >= 1 && day <= 31, okMonth = month >= 1 && month <= 12;
+    if (!name && !okDay && !okMonth) return null;
+    return {
+      name, bday_day: okDay ? day : null, bday_month: okMonth ? month : null,
+      bday_year: year >= 1900 && year <= new Date().getFullYear() ? year : null,
+      note: x.note ? String(x.note).trim() : null, source,
+    };
+  }
+  async function calendarFor(item) {
+    const how = await addToCalendar(item, {
+      title: t('birthdays.calendarTitle', { name: item.name }),
+      reminder: t('birthdays.calendarReminder', { name: item.name }),
+    });
+    if (how === "downloaded") showToast(t('birthdays.calendarSaved'));
+  }
+
   function addManual() {
     if (!input.trim()) return;
     if (kind === "expenses") {
@@ -452,6 +496,7 @@ export default function App() {
       addItemToFamily(item.name, item.qty || '', item.emoji || K.emoji, {
         ...(kind === "notes" && item.created_at ? { created_at: item.created_at } : {}),
         ...(kind === "expenses" ? pickExpense(item) : {}),
+        ...(kind === "birthdays" ? pickBirthday(item) : {}),
       })
     ));
     persist(myItemsKey(kind), []);
@@ -470,6 +515,7 @@ export default function App() {
       added_by: item.added_by || 'Someone',
       created_at: kind === "notes" ? item.created_at : new Date().toISOString(),
       ...(kind === "expenses" ? pickExpense(item) : {}),
+      ...(kind === "birthdays" ? pickBirthday(item) : {}),
     }));
     persist(myItemsKey(kind), copy);
     switchList("my");
@@ -480,6 +526,8 @@ export default function App() {
     amount: it.amount, currency: it.currency, spent_at: it.spent_at || it.created_at,
     category: it.category, expense_type: it.expense_type, note: it.note,
   });
+
+  const pickBirthday = (it) => ({ bday_day: it.bday_day, bday_month: it.bday_month, bday_year: it.bday_year ?? null, note: it.note ?? null });
 
   async function handleClearHistory() {
     if (await online(() => clearAllHistory())) showToast(t('settings.historyCleared'));
@@ -497,6 +545,10 @@ export default function App() {
       text = "💳 " + title + ", " + new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(new Date()) + "\n\n" +
         month.map(i => categoryOf(i.category).emoji + " " + i.name + " – " + fmtMoney(i.amount, i.currency || "EUR", lang)).join("\n") +
         "\n\n" + t('expenses.total') + ": " + fmtMoney(total, currency, lang);
+    } else if (kind === "birthdays") {
+      const fmt = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" });
+      text = "🎂 " + title + "\n\n" + sortUpcoming(items).map(({ item, date, age }) =>
+        fmt.format(date) + " – " + item.name + (age != null ? " (" + age + ")" : "")).join("\n");
     } else {
       const todo = items.filter(i => !i.done);
       const done = items.filter(i => i.done);
@@ -527,6 +579,18 @@ export default function App() {
           drafts = [{ name: local.name, amount: local.amount, category: local.name ? guessCategory(local.name) : null, expense_type: null, source }];
         }
         reviewExpenses(drafts);
+        return;
+      }
+      if (kind === "birthdays") {
+        const source = { kind: "voice", heard: transcript };
+        let drafts = [];
+        try {
+          const text = await askOpenAI(birthdayVoicePrompt(transcript), 500);
+          drafts = parseItems(text).map((x) => toBdayDraft(x, source)).filter(Boolean);
+        } catch (e) { console.warn("AI unavailable, using what was heard", e); }
+        if (!drafts.length) drafts = [toBdayDraft(parseSpokenBirthday(transcript), source) || { source }];
+        if (drafts.length === 1) setBdayDraft(drafts[0]);
+        else { setQueueTotal(drafts.length); setBdayQueue(drafts); }
         return;
       }
       const text = await askOpenAI(voicePrompt(kind, transcript), kind === "notes" ? 1000 : 500);
@@ -594,7 +658,7 @@ export default function App() {
     }
     try {
       recognition.start();
-      voiceTimer.current = setTimeout(() => { try { recognition.stop(); } catch {} }, kind === "notes" ? 30000 : kind === "expenses" ? 8000 : 5000);
+      voiceTimer.current = setTimeout(() => { try { recognition.stop(); } catch {} }, kind === "notes" ? 30000 : kind === "expenses" || kind === "birthdays" ? 8000 : 5000);
     } catch { showToast(t('list.voiceNotSupported')); }
   }
 
@@ -716,7 +780,7 @@ export default function App() {
         {!kind && page !== "settings" && (
           <HomePage scope={activeList} onToggleScope={toggleScope} summary={summary} onOpen={openKind} onSettings={openHomeSettings} currency={currency} />
         )}
-        {kind && page === "list" && kind !== "notes" && kind !== "expenses" && (
+        {kind && page === "list" && !["notes", "expenses", "birthdays"].includes(kind) && (
           <ListPage
             kind={kind}
             activeList={activeList} onToggleScope={toggleScope}
@@ -746,6 +810,14 @@ export default function App() {
             removingId={removingId} newItemId={newItemId}
           />
         )}
+        {kind === "birthdays" && page === "list" && (
+          <BirthdaysPage
+            items={items} booting={booting}
+            onBack={goBack} onMore={() => setSheet("more")}
+            onOpen={setBdayDetail} onDelete={deleteItem}
+            removingId={removingId} newItemId={newItemId}
+          />
+        )}
         {kind && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} scope={activeList} onToggleScope={toggleScope} />}
         {page === "settings" && (
           <SettingsPage
@@ -768,7 +840,7 @@ export default function App() {
           busyText={busyText}
           suggestions={suggestions} onPickSuggestion={pickSuggestion}
           onFocusChange={setInputFocused} kbOpen={inputFocused}
-          onOpenForm={() => setExpenseDraft({})}
+          onOpenForm={() => (kind === "birthdays" ? setBdayDraft({}) : setExpenseDraft({}))}
         />
       )}
 
@@ -777,7 +849,7 @@ export default function App() {
           {[
             { id: "list", icon: <KindGlyph />, label: t(`kinds.${kind}.name`) },
             // Expenses gets a Stats tab in the next milestone instead of History
-            kind !== "expenses" && { id: "history", icon: kind === "notes" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
+            kind !== "expenses" && kind !== "birthdays" && { id: "history", icon: kind === "notes" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
             { id: "settings", icon: <Icon.Sliders />, label: t('nav.settings') },
           ].filter(Boolean).map(tab => (
             <button key={tab.id} onClick={() => goTab(tab.id)} aria-current={page === tab.id ? "page" : undefined}>
@@ -792,16 +864,16 @@ export default function App() {
           {(close) => (
             <>
               <div className="sheet-menu">
-                <button className="menu-item" onClick={() => close(pickFromGallery)}><Icon.Image />{kind === "expenses" ? t('expenses.fromGallery') : t('list.fromGallery')}</button>
+                {kind !== "birthdays" && <button className="menu-item" onClick={() => close(pickFromGallery)}><Icon.Image />{kind === "expenses" ? t('expenses.fromGallery') : t('list.fromGallery')}</button>}
                 {items.length > 0 && <button className="menu-item" onClick={() => close(shareList)}><Icon.Share />{t('list.share')}</button>}
                 {kind === "travel" && (
                   <button className="menu-item" onClick={() => close(() => setSheet("templates"))}><Icon.Template />{t('travel.addTemplate')}</button>
                 )}
-                {items.length > 0 && <button className="menu-item" onClick={() => close(() => setSheet("move"))}>
+                {items.length > 0 && !K?.privateOnly && <button className="menu-item" onClick={() => close(() => setSheet("move"))}>
                   {activeList === "my" ? <Icon.People /> : <Icon.Person />}
                   {activeList === "my" ? t('list.moveToFamily') : t('list.copyToMine')}
                 </button>}
-                {kind !== "expenses" && items.length > 0 && (
+                {kind !== "expenses" && kind !== "birthdays" && items.length > 0 && (
                   <button className="menu-item destructive" onClick={() => close(() => setSheet("clear"))}>
                     {kind === "notes" ? <Icon.Archive /> : <Icon.Broom />}{t(`kinds.${kind}.clearAction`)}
                   </button>
@@ -881,6 +953,29 @@ export default function App() {
             progress={inQueue && queueTotal > 1 ? { n: queueTotal - expenseQueue.length + 1, total: queueTotal } : null}
             onClose={() => { if (inQueue) setTimeout(nextInQueue, 240); else setExpenseDraft(null); }}
             onSave={saveExpense}
+            onDelete={deleteItem}
+          />
+        );
+      })()}
+      {bdayDetail && (
+        <BirthdayDetail
+          item={items.find(i => i.id === bdayDetail.id) || bdayDetail}
+          onClose={() => setBdayDetail(null)}
+          onEdit={(it) => setBdayDraft(it)}
+          onDelete={deleteItem}
+          onCalendar={calendarFor}
+        />
+      )}
+      {(bdayDraft || bdayQueue.length > 0) && (() => {
+        const d = bdayDraft || bdayQueue[0];
+        const inQueue = !bdayDraft && bdayQueue.length > 0;
+        return (
+          <BirthdayEditor
+            key={(d.id || "") + JSON.stringify(d) + bdayQueue.length}
+            draft={d}
+            progress={inQueue && queueTotal > 1 ? { n: queueTotal - bdayQueue.length + 1, total: queueTotal } : null}
+            onClose={() => { if (inQueue) setTimeout(() => setBdayQueue((q) => q.slice(1)), 240); else setBdayDraft(null); }}
+            onSave={saveBirthday}
             onDelete={deleteItem}
           />
         );
