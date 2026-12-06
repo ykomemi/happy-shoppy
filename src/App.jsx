@@ -5,7 +5,7 @@ import { isOffline } from "./offline";
 import { THEMES, applyTheme } from "./theme";
 import { getEmojiFor } from "./emoji";
 import { KINDS, myItemsKey, voicePrompt, photoPrompt } from "./kinds";
-import { Icon } from "./ui/icons";
+import { Icon, LogoMark } from "./ui/icons";
 import { ListPage, Composer, TemplateChips } from "./ui/ListPage";
 import { HomePage } from "./ui/HomePage";
 import { NotesPage, NoteEditor } from "./ui/NotesPage";
@@ -508,7 +508,7 @@ export default function App() {
   const toastEl = toast ? <div className="toast" key={toast.key} role="status">{toast.msg}</div> : null;
 
   if (!authReady) return (
-    <div className="splash">{toastEl}<span>{T.icon}</span></div>
+    <div className="splash">{toastEl}<span className="splash-mark" aria-label="Listas"><LogoMark size={88} /></span></div>
   );
 
   if (!user) return (
