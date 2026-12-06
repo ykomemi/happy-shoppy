@@ -1,8 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 import { ItemRow } from "./ItemRow";
-import { Segmented } from "./Segmented";
 import { getEmojiFor } from "../emoji";
 import { TRAVEL_TEMPLATES } from "../kinds";
 import { useNet } from "../offline";
@@ -11,48 +10,73 @@ export function firstName(full) {
   return (full || "").trim().split(/\s+/)[0] || "";
 }
 
-// Shared page header: "‹ Lists" back link, large title, subtitle, actions
-export function PageHeader({ title, sub, actions, onBack }) {
-  const { t } = useTranslation();
+// Home only: large left-aligned title with actions on the right
+export function PageHeader({ title, actions }) {
   return (
     <header className="page-header">
-      {onBack && (
-        <button className="back-link" onClick={onBack}><Icon.Back />{t("home.back")}</button>
-      )}
       <div className="title-row">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="large-title">{title}</h1>
-          {sub && <div className="header-sub">{sub}</div>}
-        </div>
+        <h1 className="large-title">{title}</h1>
         {actions && <div className="header-actions">{actions}</div>}
       </div>
     </header>
   );
 }
 
-export function ScopeSub({ scope }) {
+// Inner pages: iOS-style navigation bar — back chevron, centred title, actions
+export function TopBar({ title, onBack, actions }) {
   const { t } = useTranslation();
-  const { offline, pending } = useNet();
-  if (scope !== "family") return t("list.onlyYou");
-  if (offline) return <span className="net-pill off" role="status"><span className="off-dot" />{t("offline.status")}</span>;
-  if (pending) return <span className="net-pill sync" role="status"><span className="sync-dot" />{t("offline.syncing")}</span>;
-  return <><span className="live-dot" />{t("list.liveFamily")}</>;
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return (
+    <header className={"topbar" + (scrolled ? " scrolled" : "")}>
+      <div className="topbar-side">
+        {onBack && <button className="nav-btn back" onClick={onBack} aria-label={t("home.back")}><Icon.Back /></button>}
+      </div>
+      <h1 className="topbar-title">{title}</h1>
+      <div className="topbar-side right">{actions}</div>
+    </header>
+  );
 }
 
-export function ScopeSwitch({ scope, onChange }) {
+// Shown under the bar only while the family list is offline or syncing
+export function NetStatus({ scope }) {
   const { t } = useTranslation();
+  const { offline, pending } = useNet();
+  if (scope !== "family" || (!offline && !pending)) return null;
   return (
-    <div style={{ padding: "8px 16px 0" }}>
-      <Segmented
-        value={scope}
-        onChange={onChange}
-        options={[
-          { value: "my", label: t("list.myList"), icon: <Icon.Person /> },
-          { value: "family", label: t("list.family"), icon: <Icon.People /> },
-        ]}
-      />
+    <div className="net-row">
+      {offline
+        ? <span className="net-pill off" role="status"><span className="off-dot" />{t("offline.status")}</span>
+        : <span className="net-pill sync" role="status"><span className="sync-dot" />{t("offline.syncing")}</span>}
     </div>
   );
+}
+
+// One button replaces the My list / Family switch: filled when on the family list
+export function FamilyToggle({ scope, onToggle }) {
+  const { t } = useTranslation();
+  const on = scope === "family";
+  return (
+    <button
+      className={"nav-btn round family" + (on ? " on" : "")}
+      onClick={onToggle}
+      aria-pressed={on}
+      aria-label={t("list.family")}
+      title={on ? t("list.family") : t("list.myList")}
+    >
+      <Icon.People />
+    </button>
+  );
+}
+
+export function MoreButton({ onClick }) {
+  const { t } = useTranslation();
+  return <button className="nav-btn round" onClick={onClick} aria-label={t("list.more")}><Icon.More /></button>;
 }
 
 export function TemplateChips({ onPick }) {
@@ -90,7 +114,7 @@ function Basket({ kind, items, done, onNewList }) {
         </div>
         <div className="basket-emojis" aria-hidden>
           {extra > 0 && <span className="e more">+{extra}</span>}
-          {shown.length === 0 && <span className="empty" />}
+          {shown.length === 0 && <span className="slot" />}
           {shown.map((it) => <span key={it.id} className="e">{it.emoji || "🛒"}</span>)}
         </div>
       </div>
@@ -106,9 +130,9 @@ function Basket({ kind, items, done, onNewList }) {
 }
 
 export function ListPage({
-  kind, activeList, switchList, items, todo, done, booting,
+  kind, activeList, onToggleScope, items, todo, done, booting,
   toggle, deleteItem, newItemId, removingId,
-  onShare, onMore, onBack, onTemplate, onNewList,
+  onMore, onBack, onTemplate, onNewList,
 }) {
   const { t } = useTranslation();
   const isFamily = activeList === "family";
@@ -119,19 +143,15 @@ export function ListPage({
 
   return (
     <div className="page">
-      <PageHeader
-        onBack={onBack}
+      <TopBar
         title={k("name")}
-        sub={<ScopeSub scope={activeList} />}
-        actions={items.length > 0 && (
-          <>
-            <button className="icon-btn" onClick={onShare} aria-label={t("list.share")}><Icon.Share /></button>
-            <button className="icon-btn" onClick={onMore} aria-label={t("list.more")}><Icon.More /></button>
-          </>
-        )}
+        onBack={onBack}
+        actions={<>
+          <FamilyToggle scope={activeList} onToggle={onToggleScope} />
+          {items.length > 0 && <MoreButton onClick={onMore} />}
+        </>}
       />
-
-      <ScopeSwitch scope={activeList} onChange={switchList} />
+      <NetStatus scope={activeList} />
 
       {booting ? (
         <SkeletonRows />

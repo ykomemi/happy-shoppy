@@ -334,6 +334,14 @@ export default function App() {
     persist("activeList", list);
   }
 
+  // The family button in the top bar: one tap flips My list ↔ Family
+  function toggleScope() {
+    const next = activeList === "family" ? "my" : "family";
+    switchList(next);
+    showToast(next === "family" ? t('list.showingFamily') : t('list.showingMine'));
+    if (navigator.vibrate) navigator.vibrate(6);
+  }
+
   async function handleMoveToFamily() {
     const snapshot = [...items];
     await Promise.all(snapshot.map(item =>
@@ -543,36 +551,36 @@ export default function App() {
 
       {toastEl}
 
-      <div className={"compact-bar" + (scrolled ? " show" : "")} aria-hidden={!scrolled}>
+      <div className={"compact-bar" + (scrolled && !kind && page !== "settings" ? " show" : "")} aria-hidden={!scrolled || !!kind}>
         <span className="title">{compactTitle}</span>
       </div>
 
       <main key={(kind || "home") + page}>
         {!kind && page !== "settings" && (
-          <HomePage scope={activeList} switchScope={switchList} summary={summary} onOpen={openKind} onSettings={openHomeSettings} />
+          <HomePage scope={activeList} onToggleScope={toggleScope} summary={summary} onOpen={openKind} onSettings={openHomeSettings} />
         )}
         {kind && page === "list" && kind !== "notes" && (
           <ListPage
             kind={kind}
-            activeList={activeList} switchList={switchList}
+            activeList={activeList} onToggleScope={toggleScope}
             items={items} todo={todo} done={done} booting={booting}
             toggle={toggle} deleteItem={deleteItem}
             newItemId={newItemId} removingId={removingId}
-            onShare={shareList} onMore={() => setSheet("more")} onBack={goBack}
+            onMore={() => setSheet("more")} onBack={goBack}
             onTemplate={handleTemplate}
             onNewList={clearAll}
           />
         )}
         {kind === "notes" && page === "list" && (
           <NotesPage
-            activeList={activeList} switchList={switchList}
+            activeList={activeList} onToggleScope={toggleScope}
             items={items} booting={booting}
-            onBack={goBack} onShare={shareList} onMore={() => setSheet("more")}
+            onBack={goBack} onMore={() => setSheet("more")}
             onOpen={setEditingNote} onDelete={deleteItem}
             removingId={removingId} newItemId={newItemId}
           />
         )}
-        {kind && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} />}
+        {kind && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} scope={activeList} onToggleScope={toggleScope} />}
         {page === "settings" && (
           <SettingsPage
             settings={settings} setSettings={setSettings}

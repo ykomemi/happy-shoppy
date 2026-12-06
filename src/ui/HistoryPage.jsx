@@ -1,18 +1,22 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
-import { PageHeader } from "./ListPage";
+import { TopBar, FamilyToggle } from "./ListPage";
 
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
-export function HistoryPage({ kind, history, restoreList, onBack }) {
+export function HistoryPage({ kind, history, restoreList, onBack, scope, onToggleScope }) {
   const { t } = useTranslation();
   const [expandedId, setExpandedId] = useState(null);
   const isNotes = kind === "notes";
 
   return (
     <div className="page">
-      <PageHeader onBack={onBack} title={t(`kinds.${kind}.historyTitle`)} />
+      <TopBar
+        title={t(`kinds.${kind}.historyTitle`)}
+        onBack={onBack}
+        actions={<FamilyToggle scope={scope} onToggle={onToggleScope} />}
+      />
 
       {history.length === 0 ? (
         <div className="empty">
