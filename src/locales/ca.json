@@ -59,7 +59,9 @@
     "startNew": "Comença una llista nova",
     "savedWhenReopened": "Es desarà a l'historial la propera vegada que l'obris",
     "autoArchived": "La teva llista completada ja és a l'historial",
-    "pastListsArchived": "Les teves llistes anteriors ja són a l'historial"
+    "pastListsArchived": "Les teves llistes anteriors ja són a l'historial",
+    "showingFamily": "Mostrant la llista familiar",
+    "showingMine": "Mostrant la meva llista, només en aquest mòbil"
   },
   "clear": {
     "title": "Desar i netejar la llista?",

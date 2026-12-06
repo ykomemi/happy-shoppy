@@ -1,20 +1,22 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
-import { PageHeader, ScopeSub, ScopeSwitch } from "./ListPage";
+import { PageHeader, NetStatus, FamilyToggle } from "./ListPage";
 import { KINDS, KIND_ORDER } from "../kinds";
 
 const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil };
 
-export function HomePage({ scope, switchScope, summary, onOpen, onSettings }) {
+export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings }) {
   const { t } = useTranslation();
   return (
     <div className="page">
       <PageHeader
         title={t("home.title")}
-        sub={<ScopeSub scope={scope} />}
-        actions={<button className="icon-btn" onClick={onSettings} aria-label={t("home.settings")}><Icon.Sliders /></button>}
+        actions={<>
+          <FamilyToggle scope={scope} onToggle={onToggleScope} />
+          <button className="nav-btn round" onClick={onSettings} aria-label={t("home.settings")}><Icon.Sliders /></button>
+        </>}
       />
-      <ScopeSwitch scope={scope} onChange={switchScope} />
+      <NetStatus scope={scope} />
 
       <div className="kind-cards">
         {KIND_ORDER.map((kind, i) => {

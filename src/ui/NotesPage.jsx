@@ -4,7 +4,7 @@ import { Icon } from "./icons";
 import { Swipeable } from "./ItemRow";
 import { Segmented } from "./Segmented";
 import { Sheet } from "./Sheet";
-import { PageHeader, ScopeSub, ScopeSwitch, SkeletonRows, firstName } from "./ListPage";
+import { TopBar, NetStatus, FamilyToggle, MoreButton, SkeletonRows, firstName } from "./ListPage";
 
 // ─── date helpers ────────────────────────────────────────────────────────────
 const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -204,7 +204,7 @@ function Calendar({ notes, mode, setMode, cursor, setCursor, cardProps }) {
 }
 
 // ─── page ────────────────────────────────────────────────────────────────────
-export function NotesPage({ activeList, switchList, items, booting, onBack, onShare, onMore, onOpen, onDelete, removingId, newItemId }) {
+export function NotesPage({ activeList, onToggleScope, items, booting, onBack, onMore, onOpen, onDelete, removingId, newItemId }) {
   const { t } = useTranslation();
   const fmt = useFmt();
   const [view, setView] = useState(() => localStorage.getItem("notesView") || "list");
@@ -229,18 +229,15 @@ export function NotesPage({ activeList, switchList, items, booting, onBack, onSh
 
   return (
     <div className="page">
-      <PageHeader
-        onBack={onBack}
+      <TopBar
         title={t("kinds.notes.name")}
-        sub={<ScopeSub scope={activeList} />}
-        actions={items.length > 0 && (
-          <>
-            <button className="icon-btn" onClick={onShare} aria-label={t("list.share")}><Icon.Share /></button>
-            <button className="icon-btn" onClick={onMore} aria-label={t("list.more")}><Icon.More /></button>
-          </>
-        )}
+        onBack={onBack}
+        actions={<>
+          <FamilyToggle scope={activeList} onToggle={onToggleScope} />
+          {items.length > 0 && <MoreButton onClick={onMore} />}
+        </>}
       />
-      <ScopeSwitch scope={activeList} onChange={switchList} />
+      <NetStatus scope={activeList} />
 
       <div className="view-switch">
         <button aria-pressed={view === "list"} onClick={() => setView("list")}><Icon.Cards />{t("notes.list")}</button>

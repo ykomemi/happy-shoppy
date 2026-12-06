@@ -3,7 +3,7 @@ import { Icon } from "./icons";
 import { Segmented } from "./Segmented";
 import { THEMES, THEME_ORDER } from "../theme";
 import { KINDS } from "../kinds";
-import { PageHeader } from "./ListPage";
+import { TopBar } from "./ListPage";
 
 const LANGUAGES = [
   { value: "en", label: "English" },
@@ -28,7 +28,7 @@ export function SettingsPage({ settings, setSettings, memory, onClearHistory, on
 
   return (
     <div className="page">
-      <PageHeader onBack={onBack} title={t("settings.title")} />
+      <TopBar onBack={onBack} title={t("settings.title")} />
 
       {user && (
         <Section title={t("settings.account")}>

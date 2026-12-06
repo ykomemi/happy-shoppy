@@ -59,7 +59,9 @@
     "startNew": "Empezar una lista nueva",
     "savedWhenReopened": "Se guardará en el historial la próxima vez que la abras",
     "autoArchived": "Tu lista completada ya está en el historial",
-    "pastListsArchived": "Tus listas anteriores ya están en el historial"
+    "pastListsArchived": "Tus listas anteriores ya están en el historial",
+    "showingFamily": "Mostrando la lista familiar",
+    "showingMine": "Mostrando mi lista, solo en este móvil"
   },
   "clear": {
     "title": "¿Guardar y limpiar lista?",
