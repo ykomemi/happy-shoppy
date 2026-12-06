@@ -58,7 +58,8 @@
     "copiedToMine": "Copiat a la teva llista",
     "startNew": "Comença una llista nova",
     "savedWhenReopened": "Es desarà a l'historial la propera vegada que l'obris",
-    "autoArchived": "La teva llista completada ja és a l'historial"
+    "autoArchived": "La teva llista completada ja és a l'historial",
+    "pastListsArchived": "Les teves llistes anteriors ja són a l'historial"
   },
   "clear": {
     "title": "Desar i netejar la llista?",

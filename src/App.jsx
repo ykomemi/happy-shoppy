@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useShoppingList, useListSummaries, OfflineError } from './useShoppingList';
+import { useShoppingList, useListSummaries, OfflineError, looksLikePile } from './useShoppingList';
 import { isOffline } from "./offline";
 import { THEMES, applyTheme } from "./theme";
 import { getEmojiFor } from "./emoji";
@@ -199,8 +199,14 @@ export default function App() {
     archiveCheck.current = ctx;
     if (items.length > 0 && items.every(i => i.done)) {
       if (activeList === "family" && isOffline()) return;
-      clearItems(settings.historyLimit)
-        .then(() => showToast(t('list.autoArchived')))
+      // One-time cleanup: a long-accumulated pile becomes one list per day
+      const splitKey = "pileSplit:" + ctx;
+      const split = !localStorage.getItem(splitKey) && looksLikePile(items);
+      clearItems(settings.historyLimit, { splitByDay: split })
+        .then(() => {
+          if (split) { try { localStorage.setItem(splitKey, "1"); } catch {} }
+          showToast(t(split ? 'list.pastListsArchived' : 'list.autoArchived'));
+        })
         .catch((e) => console.warn("Auto-archive skipped", e));
     }
   }, [kind, activeList, page, freshFor]);

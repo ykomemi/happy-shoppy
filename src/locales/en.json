@@ -58,7 +58,8 @@
     "copiedToMine": "Copied to your list",
     "startNew": "Start a new list",
     "savedWhenReopened": "Saved to History next time you open it",
-    "autoArchived": "Your completed list is now in History"
+    "autoArchived": "Your completed list is now in History",
+    "pastListsArchived": "Your past lists are now in History"
   },
   "clear": {
     "title": "Save & clear list?",
