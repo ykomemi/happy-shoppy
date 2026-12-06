@@ -755,3 +755,4 @@ input, textarea { font: inherit; color: inherit; }
   font-family: var(--font-display); font-weight: 500; font-size: 46px; line-height: 1.1; font-variant-numeric: tabular-nums;
 }
 .amount-wrap .amount-input { width: 100%; min-width: 0; }
+.field .field-open { flex: 1; min-width: 0; height: 100%; padding: 0; }
