@@ -55,7 +55,11 @@
     "copySub": "Se guarda una copia privada de estos artículos en tu lista.",
     "copyConfirm": "Copiar artículos",
     "moved": "Movido a la lista familiar",
-    "copiedToMine": "Copiado a tu lista"
+    "copiedToMine": "Copiado a tu lista",
+    "startNew": "Empezar una lista nueva",
+    "savedWhenReopened": "Se guardará en el historial la próxima vez que la abras",
+    "autoArchived": "Tu lista completada ya está en el historial",
+    "pastListsArchived": "Tus listas anteriores ya están en el historial"
   },
   "clear": {
     "title": "¿Guardar y limpiar lista?",

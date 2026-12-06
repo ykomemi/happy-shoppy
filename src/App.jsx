@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useShoppingList, useListSummaries, OfflineError } from './useShoppingList';
+import { useShoppingList, useListSummaries, OfflineError, looksLikePile } from './useShoppingList';
 import { isOffline } from "./offline";
 import { THEMES, applyTheme } from "./theme";
 import { getEmojiFor } from "./emoji";
@@ -82,7 +82,7 @@ export default function App() {
   const [input, setInput] = useState("");
   const [scanning, setScanning] = useState(false);
   const {
-    user, authReady, loading, items, history,
+    user, authReady, loading, items, history, freshFor,
     addItem: dbAddItem, updateItem, toggleItem, deleteItem: dbDeleteItem, addMany,
     clearItems, clearAllHistory, restoreHistory, addItemToFamily, login, logout
   } = useShoppingList(activeList, kind);
@@ -91,7 +91,6 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [newItemId, setNewItemId] = useState(null);
   const [removingId, setRemovingId] = useState(null);
-  const [doneOpen, setDoneOpen] = useState(false);
   const [confetti, setConfetti] = useState([]);
   const [sheet, setSheet] = useState(null); // "more" | "clear" | "move" | "clearHistory" | "templates"
   const [editingNote, setEditingNote] = useState(null);
@@ -135,7 +134,7 @@ export default function App() {
 
   function openKind(k) {
     window.history.pushState({ k, page: "list" }, "");
-    setKind(k); setPage("list"); setInput(""); setDoneOpen(false);
+    setKind(k); setPage("list"); setInput("");
   }
   function openHomeSettings() {
     window.history.pushState({ k: null, page: "settings" }, "");
@@ -180,11 +179,37 @@ export default function App() {
   useEffect(() => {
     const total = items.length;
     const allDone = total > 0 && items.every(i => i.done);
-    const ctx = kind + ":" + activeList;
-    if (ctx !== prevCtx.current) { prevCtx.current = ctx; prevAllDone.current = allDone; return; }
+    // Only celebrate a tick that completes the list, not opening a list
+    // that was already complete (items arrive in more than one step).
+    const ctx = freshFor === activeList + ":" + kind ? freshFor : null;
+    if (!ctx || ctx !== prevCtx.current) { prevCtx.current = ctx; prevAllDone.current = allDone; return; }
     if (K?.checklist && allDone && !prevAllDone.current) triggerConfetti();
     prevAllDone.current = allDone;
-  }, [items]);
+  }, [items, freshFor]);
+
+  // A list completed on an earlier visit moves to History when it's opened
+  // again (keeps the last N, as set in Settings). While you're still on the
+  // list it stays visible, so a mistaken tick can be undone.
+  const archiveCheck = useRef(null);
+  useEffect(() => {
+    if (!kind) { archiveCheck.current = null; return; }
+    if (!K?.checklist || page !== "list") return;
+    const ctx = activeList + ":" + kind;
+    if (freshFor !== ctx || archiveCheck.current === ctx) return;
+    archiveCheck.current = ctx;
+    if (items.length > 0 && items.every(i => i.done)) {
+      if (activeList === "family" && isOffline()) return;
+      // One-time cleanup: a long-accumulated pile becomes one list per day
+      const splitKey = "pileSplit:" + ctx;
+      const split = !localStorage.getItem(splitKey) && looksLikePile(items);
+      clearItems(settings.historyLimit, { splitByDay: split })
+        .then(() => {
+          if (split) { try { localStorage.setItem(splitKey, "1"); } catch {} }
+          showToast(t(split ? 'list.pastListsArchived' : 'list.autoArchived'));
+        })
+        .catch((e) => console.warn("Auto-archive skipped", e));
+    }
+  }, [kind, activeList, page, freshFor]);
 
   const suggestions = K?.memoryKey && input.length >= 2
     ? memory.filter(m => m.toLowerCase().includes(input.toLowerCase())).slice(0, 15)
@@ -533,9 +558,9 @@ export default function App() {
             items={items} todo={todo} done={done} booting={booting}
             toggle={toggle} deleteItem={deleteItem}
             newItemId={newItemId} removingId={removingId}
-            doneOpen={doneOpen} setDoneOpen={setDoneOpen}
             onShare={shareList} onMore={() => setSheet("more")} onBack={goBack}
             onTemplate={handleTemplate}
+            onNewList={clearAll}
           />
         )}
         {kind === "notes" && page === "list" && (

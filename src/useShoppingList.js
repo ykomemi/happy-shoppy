@@ -38,6 +38,9 @@ export function useShoppingList(scope = "family", kind = "shopping") {
     return scope === "my" ? load(myHistoryKey(kind), []) : (readCache(historyCacheKey(kind)) || []);
   });
   const [loading, setLoading] = useState(() => scope !== "my" && !!kind && !readCache(itemsCacheKey(kind)));
+  // "<scope>:<kind>" once items reflect that list. For family lists only after
+  // a successful server fetch, so decisions are never made on a stale copy.
+  const [freshFor, setFreshFor] = useState(null);
 
   const itemsKey = kind ? myItemsKey(kind) : null;
   const histKey = kind ? myHistoryKey(kind) : null;
@@ -59,12 +62,14 @@ export function useShoppingList(scope = "family", kind = "shopping") {
   }, []);
 
   useEffect(() => {
+    setFreshFor(null);
     if (!kind) { setItems([]); setHistory([]); setLoading(false); return; }
 
     if (scope === "my") {
       setItems(load(itemsKey, []));
       setHistory(load(histKey, []));
       setLoading(false);
+      setFreshFor(scope + ":" + kind);
       return;
     }
 
@@ -96,6 +101,7 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       writeCache(itemsCacheKey(kind), res.data || []);
       setItems(sortNewest(applyOps(res.data || [], pendingOps(kind))));
       setLoading(false);
+      setFreshFor(scope + ":" + kind);
     };
     const fetchHistory = async () => {
       const res = await supabase.from('history')
@@ -193,16 +199,22 @@ export function useShoppingList(scope = "family", kind = "shopping") {
     familyChange({ type: 'delete', id });
   }
 
-  async function clearItems(historyLimit) {
+  // opts.splitByDay: save one History entry per day the items were added
+  // (used once to turn a long-accumulated pile into separate past lists)
+  async function clearItems(historyLimit, opts = {}) {
     if (items.length === 0) return;
     const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const source = scope === "my" ? load(itemsKey, []) : items;
+    const entries = opts.splitByDay
+      ? splitByDay(source).slice(0, historyLimit)
+      : [{ date, items: source, created_at: new Date().toISOString() }];
     if (scope === "my") {
-      const currentItems = load(itemsKey, []);
-      const entry = {
-        id: `hist-${Date.now()}`, date, items: currentItems, list_type: kind,
-        saved_by: by(), created_at: new Date().toISOString(),
-      };
-      const updatedHistory = [entry, ...load(histKey, [])].slice(0, historyLimit);
+      const made = entries.map((e, i) => ({
+        id: `hist-${Date.now()}-${i}`, list_type: kind, saved_by: by(), ...e,
+      }));
+      const updatedHistory = [...made, ...load(histKey, [])]
+        .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+        .slice(0, historyLimit);
       persist(histKey, updatedHistory);
       persist(itemsKey, []);
       setHistory(updatedHistory);
@@ -211,9 +223,9 @@ export function useShoppingList(scope = "family", kind = "shopping") {
     }
     requireOnline();
     await flush();
-    const ins = await supabase.from('history').insert({
-      family_id: FAMILY_ID, list_type: kind, date, items, saved_by: by(),
-    });
+    const ins = await supabase.from('history').insert(entries.map(e => ({
+      family_id: FAMILY_ID, list_type: kind, saved_by: by(), ...e,
+    })));
     noteResult(ins);
     if (ins.error) { if (isNetworkError(ins)) throw new OfflineError("offline"); throw ins.error; }
     const { data: allHistory } = await supabase
@@ -322,7 +334,7 @@ export function useShoppingList(scope = "family", kind = "shopping") {
   const logout = async () => { await supabase.auth.signOut(); clearOfflineData(); setUser(null); };
 
   return {
-    user, authReady, loading, items, history,
+    user, authReady, loading, items, history, freshFor,
     addItem, updateItem, toggleItem, deleteItem, addMany,
     clearItems, clearHistory, clearAllHistory, restoreHistory, addItemToFamily,
     login, logout
@@ -361,6 +373,34 @@ export function useListSummaries(user, scope, active) {
   }, [user, scope, active]);
 
   return summary;
+}
+
+// Groups items by the local day they were added; newest day first
+export function splitByDay(list) {
+  const groups = new Map();
+  for (const it of list) {
+    const d = new Date(it.created_at || Date.now());
+    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(it);
+  }
+  return [...groups.values()]
+    .map(g => {
+      const latest = g.reduce((m, it) => (new Date(it.created_at) > new Date(m.created_at) ? it : m), g[0]);
+      return {
+        date: new Date(latest.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+        items: g,
+        created_at: new Date(latest.created_at).toISOString(),
+      };
+    })
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+}
+
+// A completed list that is really months of trips piled up: big and multi-day
+export function looksLikePile(list) {
+  if (list.length <= 60) return false;
+  const days = new Set(list.map(it => new Date(it.created_at || 0).toDateString()));
+  return days.size >= 2;
 }
 
 function readMy() {

@@ -575,3 +575,14 @@ input, textarea { font: inherit; color: inherit; }
 .net-pill.sync { background: var(--accent-soft); color: var(--accent-text); }
 .off-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: breathe 1s ease-in-out infinite; }
+
+/* Completed list: what happens next + start a new list */
+.basket-done { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.basket-done > span { font-size: 13px; opacity: .85; line-height: 1.3; }
+.basket-new {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 18px;
+  background: #fff; color: var(--accent-text); font-size: 14px; font-weight: 650;
+  transition: transform .15s var(--ease-out);
+}
+.basket-new svg { width: 17px; height: 17px; }
+.basket-new:active { transform: scale(.95); }

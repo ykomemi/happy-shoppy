@@ -55,7 +55,11 @@
     "copySub": "Es desa una còpia privada d'aquests articles a la teva llista.",
     "copyConfirm": "Copia els articles",
     "moved": "Mogut a la llista familiar",
-    "copiedToMine": "Copiat a la teva llista"
+    "copiedToMine": "Copiat a la teva llista",
+    "startNew": "Comença una llista nova",
+    "savedWhenReopened": "Es desarà a l'historial la propera vegada que l'obris",
+    "autoArchived": "La teva llista completada ja és a l'historial",
+    "pastListsArchived": "Les teves llistes anteriors ja són a l'historial"
   },
   "clear": {
     "title": "Desar i netejar la llista?",
