@@ -211,8 +211,6 @@
       "placeholder": "Añadir un cumpleaños",
       "emptyMyTitle": "Aún no hay cumpleaños",
       "emptyMySub": "Toca la barra o di «Dana, 14 de marzo». Solo tú los ves.",
-      "emptyFamilyTitle": "Aún no hay cumpleaños de la familia",
-      "emptyFamilySub": "Los cumpleaños que añadas aquí los ve toda la familia.",
       "homeCount_one": "{{count}} hoy",
       "homeCount_other": "{{count}} hoy",
       "historyTitle": "",

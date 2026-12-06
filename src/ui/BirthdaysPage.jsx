@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 import { Swipeable } from "./ItemRow";
 import { Sheet } from "./Sheet";
-import { TopBar, NetStatus, FamilyToggle, MoreButton, SkeletonRows } from "./ListPage";
+import { TopBar, MoreButton, SkeletonRows } from "./ListPage";
 import { sortUpcoming, nextBirthday, monthNames, daysInMonth } from "../birthdays";
 
 const initials = (name) =>
@@ -55,10 +55,10 @@ function BirthdayRow({ entry, onOpen, onDelete, removing, isNew }) {
 }
 
 // ─── page ────────────────────────────────────────────────────────────────────
-export function BirthdaysPage({ activeList, onToggleScope, items, booting, onBack, onMore, onOpen, onDelete, removingId, newItemId }) {
+// Private list: kept on this phone, so no family button and no sync status
+export function BirthdaysPage({ items, booting, onBack, onMore, onOpen, onDelete, removingId, newItemId }) {
   const { t } = useTranslation();
   const tx = useBdayText();
-  const family = activeList === "family";
   const groups = useMemo(() => {
     const now = new Date();
     const out = [];
@@ -78,18 +78,14 @@ export function BirthdaysPage({ activeList, onToggleScope, items, booting, onBac
       <TopBar
         title={t("kinds.birthdays.name")}
         onBack={onBack}
-        actions={<>
-          <FamilyToggle scope={activeList} onToggle={onToggleScope} />
-          <MoreButton onClick={onMore} />
-        </>}
+        actions={<MoreButton onClick={onMore} />}
       />
-      <NetStatus scope={activeList} />
 
       {booting ? <SkeletonRows /> : groups.length === 0 ? (
         <div className="empty">
           <div className="big">🎂</div>
-          <h2>{family ? t("kinds.birthdays.emptyFamilyTitle") : t("kinds.birthdays.emptyMyTitle")}</h2>
-          <p>{family ? t("kinds.birthdays.emptyFamilySub") : t("kinds.birthdays.emptyMySub")}</p>
+          <h2>{t("kinds.birthdays.emptyMyTitle")}</h2>
+          <p>{t("kinds.birthdays.emptyMySub")}</p>
         </div>
       ) : groups.map((g) => (
         <div key={g.key}>
@@ -117,7 +113,6 @@ export function BirthdayDetail({ item, onClose, onEdit, onDelete, onCalendar }) 
   const rows = [
     [t("birthdays.next"), tx.long(date)],
     item.bday_year ? [t("birthdays.born"), String(item.bday_year)] : null,
-    item.added_by && item.added_by !== "Someone" ? [t("expenses.addedBy"), item.added_by] : null,
     item.note ? [t("birthdays.note"), item.note] : null,
   ].filter(Boolean);
   return (

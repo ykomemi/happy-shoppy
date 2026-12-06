@@ -99,7 +99,7 @@ export default function App() {
     user, authReady, loading, items, history, freshFor,
     addItem: dbAddItem, updateItem, toggleItem, deleteItem: dbDeleteItem, addMany,
     clearItems, clearAllHistory, restoreHistory, addItemToFamily, login, logout
-  } = useShoppingList(activeList, kind);
+  } = useShoppingList(kind && KINDS[kind].privateOnly ? "my" : activeList, kind);
   const summary = useListSummaries(user, activeList, kind === null);
   const [listening, setListening] = useState(false);
   const [toast, setToast] = useState(null);
@@ -812,7 +812,6 @@ export default function App() {
         )}
         {kind === "birthdays" && page === "list" && (
           <BirthdaysPage
-            activeList={activeList} onToggleScope={toggleScope}
             items={items} booting={booting}
             onBack={goBack} onMore={() => setSheet("more")}
             onOpen={setBdayDetail} onDelete={deleteItem}
@@ -870,7 +869,7 @@ export default function App() {
                 {kind === "travel" && (
                   <button className="menu-item" onClick={() => close(() => setSheet("templates"))}><Icon.Template />{t('travel.addTemplate')}</button>
                 )}
-                {items.length > 0 && <button className="menu-item" onClick={() => close(() => setSheet("move"))}>
+                {items.length > 0 && !K?.privateOnly && <button className="menu-item" onClick={() => close(() => setSheet("move"))}>
                   {activeList === "my" ? <Icon.People /> : <Icon.Person />}
                   {activeList === "my" ? t('list.moveToFamily') : t('list.copyToMine')}
                 </button>}

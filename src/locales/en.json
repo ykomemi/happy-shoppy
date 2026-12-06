@@ -211,8 +211,6 @@
       "placeholder": "Add a birthday",
       "emptyMyTitle": "No birthdays yet",
       "emptyMySub": "Tap the bar or say “Dana, March 14”. Only you can see these.",
-      "emptyFamilyTitle": "No family birthdays yet",
-      "emptyFamilySub": "Birthdays added here are shared with the whole family.",
       "homeCount_one": "{{count}} today",
       "homeCount_other": "{{count}} today",
       "historyTitle": "",

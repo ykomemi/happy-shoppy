@@ -211,8 +211,6 @@
       "placeholder": "Afegir un aniversari",
       "emptyMyTitle": "Encara no hi ha aniversaris",
       "emptyMySub": "Toca la barra o digues «Dana, 14 de març». Només tu els veus.",
-      "emptyFamilyTitle": "Encara no hi ha aniversaris de la família",
-      "emptyFamilySub": "Els aniversaris que afegeixis aquí els veu tota la família.",
       "homeCount_one": "{{count}} avui",
       "homeCount_other": "{{count}} avui",
       "historyTitle": "",

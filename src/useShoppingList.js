@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
-import { KIND_ORDER, myItemsKey, myHistoryKey } from './kinds';
+import { KINDS, KIND_ORDER, myItemsKey, myHistoryKey } from './kinds';
 import {
   storedUser, itemsCacheKey, historyCacheKey, readCache, writeCache,
   enqueue, flush, pendingOps, applyOps, onFlushed, noteResult, isNetworkError, isOffline, newId, clearOfflineData,
@@ -410,8 +410,9 @@ function readMy() {
   return KIND_ORDER.flatMap(k => load(myItemsKey(k), []).map(i => ({ ...i, list_type: k })));
 }
 
+// Private-only kinds (birthdays) always come from this phone
 function readFamilyCache() {
-  return KIND_ORDER.flatMap(k => familySnapshot(k).map(i => ({ ...i, list_type: k })));
+  return KIND_ORDER.flatMap(k => (KINDS[k].privateOnly ? load(myItemsKey(k), []) : familySnapshot(k)).map(i => ({ ...i, list_type: k })));
 }
 
 function summarise(rows) {

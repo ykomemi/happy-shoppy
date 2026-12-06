@@ -21,6 +21,7 @@ export const KINDS = {
   birthdays: {
     color: "#B565A7", text: "#7E3A73", soft: "#F4E3F0",
     emoji: "🎂", checklist: false, memoryKey: null,
+    privateOnly: true, // kept on this phone only, no family version (for now)
   },
 };
 
