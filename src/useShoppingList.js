@@ -146,13 +146,15 @@ export function useShoppingList(scope = "family", kind = "shopping") {
     if (isOffline()) throw new OfflineError("offline");
   }
 
-  async function addItem(name, qty = '', emoji = '🛒') {
+  // extra: list-type fields, e.g. expenses { amount, currency, spent_at, category, expense_type, note }
+  async function addItem(name, qty = '', emoji = '🛒', extra = {}) {
     if (scope === "my") {
       const newItem = {
         id: `my-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         name, qty, emoji, done: false, list_type: kind,
         added_by: by(),
         created_at: new Date().toISOString(),
+        ...extra,
       };
       const updated = [newItem, ...load(itemsKey, [])];
       persist(itemsKey, updated);
@@ -163,6 +165,7 @@ export function useShoppingList(scope = "family", kind = "shopping") {
       id: newId(), family_id: FAMILY_ID, list_type: kind,
       name, qty, emoji, done: false, added_by: by(), done_by: null,
       created_at: new Date().toISOString(),
+      ...extra,
     };
     familyChange({ type: 'insert', row });
     return row;
@@ -416,7 +419,7 @@ function summarise(rows) {
   for (const k of KIND_ORDER) {
     const list = sortNewest(rows.filter(r => (r.list_type || 'shopping') === k));
     const open = list.filter(r => !r.done);
-    out[k] = { total: list.length, open: open.length, preview: (k === "notes" ? list : open).slice(0, 3) };
+    out[k] = { total: list.length, open: open.length, preview: (k === "notes" || k === "expenses" ? list : open).slice(0, 3), rows: k === "expenses" ? list : undefined };
   }
   return out;
 }

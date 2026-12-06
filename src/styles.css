@@ -637,3 +637,78 @@ input, textarea { font: inherit; color: inherit; }
 .cell.lang[aria-pressed="true"] .cell-label { font-weight: 650; }
 
 .splash-mark { color: var(--ink); display: grid; place-items: center; }
+
+/* ══ Expenses ═══════════════════════════════════════════════════════════════ */
+.sheet { max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }
+
+.spend-card {
+  margin: 8px 16px 0; padding: 16px 18px 14px; border-radius: 18px;
+  background: var(--surface); box-shadow: 0 0 0 .5px var(--hairline);
+}
+.spend-label { font-size: 14px; color: var(--muted); font-weight: 550; }
+.spend-total {
+  font-family: var(--font-display); font-weight: 500; font-size: 38px; line-height: 1.1; margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.spend-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.spend-vs { padding: 2px 9px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.spend-vs.up { background: #FBE3E1; color: #B33A3A; }
+.day-total { font-weight: 550; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.exp-row { gap: 14px; }
+.exp-icon {
+  width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center; font-size: 21px;
+}
+.exp-icon.sm { width: 34px; height: 34px; font-size: 17px; }
+.exp-amount { flex-shrink: 0; font-weight: 650; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-wrap + .row-wrap .exp-row::before { left: 72px; }
+
+/* Detail sheet */
+.exp-hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 8px 18px; }
+.exp-hero-icon { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-size: 36px; margin-bottom: 12px; }
+.exp-hero-amount { font-family: var(--font-display); font-weight: 500; font-size: 40px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.exp-hero-name { font-size: 17px; margin-top: 4px; }
+.exp-pill { margin-top: 12px; padding: 7px 14px; border-radius: 18px; font-size: 14.5px; font-weight: 600; }
+.detail-list { border-radius: 16px; background: var(--surface2); overflow: hidden; }
+.detail-row { display: flex; justify-content: space-between; gap: 16px; padding: 14px 16px; font-size: 15.5px; }
+.detail-row + .detail-row { border-top: .5px solid var(--hairline); }
+.detail-row > span:first-child { color: var(--muted); }
+.detail-row > span:last-child { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+/* Editor */
+.exp-form { display: grid; gap: 10px; }
+.amount-field { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 4px 0 6px; }
+.cur-toggle {
+  width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text);
+  font-family: var(--font-display); font-size: 22px; font-weight: 600;
+}
+.amount-input {
+  width: 62%; border: 0; outline: 0; background: transparent; text-align: center;
+  font-family: var(--font-display); font-weight: 500; font-size: 46px; font-variant-numeric: tabular-nums;
+}
+.amount-input::placeholder { color: var(--hairline); }
+.f-label { display: grid; gap: 6px; font-size: 13px; font-weight: 650; color: var(--muted); flex: 1; min-width: 0; }
+.f-input {
+  height: 46px; border: 0; outline: 0; border-radius: 12px; padding: 0 14px; background: var(--surface2);
+  font-size: 16px; font-weight: 500; color: var(--ink); width: 100%;
+}
+.f-input:focus { box-shadow: inset 0 0 0 1.5px var(--accent-text); }
+.f-row { display: flex; gap: 10px; }
+.tag-picker { display: flex; flex-wrap: wrap; gap: 7px; }
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 10px; border-radius: 18px;
+  background: var(--surface2); font-size: 14px; font-weight: 600; transition: transform .15s var(--ease-out);
+}
+.tag-chip:active { transform: scale(.95); }
+
+/* Batch confirm */
+.batch-row { padding: 0; align-items: center; }
+.batch-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 6px 10px 14px; text-align: left; }
+.batch-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.batch-x { width: 44px; height: 44px; color: var(--muted); font-size: 15px; flex-shrink: 0; }
+
+/* Settings currency badge */
+.cur-badge { width: 28px; height: 28px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.cell.cur-cell { gap: 12px; }
+.cell.cur-cell[aria-pressed="true"] .cell-label { font-weight: 650; }

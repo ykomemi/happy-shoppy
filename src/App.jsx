@@ -9,6 +9,11 @@ import { Icon, LogoMark } from "./ui/icons";
 import { ListPage, Composer, TemplateChips } from "./ui/ListPage";
 import { HomePage } from "./ui/HomePage";
 import { NotesPage, NoteEditor } from "./ui/NotesPage";
+import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseBatch } from "./ui/ExpensesPage";
+import {
+  guessCategory, guessType, categoryOf, parseTypedExpense, toNumber, fmtMoney, spentAt, monthKey,
+  expenseVoicePrompt, receiptPrompt, CATEGORY_BY_ID, EXPENSE_TYPES,
+} from "./expenses";
 import { HistoryPage } from "./ui/HistoryPage";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
@@ -72,7 +77,7 @@ const LOGIN_PRODUCE = [
   { e: "🥖", top: "38%", left: "54%", d: 0.55, r: -14 },
 ];
 
-const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil };
+const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet };
 
 // ─── APP ─────────────────────────────────────────────────────────────────────
 export default function App() {
@@ -84,6 +89,7 @@ export default function App() {
   const [memories, setMemories] = useState(() => ({
     shopping: load(KINDS.shopping.memoryKey, []),
     travel: load(KINDS.travel.memoryKey, []),
+    expenses: load(KINDS.expenses.memoryKey, []),
   }));
   const [input, setInput] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -100,6 +106,10 @@ export default function App() {
   const [confetti, setConfetti] = useState([]);
   const [sheet, setSheet] = useState(null); // "more" | "clear" | "move" | "clearHistory" | "templates"
   const [editingNote, setEditingNote] = useState(null);
+  const [expenseDetail, setExpenseDetail] = useState(null);   // item shown in the detail sheet
+  const [expenseDraft, setExpenseDraft] = useState(null);     // new / edited / AI-read expense
+  const [expenseBatch, setExpenseBatch] = useState(null);     // several expenses from one voice message
+  const pendingBatch = useRef(null);                          // rest of a batch while one is being edited
   const [interpreting, setInterpreting] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
@@ -117,6 +127,7 @@ export default function App() {
   useEffect(() => {
     persist(KINDS.shopping.memoryKey, memories.shopping);
     persist(KINDS.travel.memoryKey, memories.travel);
+    persist(KINDS.expenses.memoryKey, memories.expenses || []);
   }, [memories]);
 
   useEffect(() => {
@@ -275,16 +286,88 @@ export default function App() {
     playPop("add");
   }
 
+  const currency = settings.currency || "EUR";
+  const lang = settings.language || "en";
+
+  function rememberName(name) {
+    if (!K?.memoryKey) return;
+    setMemories(prev => ({
+      ...prev,
+      [kind]: [name, ...(prev[kind] || []).filter(m => m.toLowerCase() !== name.toLowerCase())].slice(0, 100),
+    }));
+  }
+
+  // Normalises an expense from typing, the editor or the AI into stored fields
+  function expenseFields(f) {
+    const name = (f.name || "").trim();
+    const category = CATEGORY_BY_ID[f.category] ? f.category : guessCategory(name);
+    const type = EXPENSE_TYPES.includes(f.expense_type) ? f.expense_type : (f.expense_type === null ? null : guessType(name, category));
+    return {
+      name,
+      fields: {
+        amount: Math.round(Number(f.amount) * 100) / 100,
+        currency: f.currency === "USD" || f.currency === "EUR" ? f.currency : currency,
+        spent_at: f.spent_at || new Date().toISOString(),
+        category, expense_type: type, note: f.note || null,
+      },
+      emoji: categoryOf(category).emoji,
+    };
+  }
+
+  async function addExpense(f, { toast = true } = {}) {
+    const { name, fields, emoji } = expenseFields(f);
+    if (!name || !(fields.amount > 0)) return;
+    const data = await dbAddItem(name, "", emoji, fields);
+    rememberName(name);
+    if (data?.id) { setNewItemId(data.id); setTimeout(() => setNewItemId(null), 600); }
+    playPop("add");
+    if (toast) showToast(t('expenses.added', { name, amount: fmtMoney(fields.amount, fields.currency, lang) }));
+  }
+
+  async function saveExpense(f) {
+    if (!f.id) return addExpense(f);
+    const { name, fields, emoji } = expenseFields(f);
+    await updateItem(f.id, { name, emoji, ...fields });
+    showToast(t('expenses.saved'));
+  }
+
   function addManual() {
     if (!input.trim()) return;
+    if (kind === "expenses") {
+      const { name, amount } = parseTypedExpense(input);
+      setInput("");
+      if (amount) addExpense({ name, amount });
+      else setExpenseDraft({ name });       // no amount typed: ask for it
+      return;
+    }
     addItem(input);
     setInput("");
     if (kind === "notes") showToast(t('notes.added'));
   }
 
   function pickSuggestion(s) {
-    addItem(s);
     setInput("");
+    if (kind === "expenses") { setExpenseDraft({ name: s }); return; }
+    addItem(s);
+  }
+
+  // AI output → clean drafts the user confirms
+  function toDraft(x) {
+    const amount = toNumber(x?.amount);
+    if (!x || !x.name || !(amount > 0)) return null;
+    let spent_at;
+    if (x.date && /^\d{4}-\d{2}-\d{2}$/.test(x.date)) {
+      const [y, m, d] = x.date.split("-").map(Number);
+      const dt = new Date(y, m - 1, d, 12);
+      if (!isNaN(dt) && dt <= new Date()) spent_at = dt.toISOString();
+    }
+    return {
+      name: String(x.name).trim(), amount,
+      currency: x.currency === "USD" ? "USD" : x.currency === "EUR" ? "EUR" : currency,
+      category: CATEGORY_BY_ID[x.category] ? x.category : guessCategory(x.name),
+      expense_type: EXPENSE_TYPES.includes(x.type) ? x.type : null,
+      spent_at,
+    };
   }
 
   function toggle(id) {
@@ -351,8 +434,10 @@ export default function App() {
   async function handleMoveToFamily() {
     const snapshot = [...items];
     await Promise.all(snapshot.map(item =>
-      addItemToFamily(item.name, item.qty || '', item.emoji || K.emoji,
-        kind === "notes" && item.created_at ? { created_at: item.created_at } : {})
+      addItemToFamily(item.name, item.qty || '', item.emoji || K.emoji, {
+        ...(kind === "notes" && item.created_at ? { created_at: item.created_at } : {}),
+        ...(kind === "expenses" ? pickExpense(item) : {}),
+      })
     ));
     persist(myItemsKey(kind), []);
     switchList("family");
@@ -369,11 +454,17 @@ export default function App() {
       list_type: kind,
       added_by: item.added_by || 'Someone',
       created_at: kind === "notes" ? item.created_at : new Date().toISOString(),
+      ...(kind === "expenses" ? pickExpense(item) : {}),
     }));
     persist(myItemsKey(kind), copy);
     switchList("my");
     showToast(t('list.copiedToMine'));
   }
+
+  const pickExpense = (it) => ({
+    amount: it.amount, currency: it.currency, spent_at: it.spent_at || it.created_at,
+    category: it.category, expense_type: it.expense_type, note: it.note,
+  });
 
   async function handleClearHistory() {
     if (await online(() => clearAllHistory())) showToast(t('settings.historyCleared'));
@@ -384,6 +475,13 @@ export default function App() {
     let text;
     if (kind === "notes") {
       text = "📝 " + title + "\n\n" + items.map(i => i.name).join("\n\n");
+    } else if (kind === "expenses") {
+      const now = monthKey(new Date());
+      const month = items.filter(i => monthKey(spentAt(i)) === now).sort((a, b) => spentAt(b) - spentAt(a));
+      const total = month.filter(i => (i.currency || "EUR") === currency).reduce((s, i) => s + Number(i.amount || 0), 0);
+      text = "💳 " + title + ", " + new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(new Date()) + "\n\n" +
+        month.map(i => categoryOf(i.category).emoji + " " + i.name + " – " + fmtMoney(i.amount, i.currency || "EUR", lang)).join("\n") +
+        "\n\n" + t('expenses.total') + ": " + fmtMoney(total, currency, lang);
     } else {
       const todo = items.filter(i => !i.done);
       const done = items.filter(i => i.done);
@@ -401,6 +499,14 @@ export default function App() {
   async function interpretVoice(transcript) {
     setInterpreting(true);
     try {
+      if (kind === "expenses") {
+        const text = await askOpenAI(expenseVoicePrompt(transcript, currency), 600);
+        const drafts = parseItems(text).map(toDraft).filter(Boolean);
+        if (drafts.length === 1) setExpenseDraft(drafts[0]);
+        else if (drafts.length > 1) setExpenseBatch(drafts);
+        else showToast(t('expenses.noneFound'));
+        return;
+      }
       const text = await askOpenAI(voicePrompt(kind, transcript), kind === "notes" ? 1000 : 500);
       if (kind === "notes") {
         const note = cleanNote(text) || transcript;
@@ -456,7 +562,7 @@ export default function App() {
     }
     try {
       recognition.start();
-      voiceTimer.current = setTimeout(() => { try { recognition.stop(); } catch {} }, kind === "notes" ? 30000 : 5000);
+      voiceTimer.current = setTimeout(() => { try { recognition.stop(); } catch {} }, kind === "notes" ? 30000 : kind === "expenses" ? 8000 : 5000);
     } catch { showToast(t('list.voiceNotSupported')); }
   }
 
@@ -475,8 +581,15 @@ export default function App() {
       const mediaType = file.type || "image/jpeg";
       const text = await askOpenAI([
         { type: "image_url", image_url: { url: "data:" + mediaType + ";base64," + base64 } },
-        { type: "text", text: photoPrompt(kind) },
+        { type: "text", text: kind === "expenses" ? receiptPrompt(currency) : photoPrompt(kind) },
       ], 1000);
+      if (kind === "expenses") {
+        let obj = null;
+        try { const m = (text || "").replace(/```json|```/g, "").match(/\{.*\}/s); obj = m ? JSON.parse(m[0]) : null; } catch {}
+        const draft = toDraft(obj);
+        if (draft) setExpenseDraft(draft); else showToast(t('expenses.noneFound'));
+        return;
+      }
       if (kind === "notes") {
         const note = cleanNote(text);
         if (note) { await addItem(note); showToast(t('notes.added')); }
@@ -563,9 +676,9 @@ export default function App() {
 
       <main key={(kind || "home") + page}>
         {!kind && page !== "settings" && (
-          <HomePage scope={activeList} onToggleScope={toggleScope} summary={summary} onOpen={openKind} onSettings={openHomeSettings} />
+          <HomePage scope={activeList} onToggleScope={toggleScope} summary={summary} onOpen={openKind} onSettings={openHomeSettings} currency={currency} />
         )}
-        {kind && page === "list" && kind !== "notes" && (
+        {kind && page === "list" && kind !== "notes" && kind !== "expenses" && (
           <ListPage
             kind={kind}
             activeList={activeList} onToggleScope={toggleScope}
@@ -586,13 +699,22 @@ export default function App() {
             removingId={removingId} newItemId={newItemId}
           />
         )}
+        {kind === "expenses" && page === "list" && (
+          <ExpensesPage
+            activeList={activeList} onToggleScope={toggleScope}
+            items={items} booting={booting} currency={currency}
+            onBack={goBack} onMore={() => setSheet("more")}
+            onOpen={setExpenseDetail} onDelete={deleteItem}
+            removingId={removingId} newItemId={newItemId}
+          />
+        )}
         {kind && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} scope={activeList} onToggleScope={toggleScope} />}
         {page === "settings" && (
           <SettingsPage
             settings={settings} setSettings={setSettings}
-            memory={[...memories.shopping, ...memories.travel]}
+            memory={[...memories.shopping, ...memories.travel, ...(memories.expenses || [])]}
             onClearHistory={() => setSheet("clearHistory")}
-            onClearMemory={() => { setMemories({ shopping: [], travel: [] }); showToast(t('settings.memoryCleared')); }}
+            onClearMemory={() => { setMemories({ shopping: [], travel: [], expenses: [] }); showToast(t('settings.memoryCleared')); }}
             user={user} logout={logout} activeList={activeList}
             onBack={goBack}
           />
@@ -615,9 +737,10 @@ export default function App() {
         <nav className={"tabbar" + (inputFocused ? " hidden" : "")}>
           {[
             { id: "list", icon: <KindGlyph />, label: t(`kinds.${kind}.name`) },
-            { id: "history", icon: kind === "notes" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
+            // Expenses gets a Stats tab in the next milestone instead of History
+            kind !== "expenses" && { id: "history", icon: kind === "notes" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
             { id: "settings", icon: <Icon.Sliders />, label: t('nav.settings') },
-          ].map(tab => (
+          ].filter(Boolean).map(tab => (
             <button key={tab.id} onClick={() => goTab(tab.id)} aria-current={page === tab.id ? "page" : undefined}>
               {tab.icon}{tab.label}
             </button>
@@ -638,9 +761,11 @@ export default function App() {
                   {activeList === "my" ? <Icon.People /> : <Icon.Person />}
                   {activeList === "my" ? t('list.moveToFamily') : t('list.copyToMine')}
                 </button>
-                <button className="menu-item destructive" onClick={() => close(() => setSheet("clear"))}>
-                  {kind === "notes" ? <Icon.Archive /> : <Icon.Broom />}{t(`kinds.${kind}.clearAction`)}
-                </button>
+                {kind !== "expenses" && (
+                  <button className="menu-item destructive" onClick={() => close(() => setSheet("clear"))}>
+                    {kind === "notes" ? <Icon.Archive /> : <Icon.Broom />}{t(`kinds.${kind}.clearAction`)}
+                  </button>
+                )}
               </div>
               <button className="btn plain" onClick={() => close()}>{t('clear.cancel')}</button>
             </>
@@ -697,6 +822,36 @@ export default function App() {
         />
       )}
 
+      {expenseDetail && (
+        <ExpenseDetail
+          item={items.find(i => i.id === expenseDetail.id) || expenseDetail}
+          onClose={() => setExpenseDetail(null)}
+          onEdit={(it) => setExpenseDraft(it)}
+          onDelete={deleteItem}
+        />
+      )}
+      {expenseDraft && (
+        <ExpenseEditor
+          key={expenseDraft.id || JSON.stringify(expenseDraft)}
+          draft={expenseDraft}
+          defaultCurrency={currency}
+          onClose={() => {
+            setExpenseDraft(null);
+            const rest = pendingBatch.current; pendingBatch.current = null;
+            if (rest && rest.length) setTimeout(() => setExpenseBatch(rest), 260);
+          }}
+          onSave={saveExpense}
+          onDelete={deleteItem}
+        />
+      )}
+      {expenseBatch && (
+        <ExpenseBatch
+          drafts={expenseBatch}
+          onClose={() => setExpenseBatch(null)}
+          onAddAll={async (list) => { for (const d of list) await addExpense(d, { toast: false }); showToast(t('expenses.addedMany', { count: list.length })); }}
+          onEditOne={(d, rest) => { pendingBatch.current = rest; setExpenseDraft(d); }}
+        />
+      )}
       {editingNote && (
         <NoteEditor
           note={editingNote}

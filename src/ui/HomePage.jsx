@@ -2,11 +2,12 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 import { PageHeader, NetStatus, FamilyToggle } from "./ListPage";
 import { KINDS, KIND_ORDER } from "../kinds";
+import { monthTotal, fmtMoney } from "../expenses";
 
-const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil };
+const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet };
 
-export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings }) {
-  const { t } = useTranslation();
+export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, currency = "EUR" }) {
+  const { t, i18n } = useTranslation();
   return (
     <div className="page">
       <PageHeader
@@ -22,7 +23,10 @@ export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings }) 
         {KIND_ORDER.map((kind, i) => {
           const s = summary[kind] || { total: 0, open: 0, preview: [] };
           const Glyph = KIND_ICON[kind];
-          const count = kind === "notes" ? s.total : s.open;
+          const isExp = kind === "expenses";
+          const spent = isExp ? monthTotal(s.rows || [], currency) : 0;
+          const count = kind === "notes" ? s.total : isExp ? (s.total ? 1 : 0) : s.open;
+          const countText = isExp ? t("kinds.expenses.homeCount", { amount: fmtMoney(spent, currency, i18n.language) }) : null;
           const preview = kind === "notes"
             ? (s.preview[0]?.name || "")
             : s.preview.map((p) => p.name).join(", ");
@@ -32,12 +36,12 @@ export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings }) 
               <span className="kind-body">
                 <span className="kind-top">
                   <span className="kind-name">{t(`kinds.${kind}.name`)}</span>
-                  {count > 0 && <span className="kind-count">{t(`kinds.${kind}.homeCount`, { count })}</span>}
+                  {count > 0 && <span className="kind-count">{countText || t(`kinds.${kind}.homeCount`, { count })}</span>}
                 </span>
                 <span className={"kind-preview" + (preview ? "" : " muted")}>
                   {preview || t(`kinds.${kind}.homeEmpty`)}
                 </span>
-                {kind !== "notes" && s.total > 0 && (
+                {kind !== "notes" && !isExp && s.total > 0 && (
                   <span className="kind-track"><i style={{ width: ((s.total - s.open) / s.total) * 100 + "%" }} /></span>
                 )}
               </span>

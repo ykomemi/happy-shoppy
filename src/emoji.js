@@ -1,4 +1,5 @@
 import { TRAVEL_EMOJIS, KINDS } from "./kinds";
+import { guessCategory, categoryOf } from "./expenses";
 
 // ─── EMOJIS ──────────────────────────────────────────────────────────────────
 export const EMOJIS = {
@@ -101,6 +102,7 @@ export function getEmoji(name) {
 // Kind-aware emoji: travel words first, then the food map for shopping.
 export function getEmojiFor(name, kind = "shopping") {
   if (kind === "notes") return KINDS.notes.emoji;
+  if (kind === "expenses") return categoryOf(guessCategory(name)).emoji;
   const lower = " " + name.toLowerCase() + " ";
   if (kind === "travel") {
     // Whole-word matching so "cargador" isn't read as "car". Keys of 4+
