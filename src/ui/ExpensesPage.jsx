@@ -2,11 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 import { Swipeable } from "./ItemRow";
-import { Segmented } from "./Segmented";
 import { Sheet } from "./Sheet";
 import { TopBar, NetStatus, FamilyToggle, MoreButton, SkeletonRows, firstName } from "./ListPage";
 import {
-  CATEGORIES, categoryOf, fmtMoney, spentAt, monthKey, monthTotal, toNumber, guessCategory, guessType,
+  CATEGORIES, categoryOf, fmtMoney, spentAt, monthKey, monthTotal, toNumber, guessCategory,
 } from "../expenses";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -127,7 +126,7 @@ export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack
         onBack={onBack}
         actions={<>
           <FamilyToggle scope={activeList} onToggle={onToggleScope} />
-          {items.length > 0 && <MoreButton onClick={onMore} />}
+          <MoreButton onClick={onMore} />
         </>}
       />
       <NetStatus scope={activeList} />
@@ -207,116 +206,125 @@ export function ExpenseDetail({ item, onClose, onEdit, onDelete }) {
   );
 }
 
-// ─── editor sheet (new, edit, or confirm an AI draft) ───────────────────────
-export function ExpenseEditor({ draft, defaultCurrency, onClose, onSave, onDelete }) {
+// ─── expense form: new, edit, or review what the mic/camera read ────────────
+// Required: amount, name, type. Optional: tag (guessed from the name if left
+// empty), comment. `draft.source` = { kind: "voice", heard } | { kind: "photo" }.
+export function ExpenseEditor({ draft, defaultCurrency, onClose, onSave, onDelete, progress }) {
   const { t } = useTranslation();
   const [amount, setAmount] = useState(draft.amount != null ? String(draft.amount).replace(".", ",") : "");
   const [name, setName] = useState(draft.name || "");
-  const [category, setCategory] = useState(draft.category || (draft.name ? guessCategory(draft.name) : "other"));
-  const [type, setType] = useState(draft.expense_type ?? (draft.name ? guessType(draft.name, draft.category) : null) ?? "none");
+  const [type, setType] = useState(draft.expense_type || null);
+  const [category, setCategory] = useState(draft.id || draft.source ? (draft.category || null) : null);
   const [date, setDate] = useState(localDateInput(draft.spent_at || new Date()));
   const [note, setNote] = useState(draft.note || "");
   const [currency, setCurrency] = useState(draft.currency || defaultCurrency);
-  const touchedCat = useRef(!!draft.category);
   const amountRef = useRef();
+  const nameRef = useRef();
   const value = toNumber(amount);
-  const valid = name.trim() && Number.isFinite(value) && value > 0;
+  const missing = [];
+  if (!(Number.isFinite(value) && value > 0)) missing.push(t("expenses.amount"));
+  if (!name.trim()) missing.push(t("expenses.name"));
+  if (!type) missing.push(t("expenses.type"));
+  const valid = missing.length === 0;
+  const isNew = !draft.id;
+  const { i18n } = useTranslation();
+  const sym = useMemo(() => {
+    try {
+      const parts = new Intl.NumberFormat(i18n.language || "en", { style: "currency", currency }).formatToParts(1);
+      const ci = parts.findIndex((x) => x.type === "currency"), ii = parts.findIndex((x) => x.type === "integer");
+      return { text: parts[ci].value, first: ci < ii };
+    } catch { return { text: currency === "USD" ? "$" : "€", first: true }; }
+  }, [currency, i18n.language]);
 
-  // focus the amount when it's the missing piece
-  useEffect(() => { if (!draft.amount) setTimeout(() => amountRef.current?.focus(), 350); }, []);
-  // keep guessing the tag from the name until the user picks one
-  useEffect(() => { if (!touchedCat.current && name) setCategory(guessCategory(name)); }, [name]);
+  // focus the first missing field (amount for a fresh form)
+  useEffect(() => {
+    const target = !draft.amount ? amountRef : !draft.name ? nameRef : null;
+    if (target) setTimeout(() => target.current?.focus(), 350);
+  }, []);
 
   function save(close) {
     if (!valid) return;
     close(() => onSave({
-      id: draft.id, name: name.trim(), amount: value, currency, category,
-      expense_type: type === "none" ? null : type, spent_at: draft.id && localDateInput(draft.spent_at) === date ? draft.spent_at : dayToISO(date),
+      id: draft.id, name: name.trim(), amount: value, currency,
+      category: category || guessCategory(name),
+      expense_type: type,
+      spent_at: draft.id && localDateInput(draft.spent_at) === date ? draft.spent_at : dayToISO(date),
       note: note.trim() || null,
     }));
   }
 
+  const title = draft.id ? t("expenses.editTitle") : draft.source ? t("expenses.reviewTitle") : t("expenses.newExpense");
+
   return (
-    <Sheet onClose={onClose} label={draft.id ? t("expenses.edit") : t("expenses.newExpense")}>
+    <Sheet onClose={onClose} label={title}>
       {(close) => (
         <form className="exp-form" onSubmit={(e) => { e.preventDefault(); save(close); }}>
-          <div className="amount-field">
-            <button type="button" className="cur-toggle" onClick={() => setCurrency((c) => (c === "EUR" ? "USD" : "EUR"))} aria-label={t("expenses.currency")}>
-              {currency === "USD" ? "$" : "€"}
-            </button>
-            <input ref={amountRef} className="amount-input" inputMode="decimal" placeholder="0,00" value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} aria-label={t("expenses.amount")} />
+          <div className="form-head">
+            <h3>{title}</h3>
+            {progress && <span className="form-progress">{t("expenses.progress", progress)}</span>}
           </div>
-          <label className="f-label">{t("expenses.name")}
-            <input className="f-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("expenses.namePlaceholder")} />
+          {draft.source?.kind === "voice" && draft.source.heard && (
+            <div className="heard"><Icon.Mic style={{ width: 16, height: 16 }} />{t("expenses.heard", { text: draft.source.heard })}</div>
+          )}
+          {draft.source?.kind === "photo" && (
+            <div className="heard"><Icon.Camera style={{ width: 16, height: 16 }} />{t("expenses.fromPhoto")}</div>
+          )}
+
+          {/* Same presentation as the list total: plain symbol, left-aligned,
+              symbol before or after the number as the language writes it */}
+          <div className={"amount-field" + (sym.first ? "" : " suffix")}>
+            <button type="button" className="cur-toggle" onClick={() => setCurrency((c) => (c === "EUR" ? "USD" : "EUR"))}
+              aria-label={t("expenses.currency")} title={t("expenses.currency")}>
+              {sym.text}
+            </button>
+            {/* the hidden mirror gives the input the exact width of its text */}
+            <span className="amount-wrap">
+              <span className="amount-mirror" aria-hidden="true">{amount || "0,00"}</span>
+              <input ref={amountRef} className="amount-input" size={1} inputMode="decimal" placeholder="0,00" value={amount}
+                onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} aria-label={t("expenses.amount")} aria-required="true" />
+            </span>
+          </div>
+
+          <label className="f-label"><span className="f-head">{t("expenses.name")} <span className="req">*</span></span>
+            <input ref={nameRef} className="f-input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("expenses.namePlaceholder")} aria-required="true" />
           </label>
-          <div className="f-label">{t("expenses.tag")}</div>
+
+          <div className="f-label"><span className="f-head">{t("expenses.type")} <span className="req">*</span></span></div>
+          <div className="type-choice" role="radiogroup" aria-label={t("expenses.type")}>
+            {[["online", t("expenses.online"), "🌐"], ["instore", t("expenses.instore"), "🏪"]].map(([v, label, em]) => (
+              <button type="button" key={v} role="radio" aria-checked={type === v} className={"type-btn" + (type === v ? " on" : "")} onClick={() => setType(v)}>
+                <span aria-hidden>{em}</span>{label}
+              </button>
+            ))}
+          </div>
+
+          <div className="f-label"><span className="f-head">{t("expenses.tag")} <span className="opt">{t("expenses.optional")}</span></span></div>
           <div className="tag-picker" role="radiogroup" aria-label={t("expenses.tag")}>
             {CATEGORIES.map((c) => (
               <button type="button" key={c.id} role="radio" aria-checked={category === c.id}
                 className={"tag-chip" + (category === c.id ? " on" : "")}
                 style={category === c.id ? { background: c.soft, boxShadow: `inset 0 0 0 1.5px ${c.color}` } : undefined}
-                onClick={() => { touchedCat.current = true; setCategory(c.id); }}>
+                onClick={() => setCategory((cur) => (cur === c.id ? null : c.id))}>
                 <span aria-hidden>{c.emoji}</span>{t("cat." + c.id)}
               </button>
             ))}
           </div>
-          <div className="f-label">{t("expenses.type")}</div>
-          <Segmented value={type} onChange={setType} options={[
-            { value: "none", label: t("expenses.typeNone") },
-            { value: "online", label: t("expenses.online") },
-            { value: "instore", label: t("expenses.instore") },
-          ]} />
-          <div className="f-row">
-            <label className="f-label">{t("expenses.date")}
-              <input className="f-input" type="date" value={date} max={localDateInput(new Date())} onChange={(e) => setDate(e.target.value)} />
-            </label>
-            <label className="f-label" style={{ flex: 1.4 }}>{t("expenses.note")}
-              <input className="f-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("expenses.notePlaceholder")} />
-            </label>
-          </div>
-          <div className="sheet-actions" style={{ marginTop: 14 }}>
-            <button type="submit" className="btn primary" disabled={!valid}>{draft.id ? t("expenses.save") : t("expenses.add")}</button>
-            {draft.id
-              ? <button type="button" className="btn plain" style={{ color: "var(--danger)" }} onClick={() => close(() => onDelete(draft.id))}><Icon.Trash style={{ width: 19, height: 19 }} />{t("expenses.delete")}</button>
-              : <button type="button" className="btn plain" onClick={() => close()}>{t("settings.cancel")}</button>}
+
+          <label className="f-label"><span className="f-head">{t("expenses.comment")} <span className="opt">{t("expenses.optional")}</span></span>
+            <input className="f-input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("expenses.commentPlaceholder")} />
+          </label>
+          <label className="f-label"><span className="f-head">{t("expenses.date")}</span>
+            <input className="f-input" type="date" value={date} max={localDateInput(new Date())} onChange={(e) => setDate(e.target.value)} />
+          </label>
+
+          {!valid && <div className="form-hint">{t("expenses.required", { fields: missing.join(", ") })}</div>}
+          <div className="sheet-actions" style={{ marginTop: 6 }}>
+            <button type="submit" className="btn primary" disabled={!valid}>{isNew ? t("expenses.add") : t("expenses.save")}</button>
+            {isNew
+              ? <button type="button" className="btn plain" onClick={() => close()}>{draft.source ? t("expenses.discard") : t("settings.cancel")}</button>
+              : <button type="button" className="btn plain" style={{ color: "var(--danger)" }} onClick={() => close(() => onDelete(draft.id))}><Icon.Trash style={{ width: 19, height: 19 }} />{t("expenses.delete")}</button>}
           </div>
         </form>
-      )}
-    </Sheet>
-  );
-}
-
-// ─── confirm several expenses from one voice message ────────────────────────
-export function ExpenseBatch({ drafts, onClose, onAddAll, onEditOne }) {
-  const { t } = useTranslation();
-  const money = useMoney();
-  const [list, setList] = useState(drafts);
-  return (
-    <Sheet onClose={onClose} label={t("expenses.confirmTitle")}>
-      {(close) => (
-        <>
-          <div className="sheet-hero" style={{ paddingBottom: 12 }}><h3>{t("expenses.confirmTitle")}</h3></div>
-          <div className="detail-list">
-            {list.map((d, i) => {
-              const cat = categoryOf(d.category);
-              return (
-                <div className="detail-row batch-row" key={i}>
-                  <button className="batch-main" onClick={() => close(() => onEditOne(d, list.filter((_, j) => j !== i)))}>
-                    <span className="exp-icon sm" style={{ background: cat.soft }} aria-hidden>{cat.emoji}</span>
-                    <span className="batch-name">{d.name}</span>
-                    <span className="exp-amount">{money(d.amount, d.currency)}</span>
-                  </button>
-                  <button className="batch-x" aria-label={t("list.delete")} onClick={() => setList((l) => l.filter((_, j) => j !== i))}>✕</button>
-                </div>
-              );
-            })}
-          </div>
-          <div className="sheet-actions" style={{ marginTop: 16 }}>
-            <button className="btn primary" disabled={!list.length} onClick={() => close(() => onAddAll(list))}>{t("expenses.confirmAdd", { count: list.length })}</button>
-            <button className="btn plain" onClick={() => close()}>{t("settings.cancel")}</button>
-          </div>
-        </>
       )}
     </Sheet>
   );

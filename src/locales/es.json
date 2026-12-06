@@ -61,7 +61,8 @@
     "autoArchived": "Tu lista completada ya está en el historial",
     "pastListsArchived": "Tus listas anteriores ya están en el historial",
     "showingFamily": "Mostrando la lista familiar",
-    "showingMine": "Mostrando mi lista, solo en este móvil"
+    "showingMine": "Mostrando mi lista, solo en este móvil",
+    "fromGallery": "Escanear una foto de la galería"
   },
   "clear": {
     "title": "¿Guardar y limpiar lista?",
@@ -285,7 +286,20 @@
     "currencyEUR": "Euro",
     "currencyUSD": "Dólar estadounidense",
     "currencyNote": "Se usa para los gastos nuevos y los totales. Los gastos existentes mantienen su moneda.",
-    "total": "Total"
+    "total": "Total",
+    "addPrompt": "Añadir un gasto",
+    "editTitle": "Editar gasto",
+    "reviewTitle": "Revisa este gasto",
+    "progress": "{{n}} de {{total}}",
+    "heard": "Oído: “{{text}}”",
+    "fromPhoto": "Leído de tu foto. Revisa los datos antes de guardar.",
+    "comment": "Comentario",
+    "commentPlaceholder": "¿Para qué fue?",
+    "optional": "opcional",
+    "required": "Falta: {{fields}}",
+    "discard": "Descartar",
+    "fromGallery": "Escanear un tique de la galería",
+    "photoNoAmount": "No se pudo leer la foto. Rellena los datos"
   },
   "cat": {
     "supermarket": "Supermercado",
@@ -299,5 +313,11 @@
     "health": "Salud",
     "kids": "Niños",
     "other": "Otros"
+  },
+  "voice": {
+    "noSpeech": "No se ha oído nada. Toca el micro y empieza a hablar enseguida",
+    "notAllowed": "El micrófono está desactivado para Listas. Actívalo en los ajustes del móvil",
+    "network": "La voz necesita conexión",
+    "aborted": "Grabación detenida"
   }
 }

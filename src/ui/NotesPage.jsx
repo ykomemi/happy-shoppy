@@ -234,7 +234,7 @@ export function NotesPage({ activeList, onToggleScope, items, booting, onBack, o
         onBack={onBack}
         actions={<>
           <FamilyToggle scope={activeList} onToggle={onToggleScope} />
-          {items.length > 0 && <MoreButton onClick={onMore} />}
+          <MoreButton onClick={onMore} />
         </>}
       />
       <NetStatus scope={activeList} />

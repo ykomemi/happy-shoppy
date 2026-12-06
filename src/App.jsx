@@ -9,7 +9,7 @@ import { Icon, LogoMark } from "./ui/icons";
 import { ListPage, Composer, TemplateChips } from "./ui/ListPage";
 import { HomePage } from "./ui/HomePage";
 import { NotesPage, NoteEditor } from "./ui/NotesPage";
-import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseBatch } from "./ui/ExpensesPage";
+import { ExpensesPage, ExpenseDetail, ExpenseEditor } from "./ui/ExpensesPage";
 import {
   guessCategory, guessType, categoryOf, parseTypedExpense, toNumber, fmtMoney, spentAt, monthKey,
   expenseVoicePrompt, receiptPrompt, CATEGORY_BY_ID, EXPENSE_TYPES,
@@ -108,12 +108,13 @@ export default function App() {
   const [editingNote, setEditingNote] = useState(null);
   const [expenseDetail, setExpenseDetail] = useState(null);   // item shown in the detail sheet
   const [expenseDraft, setExpenseDraft] = useState(null);     // new / edited / AI-read expense
-  const [expenseBatch, setExpenseBatch] = useState(null);     // several expenses from one voice message
-  const pendingBatch = useRef(null);                          // rest of a batch while one is being edited
+  const [expenseQueue, setExpenseQueue] = useState([]);       // several expenses from one voice message, reviewed one by one
+  const [queueTotal, setQueueTotal] = useState(0);
   const [interpreting, setInterpreting] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
-  const fileRef = useRef();
+  const fileRef = useRef();      // camera (opens the camera directly)
+  const galleryRef = useRef();   // gallery / files
   const toastTimer = useRef();
   const voiceRef = useRef(null);
   const voiceTimer = useRef(null);
@@ -352,9 +353,12 @@ export default function App() {
   }
 
   // AI output → clean drafts the user confirms
-  function toDraft(x) {
-    const amount = toNumber(x?.amount);
-    if (!x || !x.name || !(amount > 0)) return null;
+  // Keeps anything usable (a name or an amount): the form asks for the rest
+  function toDraft(x, source) {
+    if (!x) return null;
+    const amount = toNumber(x.amount);
+    const nm = x.name ? String(x.name).trim() : "";
+    if (!nm && !(amount > 0)) return null;
     let spent_at;
     if (x.date && /^\d{4}-\d{2}-\d{2}$/.test(x.date)) {
       const [y, m, d] = x.date.split("-").map(Number);
@@ -362,12 +366,23 @@ export default function App() {
       if (!isNaN(dt) && dt <= new Date()) spent_at = dt.toISOString();
     }
     return {
-      name: String(x.name).trim(), amount,
+      name: nm, amount: amount > 0 ? amount : null,
       currency: x.currency === "USD" ? "USD" : x.currency === "EUR" ? "EUR" : currency,
-      category: CATEGORY_BY_ID[x.category] ? x.category : guessCategory(x.name),
+      category: CATEGORY_BY_ID[x.category] ? x.category : (nm ? guessCategory(nm) : null),
       expense_type: EXPENSE_TYPES.includes(x.type) ? x.type : null,
-      spent_at,
+      spent_at, source,
     };
+  }
+
+  // Opens the review form for one or several expenses (one after another)
+  function reviewExpenses(drafts) {
+    if (!drafts.length) return;
+    if (drafts.length === 1) { setExpenseDraft(drafts[0]); return; }
+    setQueueTotal(drafts.length);
+    setExpenseQueue(drafts);
+  }
+  function nextInQueue() {
+    setExpenseQueue((q) => q.slice(1));
   }
 
   function toggle(id) {
@@ -500,11 +515,18 @@ export default function App() {
     setInterpreting(true);
     try {
       if (kind === "expenses") {
-        const text = await askOpenAI(expenseVoicePrompt(transcript, currency), 600);
-        const drafts = parseItems(text).map(toDraft).filter(Boolean);
-        if (drafts.length === 1) setExpenseDraft(drafts[0]);
-        else if (drafts.length > 1) setExpenseBatch(drafts);
-        else showToast(t('expenses.noneFound'));
+        const source = { kind: "voice", heard: transcript };
+        let drafts = [];
+        try {
+          const text = await askOpenAI(expenseVoicePrompt(transcript, currency), 600);
+          drafts = parseItems(text).map((x) => toDraft(x, source)).filter(Boolean);
+        } catch (e) { console.warn("AI unavailable, using what was heard", e); }
+        // Fallback: read "supermercado 50 euros" ourselves, or open the form with what was heard
+        if (!drafts.length) {
+          const local = parseTypedExpense(transcript);
+          drafts = [{ name: local.name, amount: local.amount, category: local.name ? guessCategory(local.name) : null, expense_type: null, source }];
+        }
+        reviewExpenses(drafts);
         return;
       }
       const text = await askOpenAI(voicePrompt(kind, transcript), kind === "notes" ? 1000 : 500);
@@ -542,7 +564,17 @@ export default function App() {
     recognition.continuous = kind === "notes"; // let people talk longer for notes
     recognition.onstart = () => { setListening(true); if (navigator.vibrate) navigator.vibrate(10); };
     recognition.onend = () => { setListening(false); clearTimeout(voiceTimer.current); };
-    recognition.onerror = () => { setListening(false); showToast(t('list.voiceNotSupported')); };
+    recognition.onerror = (e) => {
+      setListening(false);
+      const reason = e?.error;
+      showToast(
+        reason === "no-speech" ? t('voice.noSpeech') :
+        reason === "not-allowed" || reason === "service-not-allowed" ? t('voice.notAllowed') :
+        reason === "network" ? t('voice.network') :
+        reason === "aborted" ? t('voice.aborted') :
+        t('list.voiceNotSupported')
+      );
+    };
     recognition.onresult = (event) => {
       if (kind === "notes") {
         // continuous: wait for the session to end, then use everything said
@@ -570,6 +602,10 @@ export default function App() {
     if (isOffline()) { showToast(t('offline.needsConnection')); return; }
     fileRef.current.click();
   }
+  function pickFromGallery() {
+    if (isOffline()) { showToast(t('offline.needsConnection')); return; }
+    galleryRef.current.click();
+  }
 
   async function handleImage(e) {
     const file = e.target.files[0];
@@ -586,8 +622,9 @@ export default function App() {
       if (kind === "expenses") {
         let obj = null;
         try { const m = (text || "").replace(/```json|```/g, "").match(/\{.*\}/s); obj = m ? JSON.parse(m[0]) : null; } catch {}
-        const draft = toDraft(obj);
-        if (draft) setExpenseDraft(draft); else showToast(t('expenses.noneFound'));
+        const draft = toDraft(obj, { kind: "photo" });
+        if (draft) setExpenseDraft(draft);
+        else { showToast(t('expenses.photoNoAmount')); setExpenseDraft({ source: { kind: "photo" } }); }
         return;
       }
       if (kind === "notes") {
@@ -656,7 +693,8 @@ export default function App() {
 
   return (
     <div className={"app" + (showComposer ? " has-composer" : "") + (!kind ? " no-tabs" : "")}>
-      <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleImage} />
+      <input ref={fileRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={handleImage} />
+      <input ref={galleryRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleImage} />
 
       <div className="confetti" aria-hidden>
         {confetti.map(c => (
@@ -730,6 +768,7 @@ export default function App() {
           busyText={busyText}
           suggestions={suggestions} onPickSuggestion={pickSuggestion}
           onFocusChange={setInputFocused} kbOpen={inputFocused}
+          onOpenForm={() => setExpenseDraft({})}
         />
       )}
 
@@ -753,15 +792,16 @@ export default function App() {
           {(close) => (
             <>
               <div className="sheet-menu">
-                <button className="menu-item" onClick={() => close(shareList)}><Icon.Share />{t('list.share')}</button>
+                <button className="menu-item" onClick={() => close(pickFromGallery)}><Icon.Image />{kind === "expenses" ? t('expenses.fromGallery') : t('list.fromGallery')}</button>
+                {items.length > 0 && <button className="menu-item" onClick={() => close(shareList)}><Icon.Share />{t('list.share')}</button>}
                 {kind === "travel" && (
                   <button className="menu-item" onClick={() => close(() => setSheet("templates"))}><Icon.Template />{t('travel.addTemplate')}</button>
                 )}
-                <button className="menu-item" onClick={() => close(() => setSheet("move"))}>
+                {items.length > 0 && <button className="menu-item" onClick={() => close(() => setSheet("move"))}>
                   {activeList === "my" ? <Icon.People /> : <Icon.Person />}
                   {activeList === "my" ? t('list.moveToFamily') : t('list.copyToMine')}
-                </button>
-                {kind !== "expenses" && (
+                </button>}
+                {kind !== "expenses" && items.length > 0 && (
                   <button className="menu-item destructive" onClick={() => close(() => setSheet("clear"))}>
                     {kind === "notes" ? <Icon.Archive /> : <Icon.Broom />}{t(`kinds.${kind}.clearAction`)}
                   </button>
@@ -830,28 +870,21 @@ export default function App() {
           onDelete={deleteItem}
         />
       )}
-      {expenseDraft && (
-        <ExpenseEditor
-          key={expenseDraft.id || JSON.stringify(expenseDraft)}
-          draft={expenseDraft}
-          defaultCurrency={currency}
-          onClose={() => {
-            setExpenseDraft(null);
-            const rest = pendingBatch.current; pendingBatch.current = null;
-            if (rest && rest.length) setTimeout(() => setExpenseBatch(rest), 260);
-          }}
-          onSave={saveExpense}
-          onDelete={deleteItem}
-        />
-      )}
-      {expenseBatch && (
-        <ExpenseBatch
-          drafts={expenseBatch}
-          onClose={() => setExpenseBatch(null)}
-          onAddAll={async (list) => { for (const d of list) await addExpense(d, { toast: false }); showToast(t('expenses.addedMany', { count: list.length })); }}
-          onEditOne={(d, rest) => { pendingBatch.current = rest; setExpenseDraft(d); }}
-        />
-      )}
+      {(expenseDraft || expenseQueue.length > 0) && (() => {
+        const d = expenseDraft || expenseQueue[0];
+        const inQueue = !expenseDraft && expenseQueue.length > 0;
+        return (
+          <ExpenseEditor
+            key={(d.id || "") + JSON.stringify(d) + expenseQueue.length}
+            draft={d}
+            defaultCurrency={currency}
+            progress={inQueue && queueTotal > 1 ? { n: queueTotal - expenseQueue.length + 1, total: queueTotal } : null}
+            onClose={() => { if (inQueue) setTimeout(nextInQueue, 240); else setExpenseDraft(null); }}
+            onSave={saveExpense}
+            onDelete={deleteItem}
+          />
+        );
+      })()}
       {editingNote && (
         <NoteEditor
           note={editingNote}

@@ -61,7 +61,8 @@
     "autoArchived": "Your completed list is now in History",
     "pastListsArchived": "Your past lists are now in History",
     "showingFamily": "Showing the family list",
-    "showingMine": "Showing my list, only on this phone"
+    "showingMine": "Showing my list, only on this phone",
+    "fromGallery": "Scan a photo from the gallery"
   },
   "clear": {
     "title": "Save & clear list?",
@@ -285,7 +286,20 @@
     "currencyEUR": "Euro",
     "currencyUSD": "US dollar",
     "currencyNote": "Used for new expenses and totals. Existing expenses keep their own currency.",
-    "total": "Total"
+    "total": "Total",
+    "addPrompt": "Add an expense",
+    "editTitle": "Edit expense",
+    "reviewTitle": "Check this expense",
+    "progress": "{{n}} of {{total}}",
+    "heard": "Heard: “{{text}}”",
+    "fromPhoto": "Read from your photo. Check the details before saving.",
+    "comment": "Comment",
+    "commentPlaceholder": "What was it for?",
+    "optional": "optional",
+    "required": "Still needed: {{fields}}",
+    "discard": "Discard",
+    "fromGallery": "Scan a receipt from the gallery",
+    "photoNoAmount": "Couldn't read that photo. Fill in the details"
   },
   "cat": {
     "supermarket": "Supermarket",
@@ -299,5 +313,11 @@
     "health": "Health",
     "kids": "Kids",
     "other": "Other"
+  },
+  "voice": {
+    "noSpeech": "Didn't hear anything. Tap the mic and start speaking right away",
+    "notAllowed": "Microphone access is off for Listas. Turn it on in your phone's settings",
+    "network": "Voice input needs a connection",
+    "aborted": "Recording stopped"
   }
 }

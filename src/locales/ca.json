@@ -61,7 +61,8 @@
     "autoArchived": "La teva llista completada ja és a l'historial",
     "pastListsArchived": "Les teves llistes anteriors ja són a l'historial",
     "showingFamily": "Mostrant la llista familiar",
-    "showingMine": "Mostrant la meva llista, només en aquest mòbil"
+    "showingMine": "Mostrant la meva llista, només en aquest mòbil",
+    "fromGallery": "Escaneja una foto de la galeria"
   },
   "clear": {
     "title": "Desar i netejar la llista?",
@@ -285,7 +286,20 @@
     "currencyEUR": "Euro",
     "currencyUSD": "Dòlar dels EUA",
     "currencyNote": "S'utilitza per a les despeses noves i els totals. Les despeses existents mantenen la seva moneda.",
-    "total": "Total"
+    "total": "Total",
+    "addPrompt": "Afegeix una despesa",
+    "editTitle": "Edita la despesa",
+    "reviewTitle": "Revisa aquesta despesa",
+    "progress": "{{n}} de {{total}}",
+    "heard": "Sentit: “{{text}}”",
+    "fromPhoto": "Llegit de la teva foto. Revisa les dades abans de desar.",
+    "comment": "Comentari",
+    "commentPlaceholder": "Per a què era?",
+    "optional": "opcional",
+    "required": "Falta: {{fields}}",
+    "discard": "Descarta",
+    "fromGallery": "Escaneja un tiquet de la galeria",
+    "photoNoAmount": "No s'ha pogut llegir la foto. Omple les dades"
   },
   "cat": {
     "supermarket": "Supermercat",
@@ -299,5 +313,11 @@
     "health": "Salut",
     "kids": "Nens",
     "other": "Altres"
+  },
+  "voice": {
+    "noSpeech": "No s'ha sentit res. Toca el micro i comença a parlar de seguida",
+    "notAllowed": "El micròfon està desactivat per a Listas. Activa'l a la configuració del mòbil",
+    "network": "La veu necessita connexió",
+    "aborted": "Gravació aturada"
   }
 }

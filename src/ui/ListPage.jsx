@@ -148,7 +148,7 @@ export function ListPage({
         onBack={onBack}
         actions={<>
           <FamilyToggle scope={activeList} onToggle={onToggleScope} />
-          {items.length > 0 && <MoreButton onClick={onMore} />}
+          <MoreButton onClick={onMore} />
         </>}
       />
       <NetStatus scope={activeList} />
@@ -207,7 +207,7 @@ export function SkeletonRows() {
 
 export function Composer({
   kind, input, setInput, onSubmit, onVoice, listening, onCamera, busyText,
-  suggestions, onPickSuggestion, onFocusChange, kbOpen,
+  suggestions, onPickSuggestion, onFocusChange, kbOpen, onOpenForm,
 }) {
   const { t } = useTranslation();
   const hasText = input.trim().length > 0;
@@ -251,9 +251,14 @@ export function Composer({
       )}
       <form className="composer-row" onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
         <div className={"field" + (multiline ? " multiline" : "")}>
-          {multiline
-            ? <textarea ref={ta} rows={1} {...fieldProps} />
-            : <input enterKeyHint="done" {...fieldProps} />}
+          {kind === "expenses"
+            // Expenses: the bar opens the full form (amount, name, type, tag, comment)
+            ? <button type="button" className="add-input field-open" onClick={onOpenForm}>
+                {listening ? t("list.listening") : t("expenses.addPrompt")}
+              </button>
+            : multiline
+              ? <textarea ref={ta} rows={1} {...fieldProps} />
+              : <input enterKeyHint="done" {...fieldProps} />}
           {hasText ? (
             <button type="submit" className="in-btn send" onPointerDown={(e) => e.preventDefault()} aria-label={t("list.addButton")}><Icon.ArrowUp /></button>
           ) : (
