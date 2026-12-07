@@ -205,6 +205,8 @@ export function SkeletonRows() {
   );
 }
 
+const FORM_KINDS = { expenses: "expenses.addPrompt", birthdays: "birthdays.addPrompt", holidays: "holidays.addPrompt" };
+
 export function Composer({
   kind, input, setInput, onSubmit, onVoice, listening, onCamera, busyText,
   suggestions, onPickSuggestion, onFocusChange, kbOpen, onOpenForm,
@@ -251,28 +253,28 @@ export function Composer({
       )}
       <form className="composer-row" onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
         <div className={"field" + (multiline ? " multiline" : "")}>
-          {kind === "expenses" || kind === "birthdays"
-            // Expenses and birthdays: the bar opens the full form
+          {FORM_KINDS[kind]
+            // Expenses, birthdays and holidays: the bar opens the full form
             ? <button type="button" className="add-input field-open" onClick={onOpenForm}>
-                {listening ? t("list.listening") : t(kind === "birthdays" ? "birthdays.addPrompt" : "expenses.addPrompt")}
+                {listening ? t("list.listening") : t(FORM_KINDS[kind])}
               </button>
             : multiline
               ? <textarea ref={ta} rows={1} {...fieldProps} />
               : <input enterKeyHint="done" {...fieldProps} />}
           {hasText ? (
             <button type="submit" className="in-btn send" onPointerDown={(e) => e.preventDefault()} aria-label={t("list.addButton")}><Icon.ArrowUp /></button>
-          ) : kind !== "birthdays" && (
+          ) : kind !== "birthdays" && kind !== "holidays" && (
             <button type="button" className="in-btn" onClick={onCamera} aria-label={t("list.scanPhoto")}><Icon.Camera /></button>
           )}
         </div>
-        <button
+        {kind !== "holidays" && <button
           type="button"
           className={"mic" + (listening ? " listening" : "")}
           onClick={onVoice}
           disabled={!!busyText}
           aria-label={t("list.voice")}
           aria-pressed={listening}
-        ><Icon.Mic /></button>
+        ><Icon.Mic /></button>}
       </form>
     </div>
   );

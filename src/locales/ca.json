@@ -219,6 +219,21 @@
       "clearAction": "",
       "clearTitle": "",
       "completion": ""
+    },
+    "holidays": {
+      "name": "Festius",
+      "homeEmpty": "Tria els teus països",
+      "placeholder": "Afegir un dia propi",
+      "emptyMyTitle": "No hi ha festius en els propers 12 mesos",
+      "emptyMySub": "Afegeix un altre país des de ••• o un dia propi.",
+      "homeCount_one": "Avui",
+      "homeCount_other": "Avui",
+      "historyTitle": "",
+      "historyEmpty": "",
+      "historyEmptySub": "",
+      "clearAction": "",
+      "clearTitle": "",
+      "completion": ""
     }
   },
   "travel": {
@@ -373,5 +388,48 @@
     "homeTomorrow": "{{names}}, demà",
     "homeNext_one": "{{names}}, d’aquí a {{count}} dia",
     "homeNext_other": "{{names}}, d’aquí a {{count}} dies"
+  },
+  "holidays": {
+    "addPrompt": "Afegir un dia propi",
+    "setupTitle": "Quins festius?",
+    "setupSub": "Tria un o més països. Afegeix una regió o ciutat per als dies locals.",
+    "pickCountry": "País",
+    "addAnother": "Afegir un altre país",
+    "searchCountry": "Cercar països",
+    "region": "Regió",
+    "city": "Ciutat",
+    "wholeCountry": "Tot el país",
+    "wholeRegion": "Tota la regió",
+    "removeCountry": "Treure {{name}}",
+    "show": "Veure festius",
+    "places": "Països i regions",
+    "placesSaved": "Festius actualitzats",
+    "credit": "Dades de festius: date-holidays (CC BY-SA 4.0)",
+    "mine": "Teu",
+    "date": "Data",
+    "where": "On",
+    "weekend": "Cap de setmana",
+    "repeats": "Es repeteix",
+    "everyYear": "Cada any",
+    "once": "Només aquesta vegada",
+    "tag": {
+      "long": "pont llarg",
+      "bridge": "possible pont",
+      "weekend": "cau en cap de setmana"
+    },
+    "tagLong": {
+      "long": "Cap de setmana llarg",
+      "bridge": "Amb un dia lliure tens pont",
+      "weekend": "Cau en cap de setmana"
+    },
+    "newTitle": "El teu dia",
+    "editTitle": "Editar dia",
+    "namePlaceholder": "p. ex. Vacances escolars",
+    "add": "Afegir dia",
+    "delete": "Eliminar dia",
+    "pastHint": "Aquesta data ja ha passat, així que no sortirà a la llista.",
+    "added": "Afegit {{name}}",
+    "saved": "Dia desat",
+    "calendarReminder": "Demà: {{name}}"
   }
 }

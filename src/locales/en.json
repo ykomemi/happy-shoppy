@@ -219,6 +219,21 @@
       "clearAction": "",
       "clearTitle": "",
       "completion": ""
+    },
+    "holidays": {
+      "name": "Holidays",
+      "homeEmpty": "Pick your countries",
+      "placeholder": "Add your own day",
+      "emptyMyTitle": "No holidays in the next 12 months",
+      "emptyMySub": "Add another country from ••• or add your own day.",
+      "homeCount_one": "Today",
+      "homeCount_other": "Today",
+      "historyTitle": "",
+      "historyEmpty": "",
+      "historyEmptySub": "",
+      "clearAction": "",
+      "clearTitle": "",
+      "completion": ""
     }
   },
   "travel": {
@@ -373,5 +388,48 @@
     "homeTomorrow": "{{names}}, tomorrow",
     "homeNext_one": "{{names}}, in {{count}} day",
     "homeNext_other": "{{names}}, in {{count}} days"
+  },
+  "holidays": {
+    "addPrompt": "Add your own day",
+    "setupTitle": "Whose holidays?",
+    "setupSub": "Pick one or more countries. Add a region or city for local days too.",
+    "pickCountry": "Country",
+    "addAnother": "Add another country",
+    "searchCountry": "Search countries",
+    "region": "Region",
+    "city": "City",
+    "wholeCountry": "Whole country",
+    "wholeRegion": "Whole region",
+    "removeCountry": "Remove {{name}}",
+    "show": "Show holidays",
+    "places": "Countries and regions",
+    "placesSaved": "Holidays updated",
+    "credit": "Holiday data: date-holidays (CC BY-SA 4.0)",
+    "mine": "Yours",
+    "date": "Date",
+    "where": "Where",
+    "weekend": "Weekend",
+    "repeats": "Repeats",
+    "everyYear": "Every year",
+    "once": "Just this once",
+    "tag": {
+      "long": "long weekend",
+      "bridge": "bridge day possible",
+      "weekend": "on a weekend"
+    },
+    "tagLong": {
+      "long": "Long weekend",
+      "bridge": "One day off makes a long weekend",
+      "weekend": "Falls on a weekend"
+    },
+    "newTitle": "Your own day",
+    "editTitle": "Edit day",
+    "namePlaceholder": "e.g. School break",
+    "add": "Add day",
+    "delete": "Delete day",
+    "pastHint": "This date has passed, so it won't show in the list.",
+    "added": "Added {{name}}",
+    "saved": "Day saved",
+    "calendarReminder": "Tomorrow: {{name}}"
   }
 }

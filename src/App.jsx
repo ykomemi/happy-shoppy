@@ -16,6 +16,8 @@ import {
 } from "./expenses";
 import { BirthdaysPage, BirthdayDetail, BirthdayEditor } from "./ui/BirthdaysPage";
 import { birthdayVoicePrompt, parseSpokenBirthday, sortUpcoming, addToCalendar } from "./birthdays";
+import { HolidaysPage, HolidayDetail, DayEditor, PlacesSheet } from "./ui/HolidaysPage";
+import { loadPlaces, savePlaces, useHolidayEntries, holidayICS, saveICS } from "./holidays";
 import { HistoryPage } from "./ui/HistoryPage";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
@@ -79,7 +81,7 @@ const LOGIN_PRODUCE = [
   { e: "🥖", top: "38%", left: "54%", d: 0.55, r: -14 },
 ];
 
-const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake };
+const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag };
 
 // ─── APP ─────────────────────────────────────────────────────────────────────
 export default function App() {
@@ -115,6 +117,10 @@ export default function App() {
   const [bdayDetail, setBdayDetail] = useState(null);
   const [bdayDraft, setBdayDraft] = useState(null);
   const [bdayQueue, setBdayQueue] = useState([]);
+  const [hdayPlaces, setHdayPlaces] = useState(loadPlaces);   // countries/regions the holidays list follows
+  const [hdayDetail, setHdayDetail] = useState(null);
+  const [dayDraft, setDayDraft] = useState(null);              // your own day (new / edit)
+  const hday = useHolidayEntries(hdayPlaces, kind === "holidays" ? items : [], i18n.language, kind === "holidays" && !loading);
   const [interpreting, setInterpreting] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
@@ -527,6 +533,26 @@ export default function App() {
     category: it.category, expense_type: it.expense_type, note: it.note,
   });
 
+  // ── holidays ───────────────────────────────────────────────────────────────
+  function setPlaces(places) {
+    savePlaces(places); setHdayPlaces(places);
+  }
+  async function saveDay(f) {
+    const fields = { hday_date: f.hday_date, hday_yearly: !!f.hday_yearly };
+    if (f.id) { await updateItem(f.id, { name: f.name, ...fields }); showToast(t('holidays.saved')); return; }
+    await dbAddItem(f.name, "", "🎉", fields);
+    playPop("add");
+    showToast(t('holidays.added', { name: f.name }));
+  }
+  async function holidayCalendar(entry) {
+    const ics = holidayICS(entry, {
+      title: "🎉 " + entry.name,
+      reminder: t('holidays.calendarReminder', { name: entry.name }),
+    });
+    const how = await saveICS(ics, entry.name, entry.name);
+    if (how === "downloaded") showToast(t('birthdays.calendarSaved'));
+  }
+
   const pickBirthday = (it) => ({ bday_day: it.bday_day, bday_month: it.bday_month, bday_year: it.bday_year ?? null, note: it.note ?? null });
 
   async function handleClearHistory() {
@@ -549,6 +575,9 @@ export default function App() {
       const fmt = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" });
       text = "🎂 " + title + "\n\n" + sortUpcoming(items).map(({ item, date, age }) =>
         fmt.format(date) + " – " + item.name + (age != null ? " (" + age + ")" : "")).join("\n");
+    } else if (kind === "holidays") {
+      const fmt = new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "long" });
+      text = "🎉 " + title + "\n\n" + hday.entries.map((e) => fmt.format(e.date) + " – " + e.name).join("\n");
     } else {
       const todo = items.filter(i => !i.done);
       const done = items.filter(i => i.done);
@@ -752,7 +781,7 @@ export default function App() {
   );
 
   const busyText = scanning || interpreting ? t('list.aiReading') : null;
-  const showComposer = kind && page === "list";
+  const showComposer = kind && page === "list" && !(kind === "holidays" && !hdayPlaces.length);
   const KindGlyph = kind ? KIND_ICON[kind] : null;
 
   return (
@@ -780,7 +809,7 @@ export default function App() {
         {!kind && page !== "settings" && (
           <HomePage scope={activeList} onToggleScope={toggleScope} summary={summary} onOpen={openKind} onSettings={openHomeSettings} currency={currency} />
         )}
-        {kind && page === "list" && !["notes", "expenses", "birthdays"].includes(kind) && (
+        {kind && page === "list" && !["notes", "expenses", "birthdays", "holidays"].includes(kind) && (
           <ListPage
             kind={kind}
             activeList={activeList} onToggleScope={toggleScope}
@@ -818,6 +847,13 @@ export default function App() {
             removingId={removingId} newItemId={newItemId}
           />
         )}
+        {kind === "holidays" && page === "list" && (
+          <HolidaysPage
+            places={hdayPlaces} entries={hday.entries} loading={booting || hday.loading}
+            onBack={goBack} onMore={() => setSheet("more")}
+            onOpen={setHdayDetail} onSetup={setPlaces}
+          />
+        )}
         {kind && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} scope={activeList} onToggleScope={toggleScope} />}
         {page === "settings" && (
           <SettingsPage
@@ -840,7 +876,7 @@ export default function App() {
           busyText={busyText}
           suggestions={suggestions} onPickSuggestion={pickSuggestion}
           onFocusChange={setInputFocused} kbOpen={inputFocused}
-          onOpenForm={() => (kind === "birthdays" ? setBdayDraft({}) : setExpenseDraft({}))}
+          onOpenForm={() => (kind === "birthdays" ? setBdayDraft({}) : kind === "holidays" ? setDayDraft({}) : setExpenseDraft({}))}
         />
       )}
 
@@ -849,7 +885,7 @@ export default function App() {
           {[
             { id: "list", icon: <KindGlyph />, label: t(`kinds.${kind}.name`) },
             // Expenses gets a Stats tab in the next milestone instead of History
-            kind !== "expenses" && kind !== "birthdays" && { id: "history", icon: kind === "notes" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
+            !["expenses", "birthdays", "holidays"].includes(kind) && { id: "history", icon: kind === "notes" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
             { id: "settings", icon: <Icon.Sliders />, label: t('nav.settings') },
           ].filter(Boolean).map(tab => (
             <button key={tab.id} onClick={() => goTab(tab.id)} aria-current={page === tab.id ? "page" : undefined}>
@@ -864,8 +900,9 @@ export default function App() {
           {(close) => (
             <>
               <div className="sheet-menu">
-                {kind !== "birthdays" && <button className="menu-item" onClick={() => close(pickFromGallery)}><Icon.Image />{kind === "expenses" ? t('expenses.fromGallery') : t('list.fromGallery')}</button>}
-                {items.length > 0 && <button className="menu-item" onClick={() => close(shareList)}><Icon.Share />{t('list.share')}</button>}
+                {kind === "holidays" && <button className="menu-item" onClick={() => close(() => setSheet("places"))}><Icon.Flag />{t('holidays.places')}</button>}
+                {kind !== "birthdays" && kind !== "holidays" && <button className="menu-item" onClick={() => close(pickFromGallery)}><Icon.Image />{kind === "expenses" ? t('expenses.fromGallery') : t('list.fromGallery')}</button>}
+                {(kind === "holidays" ? hday.entries.length > 0 : items.length > 0) && <button className="menu-item" onClick={() => close(shareList)}><Icon.Share />{t('list.share')}</button>}
                 {kind === "travel" && (
                   <button className="menu-item" onClick={() => close(() => setSheet("templates"))}><Icon.Template />{t('travel.addTemplate')}</button>
                 )}
@@ -873,7 +910,7 @@ export default function App() {
                   {activeList === "my" ? <Icon.People /> : <Icon.Person />}
                   {activeList === "my" ? t('list.moveToFamily') : t('list.copyToMine')}
                 </button>}
-                {kind !== "expenses" && kind !== "birthdays" && items.length > 0 && (
+                {!["expenses", "birthdays", "holidays"].includes(kind) && items.length > 0 && (
                   <button className="menu-item destructive" onClick={() => close(() => setSheet("clear"))}>
                     {kind === "notes" ? <Icon.Archive /> : <Icon.Broom />}{t(`kinds.${kind}.clearAction`)}
                   </button>
@@ -957,6 +994,21 @@ export default function App() {
           />
         );
       })()}
+      {sheet === "places" && (
+        <PlacesSheet places={hdayPlaces} onClose={() => setSheet(null)} onSave={(p) => { setPlaces(p); showToast(t('holidays.placesSaved')); }} />
+      )}
+      {hdayDetail && (
+        <HolidayDetail
+          entry={hdayDetail} places={hdayPlaces}
+          onClose={() => setHdayDetail(null)}
+          onCalendar={holidayCalendar}
+          onEdit={(it) => setDayDraft(it)}
+          onDelete={deleteItem}
+        />
+      )}
+      {dayDraft && (
+        <DayEditor key={dayDraft.id || "new"} draft={dayDraft} onClose={() => setDayDraft(null)} onSave={saveDay} onDelete={deleteItem} />
+      )}
       {bdayDetail && (
         <BirthdayDetail
           item={items.find(i => i.id === bdayDetail.id) || bdayDetail}

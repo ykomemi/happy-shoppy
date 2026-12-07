@@ -219,6 +219,21 @@
       "clearAction": "",
       "clearTitle": "",
       "completion": ""
+    },
+    "holidays": {
+      "name": "Festivos",
+      "homeEmpty": "Elige tus países",
+      "placeholder": "Añadir un día propio",
+      "emptyMyTitle": "No hay festivos en los próximos 12 meses",
+      "emptyMySub": "Añade otro país desde ••• o un día propio.",
+      "homeCount_one": "Hoy",
+      "homeCount_other": "Hoy",
+      "historyTitle": "",
+      "historyEmpty": "",
+      "historyEmptySub": "",
+      "clearAction": "",
+      "clearTitle": "",
+      "completion": ""
     }
   },
   "travel": {
@@ -373,5 +388,48 @@
     "homeTomorrow": "{{names}}, mañana",
     "homeNext_one": "{{names}}, en {{count}} día",
     "homeNext_other": "{{names}}, en {{count}} días"
+  },
+  "holidays": {
+    "addPrompt": "Añadir un día propio",
+    "setupTitle": "¿Qué festivos?",
+    "setupSub": "Elige uno o más países. Añade una región o ciudad para los días locales.",
+    "pickCountry": "País",
+    "addAnother": "Añadir otro país",
+    "searchCountry": "Buscar países",
+    "region": "Región",
+    "city": "Ciudad",
+    "wholeCountry": "Todo el país",
+    "wholeRegion": "Toda la región",
+    "removeCountry": "Quitar {{name}}",
+    "show": "Ver festivos",
+    "places": "Países y regiones",
+    "placesSaved": "Festivos actualizados",
+    "credit": "Datos de festivos: date-holidays (CC BY-SA 4.0)",
+    "mine": "Tuyo",
+    "date": "Fecha",
+    "where": "Dónde",
+    "weekend": "Fin de semana",
+    "repeats": "Se repite",
+    "everyYear": "Cada año",
+    "once": "Solo esta vez",
+    "tag": {
+      "long": "puente largo",
+      "bridge": "posible puente",
+      "weekend": "cae en fin de semana"
+    },
+    "tagLong": {
+      "long": "Fin de semana largo",
+      "bridge": "Con un día libre tienes puente",
+      "weekend": "Cae en fin de semana"
+    },
+    "newTitle": "Tu propio día",
+    "editTitle": "Editar día",
+    "namePlaceholder": "p. ej. Vacaciones escolares",
+    "add": "Añadir día",
+    "delete": "Eliminar día",
+    "pastHint": "Esta fecha ya pasó, así que no saldrá en la lista.",
+    "added": "Añadido {{name}}",
+    "saved": "Día guardado",
+    "calendarReminder": "Mañana: {{name}}"
   }
 }
