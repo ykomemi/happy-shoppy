@@ -23,9 +23,14 @@ export const KINDS = {
     emoji: "🎂", checklist: false, memoryKey: null,
     privateOnly: true, // kept on this phone only, no family version (for now)
   },
+  holidays: {
+    color: "#E07B3C", text: "#9A4B16", soft: "#FAE4D4",
+    emoji: "🎉", checklist: false, memoryKey: null,
+    privateOnly: true,
+  },
 };
 
-export const KIND_ORDER = ["shopping", "travel", "notes", "expenses", "birthdays"];
+export const KIND_ORDER = ["shopping", "travel", "notes", "expenses", "birthdays", "holidays"];
 
 // localStorage keys for the private ("My list") scope. Shopping keeps the
 // original keys so existing private lists carry over untouched.
