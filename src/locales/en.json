@@ -62,7 +62,8 @@
     "pastListsArchived": "Your past lists are now in History",
     "showingFamily": "Showing the family list",
     "showingMine": "Showing my list, only on this phone",
-    "fromGallery": "Scan a photo from the gallery"
+    "fromGallery": "Scan a photo from the gallery",
+    "aiLimit": "You've used voice and photo reading a lot. Try again in an hour."
   },
   "clear": {
     "title": "Save & clear list?",

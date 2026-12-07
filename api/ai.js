@@ -1,0 +1,61 @@
+// The app's AI requests (reading voice and photos) come here instead of going
+// to OpenAI from the phone, so the OpenAI key never leaves the server.
+// Every request must carry the person's Supabase sign-in, and each person has
+// an hourly and daily limit (ai_take_quota in the database).
+
+const SB = process.env.VITE_SUPABASE_URL;
+const ANON = process.env.VITE_SUPABASE_ANON_KEY;
+const OPENAI_KEY = process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY;
+const MODEL = "gpt-4o";
+const MAX_TEXT = 12000;          // characters of prompt
+const MAX_IMAGE = 3_500_000;     // characters of base64 image (~2.6 MB)
+
+export const config = { maxDuration: 60 };
+
+function validContent(c) {
+  if (typeof c === "string") return c.length > 0 && c.length <= MAX_TEXT;
+  if (!Array.isArray(c) || c.length < 1 || c.length > 2) return false;
+  return c.every((p) =>
+    (p?.type === "text" && typeof p.text === "string" && p.text.length <= MAX_TEXT) ||
+    (p?.type === "image_url" && typeof p.image_url?.url === "string" &&
+      /^data:image\/(jpeg|png|webp|heic|heif);base64,/.test(p.image_url.url) && p.image_url.url.length <= MAX_IMAGE));
+}
+
+export default async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).json({ error: "method" });
+  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+  if (!token) return res.status(401).json({ error: "signin" });
+
+  // Who is asking? (Supabase checks the sign-in token)
+  const who = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${token}` } });
+  if (!who.ok) return res.status(401).json({ error: "signin" });
+
+  const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+  if (!validContent(body.content)) return res.status(400).json({ error: "content" });
+  const maxTokens = Math.min(Math.max(parseInt(body.maxTokens, 10) || 500, 1), 1000);
+
+  // Per-person limit, counted in the database
+  const q = await fetch(`${SB}/rest/v1/rpc/ai_take_quota`, {
+    method: "POST",
+    headers: { apikey: ANON, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: "{}",
+  });
+  if (!q.ok) return res.status(503).json({ error: "quota-check" });
+  const quota = await q.json();
+  if (!quota.ok) return res.status(429).json({ error: "quota" });
+
+  if (!OPENAI_KEY) return res.status(503).json({ error: "not-configured" });
+  try {
+    const r = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI_KEY}` },
+      body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, messages: [{ role: "user", content: body.content }] }),
+      signal: AbortSignal.timeout(50000),
+    });
+    if (!r.ok) return res.status(502).json({ error: "upstream", status: r.status });
+    const data = await r.json();
+    return res.status(200).json({ text: data.choices?.[0]?.message?.content || "" });
+  } catch {
+    return res.status(504).json({ error: "timeout" });
+  }
+}
