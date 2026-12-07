@@ -187,6 +187,12 @@ export const Icon = {
       <path d="M3.5 19.5h17" />
     </svg>
   ),
+  Bell: (p) => (
+    <svg {...base} {...p}>
+      <path d="M6.2 16.5V11a5.8 5.8 0 0 1 11.6 0v5.5l1.6 1.8H4.6z" />
+      <path d="M10 20.6a2.2 2.2 0 0 0 4 0" />
+    </svg>
+  ),
   Flag: (p) => (
     <svg {...base} {...p}>
       <path d="M5.5 21V4" />

@@ -18,6 +18,7 @@ import { BirthdaysPage, BirthdayDetail, BirthdayEditor } from "./ui/BirthdaysPag
 import { birthdayVoicePrompt, parseSpokenBirthday, sortUpcoming, addToCalendar } from "./birthdays";
 import { HolidaysPage, HolidayDetail, DayEditor, PlacesSheet } from "./ui/HolidaysPage";
 import { loadPlaces, savePlaces, useHolidayEntries, holidayICS, saveICS } from "./holidays";
+import { scheduleSync, NOTIFY_KINDS } from "./notify";
 import { HistoryPage } from "./ui/HistoryPage";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
@@ -150,6 +151,19 @@ export default function App() {
   // ── navigation (hardware/browser back returns to the home screen) ─────────
   useEffect(() => {
     window.history.replaceState({ k: null, page: "list" }, "");
+    // Opened from a notification: /?open=birthdays
+    const openParam = new URLSearchParams(window.location.search).get("open");
+    if (openParam && KINDS[openParam]) {
+      window.history.replaceState({ k: null, page: "list" }, "", "/");
+      window.history.pushState({ k: openParam, page: "list" }, "");
+      setKind(openParam);
+    }
+    const onSw = (e) => {
+      if (e.data?.type !== "open-url") return;
+      const k = new URL(e.data.url).searchParams.get("open");
+      if (k && KINDS[k]) { window.history.pushState({ k, page: "list" }, ""); setKind(k); setPage("list"); setSheet(null); }
+    };
+    navigator.serviceWorker?.addEventListener("message", onSw);
     const onPop = (e) => {
       const st = e.state || {};
       setKind(st.k || null);
@@ -158,8 +172,21 @@ export default function App() {
       setEditingNote(null);
     };
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    return () => { window.removeEventListener("popstate", onPop); navigator.serviceWorker?.removeEventListener("message", onSw); };
   }, []);
+
+  // ── reminders: keep the server's copy in step with birthdays, holidays and note reminders
+  useEffect(() => {
+    if (!user) return;
+    const go = () => scheduleSync({ user, t, lang: i18n.language }, 3000);
+    go();
+    const onVis = () => { if (document.visibilityState === "visible") go(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [user?.id, i18n.language]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (user && NOTIFY_KINDS.includes(kind) && !loading) scheduleSync({ user, t, lang: i18n.language });
+  }, [items, hdayPlaces]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function openKind(k) {
     window.history.pushState({ k, page: "list" }, "");
@@ -458,8 +485,8 @@ export default function App() {
     playPop("add");
   }
 
-  async function saveNote(id, text) {
-    await updateItem(id, { name: text });
+  async function saveNote(id, text, remindAt) {
+    await updateItem(id, { name: text, remind_at: remindAt || null });
     showToast(t('notes.saved'));
   }
 
@@ -861,7 +888,7 @@ export default function App() {
             memory={[...memories.shopping, ...memories.travel, ...(memories.expenses || [])]}
             onClearHistory={() => setSheet("clearHistory")}
             onClearMemory={() => { setMemories({ shopping: [], travel: [], expenses: [] }); showToast(t('settings.memoryCleared')); }}
-            user={user} logout={logout} activeList={activeList}
+            user={user} logout={logout} activeList={activeList} showToast={showToast}
             onBack={goBack}
           />
         )}

@@ -825,3 +825,15 @@ select.f-input:invalid, select.f-input option[value=""] { color: var(--muted); }
 .switch:checked { background: var(--accent); }
 .switch:checked::after { transform: translateX(20px); }
 .switch:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+/* ─── notifications ─────────────────────────────────────────────────────── */
+.notify-on { color: var(--accent-text); font-weight: 600; }
+.notify-kind .cell-label { display: grid; gap: 1px; padding: 9px 0; }
+.notify-kind .cell-label small { color: var(--muted); font-size: 13px; }
+.muted-cell { color: var(--muted); }
+.note-bell { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-text); font-weight: 600; }
+.remind-row { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; color: var(--accent-text); min-height: 46px; }
+.remind-input { flex: 1; min-width: 0; }
+.remind-add { border: 0; background: var(--accent-soft); color: var(--accent-text); font: inherit; font-weight: 600; font-size: 15px; height: 38px; padding: 0 14px; border-radius: 19px; }
+.note-foot:has(.note-bell) { justify-content: flex-start; }
+.note-foot:has(.note-bell) > span:last-child:not(:nth-child(2)) { margin-left: auto; }

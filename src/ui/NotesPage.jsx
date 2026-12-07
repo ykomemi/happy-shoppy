@@ -41,6 +41,13 @@ function useFmt() {
     };
     return {
       time: (d) => time.format(new Date(d)),
+      // "Tomorrow 09:00" / "Mon 9 Dec 09:00"
+      remind: (d) => {
+        const x = new Date(d), today = new Date();
+        const day = sameDay(x, today) ? t("notes.today") : sameDay(x, addDays(today, 1)) ? t("birthdays.tomorrow")
+          : cap(f({ weekday: "short", day: "numeric", month: "short" }).format(x));
+        return day + " " + time.format(x);
+      },
       dayLabel,
       monthYear: (d) => cap(monthYear.format(d)),
       wdNarrow: (d) => wdNarrow.format(d).toUpperCase(),
@@ -67,6 +74,9 @@ function NoteCard({ note, onOpen, onDelete, removing, isNew, showDay, family }) 
     >
       <div className="note-text">{note.name}</div>
       <div className="note-foot">
+        {note.remind_at && new Date(note.remind_at) > new Date() && (
+          <span className="note-bell"><Icon.Bell style={{ width: 14, height: 14 }} />{fmt.remind(note.remind_at)}</span>
+        )}
         <span>{showDay ? fmt.stamp(note.created_at) : fmt.time(note.created_at)}</span>
         {family && note.added_by && note.added_by !== "Someone" && <span>{firstName(note.added_by)}</span>}
       </div>
@@ -260,10 +270,16 @@ export function NotesPage({ activeList, onToggleScope, items, booting, onBack, o
 }
 
 // ─── editor sheet ────────────────────────────────────────────────────────────
+const pad2 = (n) => String(n).padStart(2, "0");
+const toLocalInput = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+const tomorrowNine = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; };
+
 export function NoteEditor({ note, onClose, onSave, onDelete }) {
   const { t } = useTranslation();
   const fmt = useFmt();
   const [text, setText] = useState(note.name);
+  const future = note.remind_at && new Date(note.remind_at) > new Date();
+  const [remind, setRemind] = useState(future ? toLocalInput(new Date(note.remind_at)) : "");
   const ta = useRef();
   useEffect(() => {
     const el = ta.current;
@@ -285,8 +301,18 @@ export function NoteEditor({ note, onClose, onSave, onDelete }) {
             aria-label={t("notes.edit")}
             rows={4}
           />
+          <div className="remind-row">
+            <Icon.Bell style={{ width: 20, height: 20 }} />
+            {remind ? <>
+              <input type="datetime-local" className="f-input remind-input" value={remind} min={toLocalInput(new Date())}
+                onChange={(e) => setRemind(e.target.value)} aria-label={t("notes.remindAt")} />
+              <button type="button" className="place-x" onClick={() => setRemind("")} aria-label={t("notes.remindRemove")}><Icon.X /></button>
+            </> : (
+              <button type="button" className="remind-add" onClick={() => setRemind(toLocalInput(tomorrowNine()))}>{t("notes.remindMe")}</button>
+            )}
+          </div>
           <div className="sheet-actions">
-            <button className="btn primary" disabled={!text.trim()} onClick={() => close(() => onSave(note.id, text.trim()))}>{t("notes.save")}</button>
+            <button className="btn primary" disabled={!text.trim()} onClick={() => close(() => onSave(note.id, text.trim(), remind ? new Date(remind).toISOString() : null))}>{t("notes.save")}</button>
             <button className="btn plain" style={{ color: "var(--danger)" }} onClick={() => close(() => onDelete(note.id))}>
               <Icon.Trash style={{ width: 20, height: 20 }} />{t("notes.delete")}
             </button>

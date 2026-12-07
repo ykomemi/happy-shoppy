@@ -271,7 +271,10 @@
     "next": "Siguiente",
     "goToday": "Hoy",
     "notesCount_one": "{{count}} nota",
-    "notesCount_other": "{{count}} notas"
+    "notesCount_other": "{{count}} notas",
+    "remindMe": "Recuérdamelo",
+    "remindAt": "Hora del aviso",
+    "remindRemove": "Quitar aviso"
   },
   "offline": {
     "status": "Sin conexión, los cambios se sincronizarán",
@@ -431,5 +434,30 @@
     "added": "Añadido {{name}}",
     "saved": "Día guardado",
     "calendarReminder": "Mañana: {{name}}"
+  },
+  "notify": {
+    "title": "Notificaciones",
+    "turnOn": "Activar notificaciones",
+    "turnOff": "Desactivar en este móvil",
+    "test": "Enviar una notificación de prueba",
+    "when": {
+      "birthdays": "A las 9:00 del mismo día",
+      "holidays": "A las 18:00 de la víspera",
+      "notes": "A la hora que pongas en una nota"
+    },
+    "offNote": "Recibe avisos de cumpleaños, festivos y notas, aunque Listas esté cerrada.",
+    "onNote": "Activadas en este móvil. Los avisos pueden llegar hasta 5 minutos tarde.",
+    "iosInstall": "En iPhone, primero añade Listas a la pantalla de inicio (Compartir → Añadir a pantalla de inicio) y ábrela desde allí.",
+    "unsupported": "Este navegador no puede mostrar notificaciones. Abre Listas en Chrome.",
+    "blocked": "Las notificaciones de Listas están bloqueadas. Permítelas en los ajustes del móvil y vuelve.",
+    "unavailable": "No disponible en este móvil ahora mismo",
+    "turnedOn": "Notificaciones activadas",
+    "notReady": "Las notificaciones aún se están preparando. Prueba en 5 minutos.",
+    "failed": "No se pudo conectar con el servidor. Inténtalo de nuevo.",
+    "testSent": "Prueba enviada. Llegará en menos de 5 minutos.",
+    "testTitle": "🔔 Listas",
+    "testBody": "Las notificaciones funcionan en este móvil.",
+    "bdayTitle": "🎂 Hoy es el cumpleaños de {{name}}",
+    "hdayTitle": "🎉 Mañana: {{name}}"
   }
 }
