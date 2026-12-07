@@ -326,8 +326,8 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
     return row;
   }
 
-  const login = () => supabase.auth.signInWithOAuth({
-    provider: 'google',
+  const login = (provider = 'google') => supabase.auth.signInWithOAuth({
+    provider,
     options: { redirectTo: window.location.origin }
   });
 
