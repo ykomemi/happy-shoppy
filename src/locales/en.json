@@ -572,7 +572,8 @@
       "rate": "Too many tries. Wait a minute and try again.",
       "closed": "New sign-ups are closed right now.",
       "offline": "You're offline. Connect and try again.",
-      "failed": "Something went wrong. Try again."
+      "failed": "Something went wrong. Try again.",
+      "mailBlocked": "We can't send email to this address yet. Use Google for now."
     }
   }
 }

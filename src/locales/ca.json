@@ -572,7 +572,8 @@
       "rate": "Massa intents. Espera un minut i torna-ho a provar.",
       "closed": "Ara mateix no es poden crear comptes nous.",
       "offline": "No tens connexió. Connecta't i torna-ho a provar.",
-      "failed": "Alguna cosa ha fallat. Torna-ho a provar."
+      "failed": "Alguna cosa ha fallat. Torna-ho a provar.",
+      "mailBlocked": "Encara no podem enviar correus a aquesta adreça. De moment, entra amb Google."
     }
   }
 }

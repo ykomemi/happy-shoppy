@@ -37,6 +37,7 @@ function errKey(error) {
   if (m.includes("already registered") || m.includes("already been registered")) return "exists";
   if (m.includes("password") && (m.includes("weak") || m.includes("short") || m.includes("pwned") || m.includes("known"))) return "weak";
   if (m.includes("signups not allowed") || m.includes("signup is disabled")) return "closed";
+  if (m.includes("not authorized") || error?.code === "email_address_not_authorized") return "mailBlocked";
   if (!navigator.onLine || m.includes("fetch")) return "offline";
   return "failed";
 }

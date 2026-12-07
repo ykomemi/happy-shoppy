@@ -572,7 +572,8 @@
       "rate": "Demasiados intentos. Espera un minuto y vuelve a probar.",
       "closed": "Ahora mismo no se pueden crear cuentas nuevas.",
       "offline": "Estás sin conexión. Conéctate y vuelve a intentarlo.",
-      "failed": "Algo salió mal. Inténtalo de nuevo."
+      "failed": "Algo salió mal. Inténtalo de nuevo.",
+      "mailBlocked": "Todavía no podemos enviar emails a esta dirección. De momento, entra con Google."
     }
   }
 }
