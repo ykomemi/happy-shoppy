@@ -19,6 +19,8 @@ import { birthdayVoicePrompt, parseSpokenBirthday, sortUpcoming, addToCalendar }
 import { HolidaysPage, HolidayDetail, DayEditor, PlacesSheet } from "./ui/HolidaysPage";
 import { loadPlaces, savePlaces, useHolidayEntries, holidayICS, saveICS } from "./holidays";
 import { scheduleSync, NOTIFY_KINDS } from "./notify";
+import { useFamily, getFamilyId, captureInvite, pendingInvite, dropInvite } from "./family";
+import { FamilySetup, JoinPrompt } from "./ui/FamilyPages";
 import { HistoryPage } from "./ui/HistoryPage";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
@@ -98,12 +100,16 @@ export default function App() {
   }));
   const [input, setInput] = useState("");
   const [scanning, setScanning] = useState(false);
+  const [familyId, setFamilyId] = useState(getFamilyId);
+  const [invite, setInvite] = useState(() => captureInvite());   // from a /?join=CODE link
   const {
     user, authReady, loading, items, history, freshFor,
     addItem: dbAddItem, updateItem, toggleItem, deleteItem: dbDeleteItem, addMany,
     clearItems, clearAllHistory, restoreHistory, addItemToFamily, login, logout
-  } = useShoppingList(kind && KINDS[kind].privateOnly ? "my" : activeList, kind);
-  const summary = useListSummaries(user, activeList, kind === null);
+  } = useShoppingList(kind && KINDS[kind].privateOnly ? "my" : activeList, kind, familyId);
+  const summary = useListSummaries(user, activeList, kind === null, familyId);
+  const fam = useFamily(user);
+  useEffect(() => { setFamilyId(fam.family?.id || null); }, [fam.family?.id]);
   const [listening, setListening] = useState(false);
   const [toast, setToast] = useState(null);
   const [newItemId, setNewItemId] = useState(null);
@@ -807,6 +813,16 @@ export default function App() {
     </div>
   );
 
+  // Signed in but not in a family yet: start one or join one (an invite link lands here too)
+  if (fam.status === "loading" && !fam.family) return <div className="splash" />;
+  if (fam.status === "none" || fam.status === "none-offline") return (
+    <div className="app no-tabs">
+      {toastEl}
+      <FamilySetup user={user} fam={fam} invite={invite}
+        onDropInvite={() => { dropInvite(); setInvite(null); }} showToast={showToast} />
+    </div>
+  );
+
   const busyText = scanning || interpreting ? t('list.aiReading') : null;
   const showComposer = kind && page === "list" && !(kind === "holidays" && !hdayPlaces.length);
   const KindGlyph = kind ? KIND_ICON[kind] : null;
@@ -888,7 +904,7 @@ export default function App() {
             memory={[...memories.shopping, ...memories.travel, ...(memories.expenses || [])]}
             onClearHistory={() => setSheet("clearHistory")}
             onClearMemory={() => { setMemories({ shopping: [], travel: [], expenses: [] }); showToast(t('settings.memoryCleared')); }}
-            user={user} logout={logout} activeList={activeList} showToast={showToast}
+            user={user} logout={logout} activeList={activeList} showToast={showToast} fam={fam}
             onBack={goBack}
           />
         )}
@@ -1021,6 +1037,10 @@ export default function App() {
           />
         );
       })()}
+      {invite && fam.family && (
+        <JoinPrompt code={invite} fam={fam} showToast={showToast}
+          onClose={() => { dropInvite(); setInvite(null); }} />
+      )}
       {sheet === "places" && (
         <PlacesSheet places={hdayPlaces} onClose={() => setSheet(null)} onSave={(p) => { setPlaces(p); showToast(t('holidays.placesSaved')); }} />
       )}

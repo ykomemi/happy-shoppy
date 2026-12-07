@@ -5,6 +5,7 @@ import { Segmented } from "./Segmented";
 import { THEMES, THEME_ORDER } from "../theme";
 import { KINDS } from "../kinds";
 import { TopBar } from "./ListPage";
+import { FamilySection } from "./FamilyPages";
 import { pushStatus, enablePush, disablePush, loadNotify, saveNotify, syncReminders, sendTest, NOTIFY_KINDS } from "../notify";
 
 const LANGUAGES = [
@@ -77,7 +78,7 @@ function NotifySection({ user, showToast }) {
   );
 }
 
-export function SettingsPage({ settings, setSettings, memory, onClearHistory, onClearMemory, user, logout, activeList, onBack, showToast }) {
+export function SettingsPage({ settings, setSettings, memory, onClearHistory, onClearMemory, user, logout, activeList, onBack, showToast, fam }) {
   const { t } = useTranslation();
   const name = user?.user_metadata?.full_name || user?.email || "";
   const avatar = user?.user_metadata?.avatar_url;
@@ -118,6 +119,8 @@ export function SettingsPage({ settings, setSettings, memory, onClearHistory, on
           </div>
         </Section>
       )}
+
+      {fam && <FamilySection user={user} fam={fam} showToast={showToast} />}
 
       <Section title={t("settings.appearance")}>
         <div className="swatches">
