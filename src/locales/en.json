@@ -271,7 +271,10 @@
     "next": "Next",
     "goToday": "Today",
     "notesCount_one": "{{count}} note",
-    "notesCount_other": "{{count}} notes"
+    "notesCount_other": "{{count}} notes",
+    "remindMe": "Remind me",
+    "remindAt": "Reminder time",
+    "remindRemove": "Remove reminder"
   },
   "offline": {
     "status": "Offline, changes will sync",
@@ -431,5 +434,30 @@
     "added": "Added {{name}}",
     "saved": "Day saved",
     "calendarReminder": "Tomorrow: {{name}}"
+  },
+  "notify": {
+    "title": "Notifications",
+    "turnOn": "Turn on notifications",
+    "turnOff": "Turn off on this phone",
+    "test": "Send a test notification",
+    "when": {
+      "birthdays": "9:00 on the day",
+      "holidays": "18:00 the evening before",
+      "notes": "At the time you set on a note"
+    },
+    "offNote": "Get reminded about birthdays, holidays and notes, even when Listas is closed.",
+    "onNote": "On for this phone. Reminders can arrive up to 5 minutes late.",
+    "iosInstall": "On iPhone, add Listas to your Home Screen first (Share → Add to Home Screen), then open it from there.",
+    "unsupported": "This browser can't show notifications. Open Listas in Chrome.",
+    "blocked": "Notifications are blocked for Listas. Allow them in your phone's settings, then come back.",
+    "unavailable": "Not available on this phone right now",
+    "turnedOn": "Notifications on",
+    "notReady": "Notifications are still being set up. Try again in 5 minutes.",
+    "failed": "Couldn't reach the server. Try again.",
+    "testSent": "Test sent. It arrives within 5 minutes.",
+    "testTitle": "🔔 Listas",
+    "testBody": "Notifications work on this phone.",
+    "bdayTitle": "🎂 {{name}}'s birthday today",
+    "hdayTitle": "🎉 Tomorrow: {{name}}"
   }
 }

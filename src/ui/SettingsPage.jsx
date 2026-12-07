@@ -1,9 +1,11 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 import { Segmented } from "./Segmented";
 import { THEMES, THEME_ORDER } from "../theme";
 import { KINDS } from "../kinds";
 import { TopBar } from "./ListPage";
+import { pushStatus, enablePush, disablePush, loadNotify, saveNotify, syncReminders, sendTest, NOTIFY_KINDS } from "../notify";
 
 const LANGUAGES = [
   { value: "en", label: "English" },
@@ -21,7 +23,61 @@ function Section({ title, children, note }) {
   );
 }
 
-export function SettingsPage({ settings, setSettings, memory, onClearHistory, onClearMemory, user, logout, activeList, onBack }) {
+// Turn on once per phone; then choose which lists remind you
+function NotifySection({ user, showToast }) {
+  const { t, i18n } = useTranslation();
+  const [status, setStatus] = useState(pushStatus);
+  const [pref, setPref] = useState(loadNotify);
+  const [busy, setBusy] = useState(false);
+  const sync = (force) => syncReminders({ user, t, lang: i18n.language, force }).catch((e) => console.warn(e));
+  useEffect(() => { const f = () => setStatus(pushStatus()); document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f); }, []);
+
+  async function turnOn() {
+    setBusy(true);
+    try {
+      const r = await enablePush(i18n.language);
+      setStatus(pushStatus());
+      if (r === "on") { setPref(loadNotify()); await sync(true); showToast?.(t("notify.turnedOn")); }
+      else if (r === "not-ready") showToast?.(t("notify.notReady"));
+    } catch (e) { console.warn(e); showToast?.(t("notify.failed")); }
+    setBusy(false);
+  }
+  async function turnOff() { await disablePush(); setStatus(pushStatus()); setPref(loadNotify()); }
+  function toggleKind(k) {
+    const next = { ...pref, kinds: { ...pref.kinds, [k]: !pref.kinds[k] } };
+    saveNotify(next); setPref(next); sync(true);
+  }
+  async function test() {
+    try { await sendTest(user, t); showToast?.(t("notify.testSent")); } catch { showToast?.(t("notify.failed")); }
+  }
+
+  const note = { "ios-install": t("notify.iosInstall"), unsupported: t("notify.unsupported"), blocked: t("notify.blocked") }[status]
+    || (status === "on" ? t("notify.onNote") : t("notify.offNote"));
+  return (
+    <Section title={t("notify.title")} note={note}>
+      {status === "off" && (
+        <button className="cell notify-on" onClick={turnOn} disabled={busy || !user}>
+          <Icon.Bell style={{ width: 22, height: 22 }} /><span className="cell-label">{t("notify.turnOn")}</span>
+        </button>
+      )}
+      {status === "on" && <>
+        {NOTIFY_KINDS.map((k) => (
+          <label key={k} className="cell notify-kind">
+            <span className="cell-label">{t(`kinds.${k}.name`)}<small>{t(`notify.when.${k}`)}</small></span>
+            <input type="checkbox" className="switch" checked={!!pref.kinds[k]} onChange={() => toggleKind(k)} />
+          </label>
+        ))}
+        <button className="cell" onClick={test}><Icon.Bell style={{ width: 22, height: 22 }} /><span className="cell-label">{t("notify.test")}</span></button>
+        <button className="cell destructive" onClick={turnOff}><span className="cell-label">{t("notify.turnOff")}</span></button>
+      </>}
+      {(status === "blocked" || status === "unsupported" || status === "ios-install") && (
+        <div className="cell muted-cell"><Icon.Bell style={{ width: 22, height: 22 }} /><span className="cell-label">{t("notify.unavailable")}</span></div>
+      )}
+    </Section>
+  );
+}
+
+export function SettingsPage({ settings, setSettings, memory, onClearHistory, onClearMemory, user, logout, activeList, onBack, showToast }) {
   const { t } = useTranslation();
   const name = user?.user_metadata?.full_name || user?.email || "";
   const avatar = user?.user_metadata?.avatar_url;
@@ -42,6 +98,8 @@ export function SettingsPage({ settings, setSettings, memory, onClearHistory, on
           );
         })}
       </Section>
+
+      <NotifySection user={user} showToast={showToast} />
 
       {user && (
         <Section title={t("settings.account")}>

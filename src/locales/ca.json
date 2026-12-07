@@ -271,7 +271,10 @@
     "next": "Següent",
     "goToday": "Avui",
     "notesCount_one": "{{count}} nota",
-    "notesCount_other": "{{count}} notes"
+    "notesCount_other": "{{count}} notes",
+    "remindMe": "Recorda-m'ho",
+    "remindAt": "Hora de l'avís",
+    "remindRemove": "Treure l'avís"
   },
   "offline": {
     "status": "Sense connexió, els canvis se sincronitzaran",
@@ -431,5 +434,30 @@
     "added": "Afegit {{name}}",
     "saved": "Dia desat",
     "calendarReminder": "Demà: {{name}}"
+  },
+  "notify": {
+    "title": "Notificacions",
+    "turnOn": "Activar les notificacions",
+    "turnOff": "Desactivar en aquest mòbil",
+    "test": "Enviar una notificació de prova",
+    "when": {
+      "birthdays": "A les 9:00 del mateix dia",
+      "holidays": "A les 18:00 de la vigília",
+      "notes": "A l'hora que posis en una nota"
+    },
+    "offNote": "Rep avisos d'aniversaris, festius i notes, encara que Listas estigui tancada.",
+    "onNote": "Activades en aquest mòbil. Els avisos poden arribar fins a 5 minuts tard.",
+    "iosInstall": "A l'iPhone, primer afegeix Listas a la pantalla d'inici (Compartir → Afegir a la pantalla d'inici) i obre-la des d'allà.",
+    "unsupported": "Aquest navegador no pot mostrar notificacions. Obre Listas a Chrome.",
+    "blocked": "Les notificacions de Listas estan bloquejades. Permet-les a la configuració del mòbil i torna.",
+    "unavailable": "No disponible en aquest mòbil ara mateix",
+    "turnedOn": "Notificacions activades",
+    "notReady": "Les notificacions encara s'estan preparant. Prova-ho d'aquí a 5 minuts.",
+    "failed": "No s'ha pogut connectar amb el servidor. Torna-ho a provar.",
+    "testSent": "Prova enviada. Arribarà en menys de 5 minuts.",
+    "testTitle": "🔔 Listas",
+    "testBody": "Les notificacions funcionen en aquest mòbil.",
+    "bdayTitle": "🎂 Avui és l'aniversari de {{name}}",
+    "hdayTitle": "🎉 Demà: {{name}}"
   }
 }
