@@ -21,6 +21,8 @@ import { loadPlaces, savePlaces, useHolidayEntries, holidayICS, saveICS } from "
 import { scheduleSync, NOTIFY_KINDS } from "./notify";
 import { useFamily, getFamilyId, captureInvite, pendingInvite, dropInvite } from "./family";
 import { FamilySetup, JoinPrompt } from "./ui/FamilyPages";
+import { AuthScreen, NewPasswordScreen } from "./ui/AuthScreen";
+import { supabase, openedFromRecovery } from "./supabase";
 import { HistoryPage } from "./ui/HistoryPage";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
@@ -101,6 +103,12 @@ export default function App() {
   const [input, setInput] = useState("");
   const [scanning, setScanning] = useState(false);
   const [familyId, setFamilyId] = useState(getFamilyId);
+  const [recovering, setRecovering] = useState(openedFromRecovery);
+  useEffect(() => {
+    if (openedFromRecovery && window.location.search.includes("reset")) window.history.replaceState(window.history.state, "", "/");
+    const { data } = supabase.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") setRecovering(true); });
+    return () => data.subscription.unsubscribe();
+  }, []);
   const [invite, setInvite] = useState(() => captureInvite());   // from a /?join=CODE link
   const {
     user, authReady, loading, items, history, freshFor,
@@ -787,31 +795,10 @@ export default function App() {
     <div className="splash">{toastEl}<span className="splash-mark" aria-label="Listas"><LogoMark size={88} /></span></div>
   );
 
-  if (!user) return (
-    <div className="login">
-      <div className="login-produce" aria-hidden>
-        {LOGIN_PRODUCE.map((p, i) => (
-          <span key={i} style={{ top: p.top, left: p.left, animationDelay: p.d + "s", rotate: p.r + "deg" }}>{p.e}</span>
-        ))}
-      </div>
-      <div className="login-copy">
-        <h1>{t('appTitle')}</h1>
-        <p>{t('login.tagline')}</p>
-      </div>
-      <div>
-        <button className="google-btn" onClick={login}>
-          <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden>
-            <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/>
-            <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
-            <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
-            <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/>
-          </svg>
-          {t('login.continue')}
-        </button>
-        <small>{t('login.footnote')}</small>
-      </div>
-    </div>
-  );
+  if (!user) return <>{toastEl}<AuthScreen produce={LOGIN_PRODUCE} onOAuth={login} /></>;
+
+  // Opened a "reset your password" link: choose the new one first
+  if (recovering) return <>{toastEl}<NewPasswordScreen showToast={showToast} onDone={() => setRecovering(false)} /></>;
 
   // Signed in but not in a family yet: start one or join one (an invite link lands here too)
   if (fam.status === "loading" && !fam.family) return <div className="splash" />;
