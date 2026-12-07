@@ -837,3 +837,34 @@ select.f-input:invalid, select.f-input option[value=""] { color: var(--muted); }
 .remind-add { border: 0; background: var(--accent-soft); color: var(--accent-text); font: inherit; font-weight: 600; font-size: 15px; height: 38px; padding: 0 14px; border-radius: 19px; }
 .note-foot:has(.note-bell) { justify-content: flex-start; }
 .note-foot:has(.note-bell) > span:last-child:not(:nth-child(2)) { margin-left: auto; }
+
+/* ─── family ────────────────────────────────────────────────────────────── */
+.family-setup { max-width: 480px; margin: 0 auto; min-height: 100dvh; padding: calc(var(--safe-top) + 36px) 16px calc(var(--safe-bottom) + 28px); display: grid; gap: 14px; align-content: start; }
+.fs-head { padding: 0 6px 6px; }
+.fs-head h1 { font-family: var(--font-display); font-weight: 500; font-size: 32px; line-height: 1.1; margin: 0 0 8px; }
+.fs-head p { margin: 0; color: var(--muted); font-size: 16px; max-width: 34ch; }
+.fs-card { background: var(--surface); border-radius: 22px; padding: 18px; display: grid; gap: 12px; box-shadow: inset 0 0 0 1px var(--hairline); }
+.fs-card h2 { font-family: var(--font-display); font-weight: 500; font-size: 21px; margin: 0; }
+.fs-card p { margin: -6px 0 0; color: var(--muted); font-size: 15px; }
+.fs-card.warn { color: var(--danger); font-weight: 550; }
+.fs-card.invited { box-shadow: inset 0 0 0 2px var(--ink); }
+.fs-invite { display: flex; align-items: center; gap: 14px; }
+.fs-invite-title { font-weight: 650; font-size: 18px; }
+.fs-invite-sub { color: var(--muted); font-size: 14px; }
+.fs-or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; padding: 0 12px; }
+.fs-or::before, .fs-or::after { content: ""; flex: 1; height: .5px; background: var(--hairline); }
+.code-input { font-family: var(--font-display); letter-spacing: .18em; font-size: 20px; text-transform: uppercase; }
+.btn.plain.strong { font-weight: 650; }
+.btn.primary.danger { background: var(--danger); color: #fff; }
+.fam-avatar { width: 40px; height: 40px; border-radius: 12px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-family: var(--font-display); font-weight: 500; font-size: 19px; flex-shrink: 0; }
+.fam-avatar.big { width: 56px; height: 56px; border-radius: 16px; font-size: 26px; margin: 0 auto; }
+.fs-invite .fam-avatar.big { margin: 0; }
+.fam-name-cell { min-height: 64px; color: var(--ink); }
+.fam-name-cell:disabled { opacity: 1; }
+.fam-name-cell .cell-label { display: grid; gap: 1px; }
+.fam-name-cell small { color: var(--muted); font-size: 13px; }
+.member { min-height: 52px; }
+.member-dot { width: 30px; height: 30px; border-radius: 50%; background: var(--surface2); color: var(--muted); display: grid; place-items: center; font-size: 13px; font-weight: 650; flex-shrink: 0; }
+.member em { font-style: normal; color: var(--muted); }
+.role-badge { font-size: 12px; font-weight: 650; color: var(--muted); background: var(--surface2); padding: 3px 9px; border-radius: 10px; }
+.invite-code { font-family: var(--font-display); font-weight: 500; font-size: 36px; letter-spacing: .12em; text-align: center; padding: 18px 0 22px; }
