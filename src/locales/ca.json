@@ -107,7 +107,14 @@
     "clearHistorySub": "S'esborren les llistes desades de l'historial. No es pot desfer.",
     "clearHistoryAction": "Esborra l'historial",
     "cancel": "Cancel·la",
-    "historyLimitHelp": "Llistes anteriors desades"
+    "historyLimitHelp": "Llistes anteriors desades",
+    "startWith": "Començar amb",
+    "startOverview": "Avui",
+    "startOverviewSub": "Properament, pendents i diners d'un cop d'ull",
+    "startLists": "Totes les llistes",
+    "startListsSub": "La llista de les teves llistes",
+    "startLast": "Última llista",
+    "startLastSub": "La llista que vas fer servir per última vegada"
   },
   "nav": {
     "list": "Llista",
@@ -686,6 +693,36 @@
       "business": "Negoci",
       "wellbeing": "Benestar",
       "other": "Altres"
+    }
+  },
+  "overview": {
+    "title": "Avui",
+    "lists": "Totes les llistes",
+    "continue": "Continua on ho vas deixar",
+    "comingUp": "Properament",
+    "nothingSoon": "Res en les properes dues setmanes.",
+    "today": "Avui",
+    "tomorrow": "Demà",
+    "inDays_one": "d'aquí a {{count}} dia",
+    "inDays_other": "d'aquí a {{count}} dies",
+    "turns_one": "fa {{count}} anys",
+    "turns_other": "fa {{count}} anys",
+    "more_one": "I {{count}} més",
+    "more_other": "I {{count}} més",
+    "toDo": "Pendent",
+    "allDone": "Tot fet. Res pendent.",
+    "ideasDoing_one": "idea en marxa",
+    "ideasDoing_other": "idees en marxa",
+    "money": "Diners",
+    "noAverage": "Encara no hi ha mitjana mensual",
+    "avgIs": "La teva mitjana és {{amount}}",
+    "aboveAvg": "{{pct}} % per sobre de la teva mitjana",
+    "belowAvg": "{{pct}} % per sota de la teva mitjana",
+    "onAvg": "Just a la teva mitjana",
+    "kind": {
+      "birthdays": "Aniversari",
+      "holidays": "Festiu",
+      "notes": "Recordatori"
     }
   }
 }

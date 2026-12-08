@@ -417,7 +417,7 @@ function summarise(rows) {
   for (const k of KIND_ORDER) {
     const list = sortNewest(rows.filter(r => (r.list_type || 'shopping') === k));
     const open = list.filter(r => !r.done);
-    out[k] = { total: list.length, open: open.length, preview: (k === "expenses" ? list : open).slice(0, 3), rows: k === "expenses" || k === "birthdays" ? list : undefined };
+    out[k] = { total: list.length, open: open.length, preview: (k === "expenses" ? list : open).slice(0, 3), rows: list };
   }
   return out;
 }

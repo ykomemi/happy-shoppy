@@ -205,6 +205,14 @@ export const Icon = {
       <path d="M5.5 4.6c2.2-1.3 4.3-1.3 6.5 0s4.3 1.3 6.5 0v8.6c-2.2 1.3-4.3 1.3-6.5 0s-4.3-1.3-6.5 0" />
     </svg>
   ),
+  Today: (p) => (
+    <svg {...base} {...p}>
+      <rect x="3.5" y="3.5" width="7.5" height="9" rx="2" />
+      <rect x="13" y="3.5" width="7.5" height="5.5" rx="2" />
+      <rect x="13" y="11" width="7.5" height="9.5" rx="2" />
+      <rect x="3.5" y="14.5" width="7.5" height="6" rx="2" />
+    </svg>
+  ),
   Stats: (p) => (
     <svg {...base} {...p}>
       <path d="M5 20V13.5M10 20V6M15 20v-8.5M20 20V9" />

@@ -8,6 +8,7 @@ import { KINDS, myItemsKey, voicePrompt, photoPrompt, noteVoicePrompt, notePhoto
 import { Icon, LogoMark } from "./ui/icons";
 import { ListPage, Composer, TemplateChips } from "./ui/ListPage";
 import { HomePage } from "./ui/HomePage";
+import { OverviewPage, LAST_LIST_KEY } from "./ui/OverviewPage";
 import { NotesPage, NoteEditor, NotesHistory, splitNote } from "./ui/NotesPage";
 import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseStats } from "./ui/ExpensesPage";
 import {
@@ -115,8 +116,15 @@ const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil,
 // ─── APP ─────────────────────────────────────────────────────────────────────
 export default function App() {
   const { t, i18n } = useTranslation();
-  const [kind, setKind] = useState(null); // null = home screen
-  const [page, setPage] = useState("list");
+  // Start page (Settings → Start with): Today overview, all lists, or the last list used
+  const [start] = useState(() => {
+    const pref = load("shopSettings", {}).startPage || "overview";
+    let last = null;
+    try { last = JSON.parse(localStorage.getItem(LAST_LIST_KEY)); } catch { /* none yet */ }
+    return { root: pref === "overview" ? "overview" : "list", last: pref === "last" && KINDS[last] ? last : null };
+  });
+  const [kind, setKind] = useState(start.last); // null = a home screen (overview or all lists)
+  const [page, setPage] = useState(start.last ? "list" : start.root);
   const [activeList, setActiveList] = useState(() => load("activeList", "family"));
   const [settings, setSettings] = useState(() => load("shopSettings", { theme: "default", historyLimit: 3, language: deviceLanguage() }));
   const [memories, setMemories] = useState(() => ({
@@ -201,13 +209,15 @@ export default function App() {
 
   // ── navigation (hardware/browser back returns to the home screen) ─────────
   useEffect(() => {
-    window.history.replaceState({ k: null, page: "list" }, "");
+    window.history.replaceState({ k: null, page: start.root }, "");
     // Opened from a notification: /?open=birthdays
     const openParam = new URLSearchParams(window.location.search).get("open");
     if (openParam && KINDS[openParam]) {
-      window.history.replaceState({ k: null, page: "list" }, "", "/");
+      window.history.replaceState({ k: null, page: start.root }, "", "/");
       window.history.pushState({ k: openParam, page: "list" }, "");
-      setKind(openParam);
+      setKind(openParam); setPage("list");
+    } else if (start.last) {
+      window.history.pushState({ k: start.last, page: "list" }, "");
     }
     const onSw = (e) => {
       if (e.data?.type !== "open-url") return;
@@ -242,6 +252,20 @@ export default function App() {
   function openKind(k) {
     window.history.pushState({ k, page: "list" }, "");
     setKind(k); setPage("list"); setInput("");
+    try { localStorage.setItem(LAST_LIST_KEY, JSON.stringify(k)); } catch { /* storage blocked */ }
+  }
+  // Today ⇄ all lists: go back if we came from there, otherwise open it on top
+  function switchHome(to) {
+    const st = window.history.state || {};
+    if (st.from === to) { window.history.back(); return; }
+    window.history.pushState({ k: null, page: to, from: page }, "");
+    setPage(to);
+    window.scrollTo(0, 0);
+  }
+  function openStatsFromToday() {
+    window.history.pushState({ k: "expenses", page: "stats", from: "overview" }, "");
+    setKind("expenses"); setPage("stats");
+    window.scrollTo(0, 0);
   }
   function openHomeSettings() {
     window.history.pushState({ k: null, page: "settings" }, "");
@@ -249,8 +273,8 @@ export default function App() {
   }
   function goBack() {
     const st = window.history.state || {};
-    if (st.k || st.page === "settings") window.history.back();
-    else { setKind(null); setPage("list"); }
+    if (st.k || st.page === "settings" || st.from) window.history.back();
+    else { setKind(null); setPage(start.root); }
   }
   function openStats() {
     window.history.pushState({ k: kind, page: "stats" }, "");
@@ -258,7 +282,7 @@ export default function App() {
     window.scrollTo(0, 0);
   }
   function goTab(p) {
-    if (page === "stats" && p === "list") { window.history.back(); return; }
+    if (page === "stats" && p === "list" && !(window.history.state || {}).from) { window.history.back(); return; }
     window.history.replaceState({ k: kind, page: p }, "");
     setPage(p);
   }
@@ -908,7 +932,7 @@ export default function App() {
   const done = items.filter(i => i.done);
   const booting = loading && items.length === 0;
   const compactTitle = !kind
-    ? (page === "settings" ? t('settings.title') : t('home.title'))
+    ? (page === "settings" ? t('settings.title') : page === "overview" ? t('overview.title') : t('home.title'))
     : { list: t(`kinds.${kind}.name`), history: t(`kinds.${kind}.historyTitle`), settings: t('settings.title') }[page];
 
   const toastEl = toast ? <div className="toast" key={toast.key} role="status">{toast.msg}</div> : null;
@@ -958,8 +982,13 @@ export default function App() {
       </div>
 
       <main key={(kind || "home") + page}>
-        {!kind && page !== "settings" && (
-          <HomePage scope={activeList} onToggleScope={toggleScope} summary={summary} onOpen={openKind} onSettings={openHomeSettings} currency={currency} />
+        {!kind && page === "overview" && (
+          <OverviewPage scope={activeList} onToggleScope={toggleScope} summary={summary} onOpen={openKind}
+            onLists={() => switchHome("list")} onStats={openStatsFromToday} currency={currency} />
+        )}
+        {!kind && page === "list" && (
+          <HomePage scope={activeList} onToggleScope={toggleScope} summary={summary} onOpen={openKind} onSettings={openHomeSettings}
+            onOverview={() => switchHome("overview")} currency={currency} />
         )}
         {kind && page === "list" && !["notes", "expenses", "birthdays", "holidays", "ideas"].includes(kind) && (
           <ListPage

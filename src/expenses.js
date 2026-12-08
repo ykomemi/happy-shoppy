@@ -95,6 +95,28 @@ export const spentAt = (it) => new Date(it.spent_at || it.created_at || Date.now
 
 export function monthKey(d) { const x = new Date(d); return x.getFullYear() * 12 + x.getMonth(); }
 
+// Spending per month (key = year*12 + month) in one currency
+export function monthTotals(items, currency) {
+  const totals = new Map();
+  for (const it of items) {
+    if ((it.currency || "EUR") !== currency) continue;
+    const k = monthKey(spentAt(it));
+    totals.set(k, (totals.get(k) || 0) + (Number(it.amount) || 0));
+  }
+  return totals;
+}
+
+// Average of the months before `key`, from the first month with a spending, at most 12 months
+export function averageBefore(totals, key) {
+  const first = Math.min(...[...totals].filter(([, v]) => v > 0).map(([k]) => k));
+  if (!Number.isFinite(first)) return null;
+  const from = Math.max(first, key - 12);
+  if (from >= key) return null;
+  let sum = 0;
+  for (let k = from; k < key; k++) sum += totals.get(k) || 0;
+  return { value: sum / (key - from), count: key - from };
+}
+
 export function monthTotal(items, currency, ref = new Date()) {
   const k = monthKey(ref);
   return items

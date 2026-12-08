@@ -7,7 +7,51 @@ import { monthTotal, fmtMoney } from "../expenses";
 import { sortUpcoming } from "../birthdays";
 import { cachedUpcoming, cacheIsStale, refreshCache, daysFrom } from "../holidays";
 
-const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag, ideas: Icon.Bulb };
+export const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag, ideas: Icon.Bulb };
+
+// What a list's card says: the count chip and the one-line preview
+export function kindInfo(kind, s, { t, lang, currency, hdays }) {
+  s = s || { total: 0, open: 0, preview: [] };
+  const isExp = kind === "expenses", isBday = kind === "birthdays", isHday = kind === "holidays";
+  const spent = isExp ? monthTotal(s.rows || [], currency) : 0;
+  // Birthdays: the next one(s) coming up; the chip counts today's
+  const upcoming = isBday ? sortUpcoming(s.rows || []) : [];
+  const todays = upcoming.filter((e) => e.days === 0).length;
+  // Holidays: the next public holiday (or your own day), from the last computed list
+  const nextH = isHday ? hdays[0] : null;
+  const hDays = nextH ? daysFrom(nextH.date) : null;
+  const count = kind === "notes" ? s.open : isExp ? (s.total ? 1 : 0) : isBday ? todays : isHday ? (hDays === 0 ? 1 : 0) : s.open;
+  const countText = count > 0 ? (isExp ? t("kinds.expenses.homeCount", { amount: fmtMoney(spent, currency, lang) }) : t(`kinds.${kind}.homeCount`, { count })) : null;
+  let preview = kind === "notes"
+    ? String(s.preview[0]?.name || "").split("\n")[0]
+    : kind === "ideas" ? String(s.preview[0]?.name || "")
+    : s.preview.map((p) => p.name).join(", ");
+  if (isBday) {
+    const first = upcoming[0];
+    const same = first ? upcoming.filter((e) => e.days === first.days).map((e) => e.item.name).join(", ") : "";
+    preview = !first ? "" : first.days === 0 ? t("birthdays.homeToday", { names: same })
+      : first.days === 1 ? t("birthdays.homeTomorrow", { names: same })
+      : t("birthdays.homeNext", { names: same, count: first.days });
+  }
+  if (isHday && nextH) {
+    preview = hDays === 0 ? t("birthdays.homeToday", { names: nextH.name })
+      : hDays === 1 ? t("birthdays.homeTomorrow", { names: nextH.name })
+      : t("birthdays.homeNext", { names: nextH.name, count: hDays });
+  }
+  return { count, countText, preview };
+}
+
+// Holidays card reads a small cache; refresh it quietly when old or in another language
+export function useHolidayCache() {
+  const { i18n } = useTranslation();
+  const [hdays, setHdays] = useState(cachedUpcoming);
+  useEffect(() => {
+    if (!cacheIsStale(i18n.language)) return;
+    const id = setTimeout(() => refreshCache(i18n.language).then(() => setHdays(cachedUpcoming())).catch(() => {}), 1200);
+    return () => clearTimeout(id);
+  }, [i18n.language]);
+  return hdays;
+}
 
 // ─── list order: press and hold a card, then drag it ────────────────────────
 const ORDER_KEY = "listOrder";
@@ -173,21 +217,16 @@ function useCardReorder() {
   return { order, listRef, bind, settled, moved };
 }
 
-export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, currency = "EUR" }) {
+export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, onOverview, currency = "EUR" }) {
   const { t, i18n } = useTranslation();
   const { order, listRef, bind, settled, moved } = useCardReorder();
-  // Holidays card reads a small cache; refresh it quietly when old or in another language
-  const [hdays, setHdays] = useState(cachedUpcoming);
-  useEffect(() => {
-    if (!cacheIsStale(i18n.language)) return;
-    const id = setTimeout(() => refreshCache(i18n.language).then(() => setHdays(cachedUpcoming())).catch(() => {}), 1200);
-    return () => clearTimeout(id);
-  }, [i18n.language]);
+  const hdays = useHolidayCache();
   return (
     <div className="page">
       <PageHeader
         title={t("home.title")}
         actions={<>
+          {onOverview && <button className="nav-btn round" onClick={onOverview} aria-label={t("overview.title")}><Icon.Today /></button>}
           <FamilyToggle scope={scope} onToggle={onToggleScope} />
           <button className="nav-btn round" onClick={onSettings} aria-label={t("home.settings")}><Icon.Sliders /></button>
         </>}
@@ -201,38 +240,14 @@ export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, cu
           const isExp = kind === "expenses";
           const isBday = kind === "birthdays";
           const isHday = kind === "holidays";
-          const spent = isExp ? monthTotal(s.rows || [], currency) : 0;
-          // Birthdays: the next one(s) coming up; the chip counts today's
-          const upcoming = isBday ? sortUpcoming(s.rows || []) : [];
-          const todays = upcoming.filter((e) => e.days === 0).length;
-          // Holidays: the next public holiday (or your own day), from the last computed list
-          const nextH = isHday ? hdays[0] : null;
-          const hDays = nextH ? daysFrom(nextH.date) : null;
-          const count = kind === "notes" ? s.open : isExp ? (s.total ? 1 : 0) : isBday ? todays : isHday ? (hDays === 0 ? 1 : 0) : s.open;
-          const countText = isExp ? t("kinds.expenses.homeCount", { amount: fmtMoney(spent, currency, i18n.language) }) : null;
-          let preview = kind === "notes"
-            ? String(s.preview[0]?.name || "").split("\n")[0]
-            : kind === "ideas" ? String(s.preview[0]?.name || "")
-            : s.preview.map((p) => p.name).join(", ");
-          if (isBday) {
-            const first = upcoming[0];
-            const same = first ? upcoming.filter((e) => e.days === first.days).map((e) => e.item.name).join(", ") : "";
-            preview = !first ? "" : first.days === 0 ? t("birthdays.homeToday", { names: same })
-              : first.days === 1 ? t("birthdays.homeTomorrow", { names: same })
-              : t("birthdays.homeNext", { names: same, count: first.days });
-          }
-          if (isHday && nextH) {
-            preview = hDays === 0 ? t("birthdays.homeToday", { names: nextH.name })
-              : hDays === 1 ? t("birthdays.homeTomorrow", { names: nextH.name })
-              : t("birthdays.homeNext", { names: nextH.name, count: hDays });
-          }
+          const { count, countText, preview } = kindInfo(kind, s, { t, lang: i18n.language, currency, hdays });
           return (
             <button key={kind} {...bind(kind)} className="kind-card" style={{ "--k": KINDS[kind].color, "--k-soft": KINDS[kind].soft, animationDelay: i * 60 + "ms" }} onClick={() => onOpen(kind)}>
               <span className="kind-tile" aria-hidden><Glyph /></span>
               <span className="kind-body">
                 <span className="kind-top">
                   <span className="kind-name">{t(`kinds.${kind}.name`)}</span>
-                  {count > 0 && <span className="kind-count">{countText || t(`kinds.${kind}.homeCount`, { count })}</span>}
+                  {count > 0 && <span className="kind-count">{countText}</span>}
                 </span>
                 <span className={"kind-preview" + (preview ? "" : " muted")}>
                   {preview || t(`kinds.${kind}.homeEmpty`)}
