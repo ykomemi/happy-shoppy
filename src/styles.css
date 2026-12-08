@@ -899,3 +899,35 @@ select.f-input:invalid, select.f-input option[value=""] { color: var(--muted); }
 .login .auth-legal { font-size: 12.5px; line-height: 1.45; }
 .login .auth-sub { font-size: 15px; }
 .login .auth-sub.small { font-size: 13px; }
+
+/* ─── sheets: smooth on open/close, and scrollable when tall ───────────────── */
+.sheet {
+  touch-action: pan-y;                       /* was none: blocked scrolling inside sheets */
+  max-height: calc(100dvh - var(--safe-top) - 12px);
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  will-change: transform; transform: translate3d(-50%, 0, 0);
+  animation: sheetUp .28s cubic-bezier(.2, .9, .25, 1) both;
+}
+.sheet.closing { animation: sheetDown .2s ease-in forwards; }
+.sheet-grab { position: sticky; top: -8px; z-index: 2; margin: -8px -16px 0; padding: 12px 0 2px; background: var(--surface); cursor: grab; touch-action: none; }
+.backdrop { will-change: opacity; animation-duration: .2s; }
+.backdrop.closing { animation-duration: .2s; }
+@keyframes sheetUp { from { transform: translate3d(-50%, 100%, 0); } to { transform: translate3d(-50%, 0, 0); } }
+@keyframes sheetDown { from { transform: translate3d(-50%, 0, 0); } to { transform: translate3d(-50%, 100%, 0); } }
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet.closing { animation-duration: .01s; } }
+
+/* ─── notes as a checklist ──────────────────────────────────────────────── */
+.note-row { align-items: flex-start; padding-top: 12px; padding-bottom: 12px; }
+.note-row .check { flex-shrink: 0; margin-top: 1px; padding: 0; font: inherit; background: transparent; cursor: pointer; }
+.note-row .row-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.note-desc { font-size: 14px; color: var(--muted); margin-top: 2px; line-height: 1.4; white-space: pre-line;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.note-row .row-meta { margin-top: 5px; white-space: normal; }
+.note-row.done .row-name { text-decoration: line-through; color: var(--muted); }
+.note-row.done .note-desc { opacity: .7; }
+.row-x { flex-shrink: 0; width: 34px; height: 34px; margin: -4px -6px 0 4px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: grid; place-items: center; }
+.row-x svg { width: 18px; height: 18px; }
+.row-x:active { background: var(--surface2); }
+.note-desc-input { min-height: 84px; resize: none; line-height: 1.45; padding-top: 12px; padding-bottom: 12px; }
+.danger-link { color: var(--danger); font-size: 14px; }
+.section-head .link-btn { margin-left: auto; }

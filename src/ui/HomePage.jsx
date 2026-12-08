@@ -43,10 +43,10 @@ export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, cu
           // Holidays: the next public holiday (or your own day), from the last computed list
           const nextH = isHday ? hdays[0] : null;
           const hDays = nextH ? daysFrom(nextH.date) : null;
-          const count = kind === "notes" ? s.total : isExp ? (s.total ? 1 : 0) : isBday ? todays : isHday ? (hDays === 0 ? 1 : 0) : s.open;
+          const count = kind === "notes" ? s.open : isExp ? (s.total ? 1 : 0) : isBday ? todays : isHday ? (hDays === 0 ? 1 : 0) : s.open;
           const countText = isExp ? t("kinds.expenses.homeCount", { amount: fmtMoney(spent, currency, i18n.language) }) : null;
           let preview = kind === "notes"
-            ? (s.preview[0]?.name || "")
+            ? String(s.preview[0]?.name || "").split("\n")[0]
             : s.preview.map((p) => p.name).join(", ");
           if (isBday) {
             const first = upcoming[0];

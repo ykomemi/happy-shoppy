@@ -32,6 +32,23 @@
     <meta name="twitter:image" content="https://happy-shoppy.vercel.app/og-image.png" />
   </head>
   <body>
+    <!-- Launch frame: drawn before any script runs, and made to match Android's own
+         launch screen (cream, logo centred), so the hand-over looks like one screen.
+         main.jsx fades it out once the app has painted. -->
+    <div id="splash" aria-hidden="true">
+      <svg viewBox="135.71 152.57 228.57 194.86" width="110" height="94">
+        <rect x="135.71" y="152.57" width="228.57" height="50" rx="25" fill="#1F1D17"/>
+        <rect x="135.71" y="225" width="146.86" height="50" rx="25" fill="#1F1D17"/>
+        <rect x="135.71" y="297.43" width="64" height="50" rx="25" fill="#1F1D17"/>
+      </svg>
+    </div>
+    <style>
+      #splash { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: #FFFBEC; transition: opacity .26s ease; }
+      #splash svg { transition: transform .26s ease, opacity .26s ease; }
+      #splash.gone { opacity: 0; pointer-events: none; }
+      #splash.gone svg { transform: scale(.9); opacity: 0; }
+      @media (prefers-reduced-motion: reduce) { #splash, #splash svg { transition: none; } }
+    </style>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

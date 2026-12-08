@@ -7,7 +7,9 @@ const SB = process.env.VITE_SUPABASE_URL;
 const ANON = process.env.VITE_SUPABASE_ANON_KEY;
 const OPENAI_KEY = process.env.OPENAI_API_KEY;
 // GPT-6 Luna: OpenAI's efficient model for focused, high-volume tasks (text + images).
-// It reasons before answering; "low" keeps voice and photo reading quick.
+// It reasons before answering. Thinking is matched to the job: a short spoken
+// list gets "low"; a photo, a receipt or a long dictated note gets "medium".
+// Each level has its own ceiling, and every call logs what it actually used.
 const MODEL = "gpt-6-luna";
 const FALLBACK_MODEL = "gpt-4o";   // used only if Luna rejects a request
 const MAX_TEXT = 12000;          // characters of prompt
@@ -36,6 +38,10 @@ export default async function handler(req, res) {
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   if (!validContent(body.content)) return res.status(400).json({ error: "content" });
   const maxTokens = Math.min(Math.max(parseInt(body.maxTokens, 10) || 500, 1), 1000);
+  const hasImage = Array.isArray(body.content) && body.content.some((p) => p.type === "image_url");
+  // the app may ask for "low" or "medium"; images always get "medium"; nothing higher
+  const effort = hasImage ? "medium" : body.effort === "low" ? "low" : "medium";
+  const THINK_BUDGET = { low: 800, medium: 2500 };
 
   // Per-person limit, counted in the database
   const q = await fetch(`${SB}/rest/v1/rpc/ai_take_quota`, {
@@ -53,7 +59,7 @@ export default async function handler(req, res) {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI_KEY}` },
     body: JSON.stringify(model === MODEL
       // reasoning tokens count toward the limit, so leave room for them on top of the answer
-      ? { model, reasoning_effort: "low", max_completion_tokens: maxTokens + 2000, messages: [{ role: "user", content: body.content }] }
+      ? { model, reasoning_effort: effort, max_completion_tokens: maxTokens + THINK_BUDGET[effort], messages: [{ role: "user", content: body.content }] }
       : { model, max_tokens: maxTokens, messages: [{ role: "user", content: body.content }] }),
     signal: AbortSignal.timeout(50000),
   });
@@ -65,6 +71,9 @@ export default async function handler(req, res) {
     }
     if (!r.ok) return res.status(502).json({ error: "upstream", status: r.status });
     const data = await r.json();
+    const u = data.usage || {};
+    console.log(JSON.stringify({ ai: data.model, effort, image: hasImage, in: u.prompt_tokens, out: u.completion_tokens,
+      thinking: u.completion_tokens_details?.reasoning_tokens, cached: u.prompt_tokens_details?.cached_tokens }));
     return res.status(200).json({ text: data.choices?.[0]?.message?.content || "" });
   } catch {
     return res.status(504).json({ error: "timeout" });

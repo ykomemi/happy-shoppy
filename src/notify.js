@@ -119,14 +119,14 @@ export async function buildReminders({ t, lang, kinds, now = new Date() }) {
   if (kinds.notes) {
     const notes = [...load("myListItems:notes", []), ...load("cache:family:notes:items", [])];
     for (const n of notes) {
-      if (!n.remind_at) continue;
+      if (!n.remind_at || n.done) continue;   // checked notes don't remind
       const fire = new Date(n.remind_at);
       if (!(fire > now) || fire > until) continue;
       const [first, ...rest] = String(n.name || "").split("\n");
       out.push({
         key: `note:${n.id}:${fire.toISOString()}`, kind: "notes", fire_at: fire,
         title: "📝 " + first.slice(0, 80),
-        body: rest.join(" ").trim().slice(0, 160),
+        body: String(n.note ?? rest.join(" ")).replace(/\s+/g, " ").trim().slice(0, 160),
         url: "/?open=notes",
       });
     }
