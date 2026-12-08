@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 import { PageHeader, NetStatus, FamilyToggle } from "./ListPage";
@@ -9,8 +9,173 @@ import { cachedUpcoming, cacheIsStale, refreshCache, daysFrom } from "../holiday
 
 const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag, ideas: Icon.Bulb };
 
+// ─── list order: press and hold a card, then drag it ────────────────────────
+const ORDER_KEY = "listOrder";
+function loadOrder() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ORDER_KEY));
+    if (Array.isArray(saved)) {
+      const known = saved.filter((k) => KIND_ORDER.includes(k));
+      return [...known, ...KIND_ORDER.filter((k) => !known.includes(k))];
+    }
+  } catch { /* fall back to the default order */ }
+  return KIND_ORDER;
+}
+const HOLD_MS = 380, SLOP = 8, GAP = 12, EDGE = 90;
+
+function useCardReorder() {
+  const [order, setOrder] = useState(loadOrder);
+  const [settled, setSettled] = useState(false);
+  const [moved, setMoved] = useState(() => localStorage.getItem(ORDER_KEY) != null);
+  const listRef = useRef(null);
+  const g = useRef(null);
+  const swallowClick = useRef(false);
+  const flip = useRef(null);
+
+  // Entry animation done → cards can be moved by transforms
+  useEffect(() => { const id = setTimeout(() => setSettled(true), 900); return () => clearTimeout(id); }, []);
+
+  const save = (next) => {
+    setOrder(next); setMoved(true);
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(next)); } catch { /* storage full or blocked */ }
+  };
+
+  const cards = () => [...listRef.current.querySelectorAll(".kind-card")];
+
+  function place(clientY) {
+    const s = g.current;
+    s.lastY = clientY;
+    const dy = clientY - s.startY + (window.scrollY - s.startScroll);
+    s.dy = dy;
+    s.el.style.transform = `translateY(${dy}px) scale(1.03)`;
+    const center = s.rects[s.from].top + s.rects[s.from].height / 2 + dy;
+    let to = 0;
+    s.rects.forEach((r, j) => { if (j !== s.from && r.top + r.height / 2 < center) to++; });
+    s.to = to;
+    const shift = s.rects[s.from].height + GAP;
+    s.els.forEach((el, j) => {
+      if (j === s.from) return;
+      const y = s.from < to && j > s.from && j <= to ? -shift : to < s.from && j >= to && j < s.from ? shift : 0;
+      el.style.transform = y ? `translateY(${y}px)` : "";
+    });
+  }
+
+  function autoScroll() {
+    const s = g.current;
+    if (!s?.active) return;
+    const y = s.lastY;
+    const speed = y < EDGE ? -Math.ceil((EDGE - y) / 6) : y > innerHeight - EDGE ? Math.ceil((y - (innerHeight - EDGE)) / 6) : 0;
+    if (speed) { window.scrollBy(0, speed); place(y); }
+    s.raf = requestAnimationFrame(autoScroll);
+  }
+
+  function begin() {
+    const s = g.current;
+    s.active = true;
+    swallowClick.current = true;
+    setSettled(true);
+    s.els = cards();
+    s.from = s.els.indexOf(s.el);
+    s.to = s.from;
+    s.startScroll = window.scrollY;
+    s.rects = s.els.map((el) => { const r = el.getBoundingClientRect(); return { top: r.top + window.scrollY, height: r.height }; });
+    listRef.current.classList.add("dragging");
+    s.el.classList.add("lifted");
+    if (navigator.vibrate) navigator.vibrate(12);
+    place(s.lastY);
+    s.raf = requestAnimationFrame(autoScroll);
+  }
+
+  function finish(commit) {
+    const s = g.current;
+    g.current = null;
+    clearTimeout(s.timer);
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onCancel);
+    if (!s.active) return;
+    cancelAnimationFrame(s.raf);
+    setTimeout(() => { swallowClick.current = false; }, 400);
+    const visualTop = s.rects[s.from].top + s.dy;
+    listRef.current.classList.remove("dragging");
+    s.el.classList.remove("lifted");
+    s.els.forEach((el) => { el.style.transition = "none"; el.style.transform = ""; });
+    if (commit && s.to !== s.from) {
+      const next = order.slice();
+      const [k] = next.splice(s.from, 1);
+      next.splice(s.to, 0, k);
+      flip.current = { kind: k, visualTop };
+      save(next);
+    } else {
+      flip.current = { kind: s.kind, visualTop };
+      setOrder((o) => o.slice());
+    }
+  }
+  function onMove(e) {
+    const s = g.current;
+    if (!s || e.pointerId !== s.pointerId) return;
+    if (!s.active) {
+      if (Math.hypot(e.clientX - s.startX, e.clientY - s.startY) > SLOP) finish(false);
+      else s.lastY = e.clientY;
+      return;
+    }
+    place(e.clientY);
+  }
+  function onUp(e) { if (g.current && e.pointerId === g.current.pointerId) finish(true); }
+  function onCancel(e) { if (g.current && e.pointerId === g.current.pointerId) finish(false); }
+
+  // While a card is lifted, the finger moves the card, not the page
+  useEffect(() => {
+    const stop = (e) => { if (g.current?.active) e.preventDefault(); };
+    window.addEventListener("touchmove", stop, { passive: false });
+    return () => window.removeEventListener("touchmove", stop);
+  }, []);
+
+  // Dropped card glides from where the finger left it into its new place
+  useLayoutEffect(() => {
+    const f = flip.current;
+    if (!f || !listRef.current) return;
+    flip.current = null;
+    const els = cards();
+    const el = listRef.current.querySelector(`[data-kind="${f.kind}"]`);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    el.style.transform = `translateY(${f.visualTop - top}px)`;
+    el.getBoundingClientRect();
+    els.forEach((c) => { c.style.transition = ""; });
+    el.style.transform = "";
+  }, [order]);
+
+  const bind = (kind) => ({
+    "data-kind": kind,
+    onPointerDown: (e) => {
+      if (e.button !== 0 || g.current) return;
+      g.current = { kind, el: e.currentTarget, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, lastY: e.clientY, active: false };
+      g.current.timer = setTimeout(() => g.current && begin(), HOLD_MS);
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onCancel);
+    },
+    onContextMenu: (e) => e.preventDefault(),
+    onClickCapture: (e) => { if (swallowClick.current) { swallowClick.current = false; e.stopPropagation(); e.preventDefault(); } },
+    // Keyboard: Alt + ↑ / ↓ moves the focused list
+    onKeyDown: (e) => {
+      if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      e.preventDefault();
+      const i = order.indexOf(kind), j = i + (e.key === "ArrowUp" ? -1 : 1);
+      if (j < 0 || j >= order.length) return;
+      const next = order.slice(); next.splice(i, 1); next.splice(j, 0, kind);
+      save(next);
+      requestAnimationFrame(() => listRef.current?.querySelector(`[data-kind="${kind}"]`)?.focus());
+    },
+  });
+
+  return { order, listRef, bind, settled, moved };
+}
+
 export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, currency = "EUR" }) {
   const { t, i18n } = useTranslation();
+  const { order, listRef, bind, settled, moved } = useCardReorder();
   // Holidays card reads a small cache; refresh it quietly when old or in another language
   const [hdays, setHdays] = useState(cachedUpcoming);
   useEffect(() => {
@@ -29,8 +194,8 @@ export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, cu
       />
       <NetStatus scope={scope} />
 
-      <div className="kind-cards">
-        {KIND_ORDER.map((kind, i) => {
+      <div className={"kind-cards" + (settled ? " settled" : "")} ref={listRef}>
+        {order.map((kind, i) => {
           const s = summary[kind] || { total: 0, open: 0, preview: [] };
           const Glyph = KIND_ICON[kind];
           const isExp = kind === "expenses";
@@ -62,7 +227,7 @@ export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, cu
               : t("birthdays.homeNext", { names: nextH.name, count: hDays });
           }
           return (
-            <button key={kind} className="kind-card" style={{ "--k": KINDS[kind].color, "--k-soft": KINDS[kind].soft, animationDelay: i * 60 + "ms" }} onClick={() => onOpen(kind)}>
+            <button key={kind} {...bind(kind)} className="kind-card" style={{ "--k": KINDS[kind].color, "--k-soft": KINDS[kind].soft, animationDelay: i * 60 + "ms" }} onClick={() => onOpen(kind)}>
               <span className="kind-tile" aria-hidden><Glyph /></span>
               <span className="kind-body">
                 <span className="kind-top">
@@ -81,6 +246,7 @@ export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, cu
           );
         })}
       </div>
+      {!moved && <p className="kind-hint">{t("home.reorderHint")}</p>}
     </div>
   );
 }

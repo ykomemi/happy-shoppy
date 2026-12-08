@@ -196,6 +196,18 @@ export function ExpenseStats({ items, currency, onBack, onOpen }) {
   const selTotal = months.find((m) => m.k === sel)?.total || 0;
   const list = useMemo(() => mine.filter((it) => monthKey(spentAt(it)) === sel)
     .sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0)), [mine, sel]);
+  // One card per tag with its sum; spendings without a tag stay one card each
+  const groups = useMemo(() => {
+    const byTag = new Map(), out = [];
+    for (const it of list) {
+      const amount = Number(it.amount) || 0;
+      if (!it.category) { out.push({ id: it.id, cat: categoryOf(null), items: [it], total: amount }); continue; }
+      let g = byTag.get(it.category);
+      if (!g) { g = { id: "tag:" + it.category, cat: categoryOf(it.category), items: [], total: 0 }; byTag.set(it.category, g); out.push(g); }
+      g.items.push(it); g.total += amount;
+    }
+    return out.sort((a, b) => b.total - a.total);
+  }, [list]);
 
   const fmt = useMemo(() => {
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -211,6 +223,13 @@ export function ExpenseStats({ items, currency, onBack, onOpen }) {
 
   const scroller = useRef();
   useEffect(() => { const el = scroller.current; if (el) el.scrollLeft = el.scrollWidth; }, []);
+
+  // Average of the months before the selected one, from the first month with a spending (up to 12 months)
+  const avg = useMemo(() => {
+    const firstSpent = months.find((m) => m.total > 0)?.k;
+    const prev = firstSpent == null ? [] : months.filter((m) => m.k < sel && m.k >= firstSpent && m.k >= sel - 12);
+    return prev.length ? { value: prev.reduce((a, m) => a + m.total, 0) / prev.length, count: prev.length } : null;
+  }, [months, sel]);
 
   const pct = (n) => {
     if (!selTotal) return "0%";
@@ -248,30 +267,64 @@ export function ExpenseStats({ items, currency, onBack, onOpen }) {
         })}
       </div>
 
+      <AverageCompare
+        label={sel === nowKey ? t("expenses.thisMonth") : fmt.long(sel)}
+        total={selTotal} avg={avg} money={(n) => money(n, currency)} />
+
       <div className="section-head"><span>{fmt.long(sel)}</span></div>
       {list.length === 0 ? (
         <div className="stats-empty">{t("expenses.noneInMonth", { month: fmt.long(sel) })}</div>
       ) : (
         <div className="stat-cards">
-          {list.map((it) => {
-            const cat = categoryOf(it.category);
+          {groups.map((g) => {
+            const one = g.items.length === 1;
+            const names = g.items.map((it) => it.name).join(", ");
+            const Tag = one ? "button" : "div";
             return (
-              <button type="button" key={it.id} className="stat-card" onClick={() => onOpen(it)}>
-                <span className="exp-icon" style={{ background: cat.soft }} aria-hidden>{cat.emoji}</span>
+              <Tag key={g.id} {...(one ? { type: "button", onClick: () => onOpen(g.items[0]) } : {})} className={"stat-card" + (one ? "" : " group")}>
+                <span className="exp-icon" style={{ background: g.cat.soft }} aria-hidden>{g.cat.emoji}</span>
                 <span className="row-text">
-                  <span className="stat-tag">{t("cat." + cat.id)}</span>
-                  <span className="stat-name">{it.name}</span>
+                  <span className="stat-tag">{t("cat." + g.cat.id)}{!one && <span className="stat-count">{g.items.length}</span>}</span>
+                  <span className="stat-name">{names}</span>
                 </span>
                 <span className="stat-right">
-                  <span className="exp-amount">{money(it.amount, currency)}</span>
-                  <span className="stat-pct" aria-label={t("expenses.pctOfMonth", { pct: pct(Number(it.amount) || 0) })}>{pct(Number(it.amount) || 0)}</span>
+                  <span className="exp-amount">{money(g.total, currency)}</span>
+                  <span className="stat-pct" aria-label={t("expenses.pctOfMonth", { pct: pct(g.total) })}>{pct(g.total)}</span>
                 </span>
-              </button>
+              </Tag>
             );
           })}
         </div>
       )}
     </div>
+  );
+}
+
+function AverageCompare({ label, total, avg, money }) {
+  const { t } = useTranslation();
+  const a = avg?.value || 0;
+  const top = Math.max(total, a, 1);
+  const diff = a ? Math.round(((total - a) / a) * 100) : null;
+  const verdict = !avg ? t("expenses.avgNone")
+    : a === 0 ? (total > 0 ? t("expenses.avgFromZero", { count: avg.count }) : t("expenses.avgSame", { count: avg.count }))
+    : diff > 0 ? t("expenses.avgAbove", { pct: diff, count: avg.count })
+    : diff < 0 ? t("expenses.avgBelow", { pct: -diff, count: avg.count })
+    : t("expenses.avgSame", { count: avg.count });
+  return (
+    <section className="avg-card" aria-label={t("expenses.avgTitle")}>
+      <h3 className="avg-title">{t("expenses.avgTitle")}</h3>
+      <div className="avg-row">
+        <span className="avg-label">{label}</span>
+        <span className="avg-track"><i className="now" style={{ width: (total / top) * 100 + "%" }} /></span>
+        <span className="avg-value">{money(total)}</span>
+      </div>
+      <div className="avg-row">
+        <span className="avg-label">{t("expenses.avgMonthly")}</span>
+        <span className="avg-track"><i style={{ width: (a / top) * 100 + "%" }} /></span>
+        <span className="avg-value">{avg ? money(a) : "–"}</span>
+      </div>
+      <p className={"avg-verdict" + (diff > 0 || (a === 0 && total > 0 && avg) ? " up" : diff < 0 ? " down" : "")}>{verdict}</p>
+    </section>
   );
 }
 
