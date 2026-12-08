@@ -7,7 +7,7 @@ import { monthTotal, fmtMoney } from "../expenses";
 import { sortUpcoming } from "../birthdays";
 import { cachedUpcoming, cacheIsStale, refreshCache, daysFrom } from "../holidays";
 
-const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag };
+const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag, ideas: Icon.Bulb };
 
 export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, currency = "EUR" }) {
   const { t, i18n } = useTranslation();
@@ -47,6 +47,7 @@ export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, cu
           const countText = isExp ? t("kinds.expenses.homeCount", { amount: fmtMoney(spent, currency, i18n.language) }) : null;
           let preview = kind === "notes"
             ? String(s.preview[0]?.name || "").split("\n")[0]
+            : kind === "ideas" ? String(s.preview[0]?.name || "")
             : s.preview.map((p) => p.name).join(", ");
           if (isBday) {
             const first = upcoming[0];

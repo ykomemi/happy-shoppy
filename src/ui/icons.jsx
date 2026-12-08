@@ -193,6 +193,12 @@ export const Icon = {
       <path d="M10 20.6a2.2 2.2 0 0 0 4 0" />
     </svg>
   ),
+  Bulb: (p) => (
+    <svg {...base} {...p}>
+      <path d="M9 17.5h6M10 21h4" />
+      <path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.3v.4h5v-.4c0-.9.4-1.7 1.1-2.3A6 6 0 0 0 12 3z" />
+    </svg>
+  ),
   Flag: (p) => (
     <svg {...base} {...p}>
       <path d="M5.5 21V4" />

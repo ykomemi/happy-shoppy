@@ -235,6 +235,22 @@
       "clearAction": "",
       "clearTitle": "",
       "completion": ""
+    },
+    "ideas": {
+      "name": "Idees",
+      "homeEmpty": "Encara no hi ha idees",
+      "placeholder": "Afegir una idea",
+      "emptyTitle": "Encara no hi ha res",
+      "emptyMySub": "Digues-la, fes-li una foto o escriu-la. La Luna li posa nom i etiqueta.",
+      "emptyFamilySub": "Comparteix idees amb la família i vota amb 👍. Les millors pugen a dalt.",
+      "homeCount_one": "{{count}} idea",
+      "homeCount_other": "{{count}} idees",
+      "historyTitle": "Idees fetes",
+      "historyEmpty": "Encara no hi ha idees fetes",
+      "historyEmptySub": "",
+      "clearAction": "",
+      "clearTitle": "",
+      "completion": ""
     }
   },
   "travel": {
@@ -599,6 +615,58 @@
       "offline": "No tens connexió. Connecta't i torna-ho a provar.",
       "failed": "Alguna cosa ha fallat. Torna-ho a provar.",
       "mailBlocked": "Encara no podem enviar correus a aquesta adreça. De moment, entra amb Google."
+    }
+  },
+  "ideas": {
+    "addPrompt": "Afegir una idea",
+    "newTitle": "Nova idea",
+    "editTitle": "Editar idea",
+    "reviewTitle": "Revisa aquesta idea",
+    "titleLabel": "Idea",
+    "titlePlaceholder": "p. ex. Pícnic a Montjuïc",
+    "pitchLabel": "Explicació",
+    "pitchPlaceholder": "Què és i per què val la pena?",
+    "tagLabel": "Etiqueta",
+    "add": "Afegir idea",
+    "delete": "Eliminar idea",
+    "added": "Idea afegida",
+    "saved": "Idea desada",
+    "stage": {
+      "idea": "Idea",
+      "doing": "En marxa",
+      "done": "Feta"
+    },
+    "stageLabel": "Estat",
+    "doingToast": "Moguda a En marxa",
+    "ideaToast": "De nou a idees",
+    "doneToast": "Fet. És a l'historial",
+    "byVotes": "Idees",
+    "all": "Totes",
+    "filter": "Filtrar per etiqueta",
+    "vote": "Votar «{{title}}»",
+    "unvote": "Treure el teu vot de «{{title}}»",
+    "votes": "Vots",
+    "noVotes": "Encara sense vots",
+    "makeItHappen": "Fer-la realitat",
+    "planSub": "La Luna converteix «{{title}}» en passos. On els posem?",
+    "planInto": "Afegir els passos a",
+    "thinking": "La Luna està pensant…",
+    "noSteps": "La Luna no ha trobat passos útils per a aquesta llista. Prova'n una altra.",
+    "addSteps_one": "Afegir {{count}} a {{list}}",
+    "addSteps_other": "Afegir {{count}} a {{list}}",
+    "stepsAdded_one": "Afegit {{count}} a {{list}}",
+    "stepsAdded_other": "Afegits {{count}} a {{list}}",
+    "historyEmptySub": "Marca una idea com a feta per moure-la aquí.",
+    "tag": {
+      "home": "Casa",
+      "weekend": "Cap de setmana",
+      "gift": "Regal",
+      "travel": "Viatge",
+      "food": "Menjar",
+      "learning": "Aprendre",
+      "business": "Negoci",
+      "wellbeing": "Benestar",
+      "other": "Altres"
     }
   }
 }
