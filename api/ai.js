@@ -5,8 +5,11 @@
 
 const SB = process.env.VITE_SUPABASE_URL;
 const ANON = process.env.VITE_SUPABASE_ANON_KEY;
-const OPENAI_KEY = process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY;
-const MODEL = "gpt-4o";
+const OPENAI_KEY = process.env.OPENAI_API_KEY;
+// GPT-6 Luna: OpenAI's efficient model for focused, high-volume tasks (text + images).
+// It reasons before answering; "low" keeps voice and photo reading quick.
+const MODEL = "gpt-6-luna";
+const FALLBACK_MODEL = "gpt-4o";   // used only if Luna rejects a request
 const MAX_TEXT = 12000;          // characters of prompt
 const MAX_IMAGE = 3_500_000;     // characters of base64 image (~2.6 MB)
 
@@ -45,13 +48,21 @@ export default async function handler(req, res) {
   if (!quota.ok) return res.status(429).json({ error: "quota" });
 
   if (!OPENAI_KEY) return res.status(503).json({ error: "not-configured" });
+  const ask = (model) => fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI_KEY}` },
+    body: JSON.stringify(model === MODEL
+      // reasoning tokens count toward the limit, so leave room for them on top of the answer
+      ? { model, reasoning_effort: "low", max_completion_tokens: maxTokens + 2000, messages: [{ role: "user", content: body.content }] }
+      : { model, max_tokens: maxTokens, messages: [{ role: "user", content: body.content }] }),
+    signal: AbortSignal.timeout(50000),
+  });
   try {
-    const r = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI_KEY}` },
-      body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, messages: [{ role: "user", content: body.content }] }),
-      signal: AbortSignal.timeout(50000),
-    });
+    let r = await ask(MODEL);
+    if (r.status === 400 || r.status === 404) {
+      console.warn("ai: primary model refused", r.status, (await r.text()).slice(0, 300));
+      r = await ask(FALLBACK_MODEL);
+    }
     if (!r.ok) return res.status(502).json({ error: "upstream", status: r.status });
     const data = await r.json();
     return res.status(200).json({ text: data.choices?.[0]?.message?.content || "" });
