@@ -1037,7 +1037,7 @@ select.f-input:invalid, select.f-input option[value=""] { color: var(--muted); }
 .kind-cards.dragging .kind-card:active { transform: none; }
 .kind-hint { margin: 16px 0 0; padding: 0 24px; text-align: center; font-size: 13.5px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .kind-cards .kind-card { transition: none; } }
-.stat-card.group { cursor: default; }
-.stat-card.group:active { background: var(--surface); }
+.stat-card.tag-sum { cursor: default; }
+.stat-card.tag-sum:active { background: var(--surface); }
 .stat-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 8px; border-radius: 10px;
   font-size: 12px; font-weight: 600; vertical-align: 2px; color: var(--accent-text); background: var(--accent-soft); }
