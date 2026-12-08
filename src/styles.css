@@ -1086,5 +1086,13 @@ select.f-input:invalid, select.f-input option[value=""] { color: var(--muted); }
 .ov-spark-col i { align-self: end; display: block; width: 100%; border-radius: 4px; background: color-mix(in srgb, var(--k) 35%, var(--surface)); }
 .ov-spark-col.now i { background: var(--k); }
 .ov-spark-col small { font-size: 10px; color: var(--muted); line-height: 1; }
-.start-cell { padding-top: 11px; padding-bottom: 11px; }
+.cell.start-cell { gap: 12px; padding-top: 11px; padding-bottom: 11px; }
+.cell.start-cell[aria-pressed="true"] .cell-label { font-weight: 650; }
 .start-cell .cell-sub { display: block; font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+
+/* recording: the ring follows the voice level instead of pulsing */
+.mic-metered .mic.listening {
+  animation: none;
+  box-shadow: 0 0 0 calc(3px + var(--mic-level, 0) * 18px) color-mix(in srgb, var(--danger) 24%, transparent);
+  transition: box-shadow .08s linear;
+}
