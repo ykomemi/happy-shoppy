@@ -1077,7 +1077,7 @@ select.f-input:invalid, select.f-input option[value=""] { color: var(--muted); }
 .ov-money:active { transform: scale(.98); }
 .ov-money-text { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .ov-money-label { font-size: 14px; color: var(--muted); }
-.ov-money-total { font-family: var(--font-display, inherit); font-size: 32px; font-weight: 700; letter-spacing: -.5px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ov-money-total { font-family: var(--font-display); font-size: 32px; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ov-money-avg { font-size: 13.5px; color: var(--muted); }
 .ov-money-avg.up { color: var(--danger); }
 .ov-money-avg.down { color: color-mix(in srgb, var(--k) 75%, #000); }
