@@ -62,7 +62,8 @@
     "pastListsArchived": "Les teves llistes anteriors ja són a l'historial",
     "showingFamily": "Mostrant la llista familiar",
     "showingMine": "Mostrant la meva llista, només en aquest mòbil",
-    "fromGallery": "Escaneja una foto de la galeria"
+    "fromGallery": "Escaneja una foto de la galeria",
+    "aiLimit": "Has fet servir molt la lectura per veu i foto. Torna-ho a provar d'aquí a una hora."
   },
   "clear": {
     "title": "Desar i netejar la llista?",

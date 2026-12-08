@@ -62,7 +62,8 @@
     "pastListsArchived": "Tus listas anteriores ya están en el historial",
     "showingFamily": "Mostrando la lista familiar",
     "showingMine": "Mostrando mi lista, solo en este móvil",
-    "fromGallery": "Escanear una foto de la galería"
+    "fromGallery": "Escanear una foto de la galería",
+    "aiLimit": "Has usado mucho la lectura por voz y foto. Vuelve a probar en una hora."
   },
   "clear": {
     "title": "¿Guardar y limpiar lista?",

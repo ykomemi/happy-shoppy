@@ -44,17 +44,37 @@ function persist(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
 }
 
+// Voice and photo reading goes through our server (/api/ai), which holds the
+// OpenAI key and limits how much each person can use.
 async function askOpenAI(content, maxTokens) {
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const { data: { session } } = await supabase.auth.getSession();
+  const response = await fetch("/api/ai", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer " + import.meta.env.VITE_OPENAI_API_KEY,
-    },
-    body: JSON.stringify({ model: "gpt-4o", max_tokens: maxTokens, messages: [{ role: "user", content }] }),
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + (session?.access_token || "") },
+    body: JSON.stringify({ content, maxTokens }),
   });
+  if (response.status === 429) {
+    window.dispatchEvent(new Event("ai-quota"));
+    const e = new Error("quota"); e.code = "quota"; throw e;
+  }
+  if (!response.ok) throw new Error("ai " + response.status);
   const data = await response.json();
-  return data.choices?.[0]?.message?.content || "";
+  return data.text || "";
+}
+
+// Photos are shrunk on the phone first: faster to send, and well under the server's size limit
+async function imageToDataUrl(file, maxSide = 1600) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close?.();
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } catch {
+    return "data:" + (file.type || "image/jpeg") + ";base64," + (await fileToBase64(file));
+  }
 }
 
 function parseItems(text) {
@@ -104,6 +124,11 @@ export default function App() {
   const [scanning, setScanning] = useState(false);
   const [familyId, setFamilyId] = useState(getFamilyId);
   const [recovering, setRecovering] = useState(openedFromRecovery);
+  useEffect(() => {
+    const onQuota = () => showToast(t('list.aiLimit'));
+    window.addEventListener("ai-quota", onQuota);
+    return () => window.removeEventListener("ai-quota", onQuota);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (openedFromRecovery && window.location.search.includes("reset")) window.history.replaceState(window.history.state, "", "/");
     const { data } = supabase.auth.onAuthStateChange((event) => { if (event === "PASSWORD_RECOVERY") setRecovering(true); });
@@ -680,7 +705,7 @@ export default function App() {
     } catch (err) {
       console.error(err);
       if (kind === "notes" && transcript) { await addItem(transcript); showToast(t('notes.added')); }
-      else showToast(t('list.couldntRead'));
+      else if (err?.code !== "quota") showToast(t('list.couldntRead'));
     } finally {
       setInterpreting(false);
     }
@@ -747,10 +772,9 @@ export default function App() {
     e.target.value = "";
     setScanning(true);
     try {
-      const base64 = await fileToBase64(file);
-      const mediaType = file.type || "image/jpeg";
+      const url = await imageToDataUrl(file);
       const text = await askOpenAI([
-        { type: "image_url", image_url: { url: "data:" + mediaType + ";base64," + base64 } },
+        { type: "image_url", image_url: { url } },
         { type: "text", text: kind === "expenses" ? receiptPrompt(currency) : photoPrompt(kind) },
       ], 1000);
       if (kind === "expenses") {
@@ -776,7 +800,7 @@ export default function App() {
       }
     } catch (err) {
       console.error(err);
-      showToast(t('list.couldntRead'));
+      if (err.code !== "quota") showToast(t('list.couldntRead'));
     } finally {
       setScanning(false);
     }
