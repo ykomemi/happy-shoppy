@@ -373,7 +373,13 @@
     "required": "Falta: {{fields}}",
     "discard": "Descarta",
     "fromGallery": "Escaneja un tiquet de la galeria",
-    "photoNoAmount": "No s'ha pogut llegir la foto. Omple les dades"
+    "photoNoAmount": "No s'ha pogut llegir la foto. Omple les dades",
+    "stats": "Estadístiques",
+    "openStats": "Despesa per mes",
+    "spentIn": "Gastat durant {{month}}",
+    "perMonth": "Despesa per mes",
+    "noneInMonth": "Cap despesa durant {{month}}.",
+    "pctOfMonth": "{{pct}} del mes"
   },
   "cat": {
     "supermarket": "Supermercat",

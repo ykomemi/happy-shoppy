@@ -32,22 +32,42 @@
     <meta name="twitter:image" content="https://happy-shoppy.vercel.app/og-image.png" />
   </head>
   <body>
-    <!-- Launch frame: drawn before any script runs, and made to match Android's own
-         launch screen (cream, logo centred), so the hand-over looks like one screen.
-         main.jsx fades it out once the app has painted. -->
+    <!-- Launch frame: drawn before any script runs. On an installed Android app it is a
+         copy of Android's own launch screen (same 240px rounded frame, same logo size, centred
+         on the whole screen, not just the page), so Android's screen hands over to ours
+         with no visible change. main.jsx fades it out once the app has painted. -->
     <div id="splash" aria-hidden="true">
-      <svg viewBox="135.71 152.57 228.57 194.86" width="110" height="94">
-        <rect x="135.71" y="152.57" width="228.57" height="50" rx="25" fill="#1F1D17"/>
-        <rect x="135.71" y="225" width="146.86" height="50" rx="25" fill="#1F1D17"/>
-        <rect x="135.71" y="297.43" width="64" height="50" rx="25" fill="#1F1D17"/>
-      </svg>
+      <div class="mark">
+        <svg viewBox="135.71 152.57 228.57 194.86">
+          <rect x="135.71" y="152.57" width="228.57" height="50" rx="25"/>
+          <rect x="135.71" y="225" width="146.86" height="50" rx="25"/>
+          <rect x="135.71" y="297.43" width="64" height="50" rx="25"/>
+        </svg>
+      </div>
     </div>
+    <script>
+      (function () {
+        var s = document.getElementById('splash')
+        var standalone = window.matchMedia && matchMedia('(display-mode: standalone)').matches
+        if (!standalone || !/Android/i.test(navigator.userAgent)) return
+        s.className = 'android'
+        // Android centres its logo on the whole screen; our page starts under the status bar
+        // and ends above the navigation bar. Move the logo by half the difference
+        // (status bar taken as 36px, which is what Android phones use today).
+        var bars = screen.height - innerHeight
+        var shift = Math.max(-14, Math.min(14, (bars - 72) / 2))
+        s.style.setProperty('--shift', shift + 'px')
+      })()
+    </script>
     <style>
       #splash { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: #FFFBEC; transition: opacity .26s ease; }
-      #splash svg { transition: transform .26s ease, opacity .26s ease; }
+      #splash .mark { display: grid; place-items: center; transition: transform .26s ease, opacity .26s ease; }
+      #splash svg { width: 110px; height: 94px; fill: #1F1D17; display: block; }
+      #splash.android .mark { width: 240px; height: 240px; border-radius: 26%; box-shadow: inset 0 0 0 1px rgba(60, 54, 20, .13); transform: translateY(var(--shift, 0px)); }
+      #splash.android svg { width: 125.5px; height: 107px; fill: #000; }
       #splash.gone { opacity: 0; pointer-events: none; }
-      #splash.gone svg { transform: scale(.9); opacity: 0; }
-      @media (prefers-reduced-motion: reduce) { #splash, #splash svg { transition: none; } }
+      #splash.gone .mark { transform: translateY(var(--shift, 0px)) scale(.92); opacity: 0; }
+      @media (prefers-reduced-motion: reduce) { #splash, #splash .mark { transition: none; } }
     </style>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

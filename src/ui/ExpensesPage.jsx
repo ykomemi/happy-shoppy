@@ -50,7 +50,7 @@ function useDayLabel() {
 export const typeLabel = (t, type) => (type === "online" ? t("expenses.online") : type === "instore" ? t("expenses.instore") : null);
 
 // ─── summary card ────────────────────────────────────────────────────────────
-function MonthSummary({ items, currency }) {
+function MonthSummary({ items, currency, onStats }) {
   const { t } = useTranslation();
   const money = useMoney();
   const now = new Date();
@@ -65,6 +65,11 @@ function MonthSummary({ items, currency }) {
   }
   return (
     <div className="spend-card" aria-live="polite">
+      {onStats && (
+        <button type="button" className="spend-stats" onClick={onStats} aria-label={t("expenses.openStats")}>
+          <Icon.Stats />
+        </button>
+      )}
       <div className="spend-label">{t("expenses.spentThisMonth")}</div>
       <div className="spend-total">{money(thisMonth, currency)}</div>
       <div className="spend-meta">
@@ -103,7 +108,7 @@ function ExpenseRow({ item, onOpen, onDelete, removing, isNew, family }) {
 }
 
 // ─── page ────────────────────────────────────────────────────────────────────
-export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack, onMore, onOpen, onDelete, currency, removingId, newItemId }) {
+export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack, onMore, onOpen, onDelete, onStats, currency, removingId, newItemId }) {
   const { t } = useTranslation();
   const dayLabel = useDayLabel();
   const family = activeList === "family";
@@ -142,7 +147,7 @@ export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack
         </>
       ) : (
         <>
-          <MonthSummary items={items} currency={currency} />
+          <MonthSummary items={items} currency={currency} onStats={onStats} />
           {groups.map((g) => {
             const dayTotal = g.items.filter((i) => (i.currency || "EUR") === currency).reduce((s, i) => s + (Number(i.amount) || 0), 0);
             return (
@@ -161,6 +166,110 @@ export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack
             );
           })}
         </>
+      )}
+    </div>
+  );
+}
+
+// ─── stats: one bar per month, tap a bar to see that month ──────────────────
+const keyToDate = (k) => new Date(Math.floor(k / 12), k % 12, 1);
+
+export function ExpenseStats({ items, currency, onBack, onOpen }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language || "en";
+  const money = useMoney();
+  const nowKey = monthKey(new Date());
+  const mine = useMemo(() => items.filter((it) => (it.currency || "EUR") === currency), [items, currency]);
+
+  // Every month from the first expense (at least the last 12) up to this month
+  const months = useMemo(() => {
+    const totals = new Map();
+    for (const it of mine) { const k = monthKey(spentAt(it)); totals.set(k, (totals.get(k) || 0) + (Number(it.amount) || 0)); }
+    const first = Math.min(nowKey - 11, ...totals.keys());
+    const out = [];
+    for (let k = first; k <= nowKey; k++) out.push({ k, total: totals.get(k) || 0 });
+    return out;
+  }, [mine, nowKey]);
+  const max = Math.max(1, ...months.map((m) => m.total));
+
+  const [sel, setSel] = useState(nowKey);
+  const selTotal = months.find((m) => m.k === sel)?.total || 0;
+  const list = useMemo(() => mine.filter((it) => monthKey(spentAt(it)) === sel)
+    .sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0)), [mine, sel]);
+
+  const fmt = useMemo(() => {
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const short = new Intl.DateTimeFormat(lang, { month: "short" });
+    const long = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" });
+    const compact = new Intl.NumberFormat(lang, { style: "currency", currency, notation: "compact", maximumFractionDigits: 1 });
+    return {
+      short: (k) => cap(short.format(keyToDate(k)).replace(".", "")),
+      long: (k) => cap(long.format(keyToDate(k))),
+      compact: (n) => compact.format(n),
+    };
+  }, [lang, currency]);
+
+  const scroller = useRef();
+  useEffect(() => { const el = scroller.current; if (el) el.scrollLeft = el.scrollWidth; }, []);
+
+  const pct = (n) => {
+    if (!selTotal) return "0%";
+    const p = (n / selTotal) * 100;
+    return p > 0 && p < 1 ? "<1%" : Math.round(p) + "%";
+  };
+
+  return (
+    <div className="page">
+      <TopBar title={t("expenses.stats")} onBack={onBack} />
+
+      <div className="spend-card stats-hero" aria-live="polite">
+        <div className="spend-label">{sel === nowKey ? t("expenses.spentThisMonth") : t("expenses.spentIn", { month: fmt.long(sel) })}</div>
+        <div className="spend-total">{money(selTotal, currency)}</div>
+        <div className="spend-meta"><span>{t("expenses.count", { count: list.length })}</span></div>
+      </div>
+
+      <div className="month-bars" ref={scroller} role="radiogroup" aria-label={t("expenses.perMonth")}>
+        {months.map((m) => {
+          const on = m.k === sel;
+          const newYear = m.k % 12 === 0 || m.k === months[0].k;
+          return (
+            <button key={m.k} type="button" role="radio" aria-checked={on}
+              className={"month-bar" + (on ? " on" : "") + (m.total ? "" : " zero")}
+              aria-label={fmt.long(m.k) + ", " + money(m.total, currency)}
+              onClick={() => setSel(m.k)}>
+              <span className="mb-value">{m.total ? fmt.compact(m.total) : ""}</span>
+              <span className="mb-track">
+                <span className="mb-fill" style={{ height: m.total ? Math.max(4, (m.total / max) * 100) + "%" : 0 }} />
+              </span>
+              <span className="mb-month">{fmt.short(m.k)}</span>
+              <span className="mb-year">{newYear ? Math.floor(m.k / 12) : ""}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="section-head"><span>{fmt.long(sel)}</span></div>
+      {list.length === 0 ? (
+        <div className="stats-empty">{t("expenses.noneInMonth", { month: fmt.long(sel) })}</div>
+      ) : (
+        <div className="stat-cards">
+          {list.map((it) => {
+            const cat = categoryOf(it.category);
+            return (
+              <button type="button" key={it.id} className="stat-card" onClick={() => onOpen(it)}>
+                <span className="exp-icon" style={{ background: cat.soft }} aria-hidden>{cat.emoji}</span>
+                <span className="row-text">
+                  <span className="stat-tag">{t("cat." + cat.id)}</span>
+                  <span className="stat-name">{it.name}</span>
+                </span>
+                <span className="stat-right">
+                  <span className="exp-amount">{money(it.amount, currency)}</span>
+                  <span className="stat-pct" aria-label={t("expenses.pctOfMonth", { pct: pct(Number(it.amount) || 0) })}>{pct(Number(it.amount) || 0)}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       )}
     </div>
   );

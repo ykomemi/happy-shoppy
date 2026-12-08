@@ -373,7 +373,13 @@
     "required": "Falta: {{fields}}",
     "discard": "Descartar",
     "fromGallery": "Escanear un tique de la galería",
-    "photoNoAmount": "No se pudo leer la foto. Rellena los datos"
+    "photoNoAmount": "No se pudo leer la foto. Rellena los datos",
+    "stats": "Estadísticas",
+    "openStats": "Gasto por mes",
+    "spentIn": "Gastado en {{month}}",
+    "perMonth": "Gasto por mes",
+    "noneInMonth": "Nada gastado en {{month}}.",
+    "pctOfMonth": "{{pct}} del mes"
   },
   "cat": {
     "supermarket": "Supermercado",
