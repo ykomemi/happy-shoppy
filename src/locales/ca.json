@@ -131,7 +131,8 @@
   "home": {
     "title": "Llistes",
     "settings": "Configuració",
-    "back": "Llistes"
+    "back": "Llistes",
+    "reorderHint": "Mantén premuda una llista per moure-la."
   },
   "kinds": {
     "shopping": {
@@ -379,7 +380,19 @@
     "spentIn": "Gastat durant {{month}}",
     "perMonth": "Despesa per mes",
     "noneInMonth": "Cap despesa durant {{month}}.",
-    "pctOfMonth": "{{pct}} del mes"
+    "pctOfMonth": "{{pct}} del mes",
+    "thisMonth": "Aquest mes",
+    "avgTitle": "Comparat amb la teva mitjana",
+    "avgMonthly": "Mitjana mensual",
+    "avgNone": "Encara no hi ha mitjana. Comença quan hi hagi un mes anterior a aquest.",
+    "avgAbove_other": "{{pct}} % per sobre de la mitjana dels {{count}} mesos anteriors",
+    "avgBelow_other": "{{pct}} % per sota de la mitjana dels {{count}} mesos anteriors",
+    "avgSame_other": "Igual que la mitjana dels {{count}} mesos anteriors",
+    "avgFromZero_other": "Per sobre de la mitjana dels {{count}} mesos anteriors, que és 0",
+    "avgAbove_one": "{{pct}} % per sobre del mes anterior",
+    "avgBelow_one": "{{pct}} % per sota del mes anterior",
+    "avgSame_one": "Igual que el mes anterior",
+    "avgFromZero_one": "Per sobre del mes anterior, que va ser 0"
   },
   "cat": {
     "supermarket": "Supermercat",

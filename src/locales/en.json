@@ -131,7 +131,8 @@
   "home": {
     "title": "Lists",
     "settings": "Settings",
-    "back": "Lists"
+    "back": "Lists",
+    "reorderHint": "Press and hold a list to move it."
   },
   "kinds": {
     "shopping": {
@@ -379,7 +380,19 @@
     "spentIn": "Spent in {{month}}",
     "perMonth": "Spending per month",
     "noneInMonth": "Nothing spent in {{month}}.",
-    "pctOfMonth": "{{pct}} of the month"
+    "pctOfMonth": "{{pct}} of the month",
+    "thisMonth": "This month",
+    "avgTitle": "Compared with your average",
+    "avgMonthly": "Monthly average",
+    "avgNone": "No average yet. It starts once you have a month before this one.",
+    "avgAbove_other": "{{pct}}% above the average of the previous {{count}} months",
+    "avgBelow_other": "{{pct}}% below the average of the previous {{count}} months",
+    "avgSame_other": "Same as the average of the previous {{count}} months",
+    "avgFromZero_other": "Above the average of the previous {{count}} months, which is 0",
+    "avgAbove_one": "{{pct}}% above last month",
+    "avgBelow_one": "{{pct}}% below last month",
+    "avgSame_one": "Same as last month",
+    "avgFromZero_one": "Above last month, which was 0"
   },
   "cat": {
     "supermarket": "Supermarket",

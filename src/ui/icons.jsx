@@ -207,7 +207,7 @@ export const Icon = {
   ),
   Stats: (p) => (
     <svg {...base} {...p}>
-      <path d="M5 20V13.5M10 20V6M15 20v-8.5M20 20V9" strokeWidth="2.6" />
+      <path d="M5 20V13.5M10 20V6M15 20v-8.5M20 20V9" />
     </svg>
   ),
   X: (p) => (
