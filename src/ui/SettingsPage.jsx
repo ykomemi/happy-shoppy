@@ -104,7 +104,7 @@ export function SettingsPage({ settings, setSettings, memory, onClearHistory, on
         {[["overview", "startOverview"], ["list", "startLists"], ["last", "startLast"]].map(([value, key]) => {
           const on = (settings.startPage || "overview") === value;
           return (
-            <button key={value} className="cell lang start-cell" aria-pressed={on}
+            <button key={value} className="cell start-cell" aria-pressed={on}
               onClick={() => setSettings((s) => ({ ...s, startPage: value }))}>
               <span className="cell-label">{t("settings." + key)}<span className="cell-sub">{t("settings." + key + "Sub")}</span></span>
               {on && <Icon.Check className="lang-check" />}

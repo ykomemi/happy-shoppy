@@ -8,6 +8,7 @@ import { KINDS, myItemsKey, voicePrompt, photoPrompt, noteVoicePrompt, notePhoto
 import { Icon, LogoMark } from "./ui/icons";
 import { ListPage, Composer, TemplateChips } from "./ui/ListPage";
 import { HomePage } from "./ui/HomePage";
+import { canRecord, startRecorder, blobToBase64, transcribePrompt } from "./voice";
 import { OverviewPage, LAST_LIST_KEY } from "./ui/OverviewPage";
 import { NotesPage, NoteEditor, NotesHistory, splitNote } from "./ui/NotesPage";
 import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseStats } from "./ui/ExpensesPage";
@@ -51,6 +52,23 @@ function persist(key, val) {
 // Voice and photo reading goes through our server (/api/ai), which holds the
 // OpenAI key and limits how much each person can use.
 // effort: "low" for quick spoken lists, "medium" for notes, receipts and photos
+// Recorded voice → text, on the server (see api/transcribe.js)
+async function transcribeAudio(blob, mime, prompt) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const audio = await blobToBase64(blob);
+  const response = await fetch("/api/transcribe", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + (session?.access_token || "") },
+    body: JSON.stringify({ audio, mime, prompt }),
+  });
+  if (response.status === 429) {
+    window.dispatchEvent(new Event("ai-quota"));
+    const e = new Error("quota"); e.code = "quota"; throw e;
+  }
+  if (!response.ok) throw new Error("transcribe " + response.status);
+  return ((await response.json()).text || "").trim();
+}
+
 async function askOpenAI(content, maxTokens, effort = "medium") {
   const { data: { session } } = await supabase.auth.getSession();
   const response = await fetch("/api/ai", {
@@ -188,6 +206,7 @@ export default function App() {
   const galleryRef = useRef();   // gallery / files
   const toastTimer = useRef();
   const voiceRef = useRef(null);
+  const useBrowserVoice = useRef(false); // set once recording or the voice server fails
   const voiceTimer = useRef(null);
 
   const T = THEMES[settings.theme] || THEMES.default;
@@ -827,14 +846,65 @@ export default function App() {
     }
   }
 
+  // Voice: record the mic ourselves (gain + noise filtering, stops when you stop talking) and
+  // transcribe on the server. The phone's own speech recognition is the fallback.
   function startVoice() {
     if (isOffline()) { showToast(t('offline.needsConnection')); return; }
+    if (listening) { try { voiceRef.current?.stop(); } catch {} return; }
+    if (canRecord() && !useBrowserVoice.current) recordVoice();
+    else startBrowserVoice();
+  }
+
+  async function recordVoice() {
+    const long = kind === "notes" || kind === "ideas";
+    const ctl = startRecorder({
+      maxMs: long ? 60000 : 15000,
+      silenceMs: long ? 2500 : 1500,
+      noSpeechMs: 7000,
+      onLevel: (v) => document.documentElement.style.setProperty("--mic-level", v.toFixed(3)),
+    });
+    voiceRef.current = ctl;
+    setListening(true);
+    document.documentElement.classList.add("mic-metered");
+    if (navigator.vibrate) navigator.vibrate(10);
+    let rec;
+    try {
+      rec = await ctl.done;
+    } catch (e) {
+      setListening(false); document.documentElement.classList.remove("mic-metered");
+      if (e?.name === "NotAllowedError" || e?.name === "SecurityError") { showToast(t('voice.notAllowed')); return; }
+      // no usable mic recorder here: use the phone's speech recognition instead
+      useBrowserVoice.current = true;
+      startBrowserVoice();
+      return;
+    }
+    setListening(false);
+    document.documentElement.classList.remove("mic-metered");
+    if (!rec.heard || !rec.blob.size) { showToast(t('voice.noSpeech')); return; }
+    setInterpreting(true);
+    let text = "";
+    try {
+      const words = [...items.map((i) => i.name), ...((memories[kind] || []).map((m) => m?.name || m))].filter((w) => typeof w === "string" && w.length < 40);
+      text = await transcribeAudio(rec.blob, rec.mime, transcribePrompt(kind, words));
+    } catch (e) {
+      setInterpreting(false);
+      if (e?.code === "quota") return;
+      // server can't take voice right now: next tap uses the phone's speech recognition
+      useBrowserVoice.current = true;
+      showToast(t('voice.serverDown'));
+      return;
+    }
+    setInterpreting(false);
+    if (!text) { showToast(t('voice.noSpeech')); return; }
+    interpretVoice(text);
+  }
+
+  function startBrowserVoice() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { showToast(t('list.voiceNotSupported')); return; }
-    if (listening) { try { voiceRef.current?.stop(); } catch {} return; }
     const recognition = new SR();
     voiceRef.current = recognition;
-    recognition.lang = "es-ES";
+    recognition.lang = { es: "es-ES", ca: "ca-ES", en: "en-US" }[i18n.language] || "es-ES";
     recognition.interimResults = false;
     recognition.continuous = kind === "notes"; // let people talk longer for notes
     recognition.onstart = () => { setListening(true); if (navigator.vibrate) navigator.vibrate(10); };

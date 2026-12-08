@@ -418,7 +418,8 @@
     "noSpeech": "No s'ha sentit res. Toca el micro i comença a parlar de seguida",
     "notAllowed": "El micròfon està desactivat per a Listas. Activa'l a la configuració del mòbil",
     "network": "La veu necessita connexió",
-    "aborted": "Gravació aturada"
+    "aborted": "Gravació aturada",
+    "serverDown": "No s'ha pogut connectar amb el servei de veu. Toca el micro un altre cop per fer servir el dictat del mòbil"
   },
   "birthdays": {
     "addPrompt": "Afegir un aniversari",

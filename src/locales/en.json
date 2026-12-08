@@ -418,7 +418,8 @@
     "noSpeech": "Didn't hear anything. Tap the mic and start speaking right away",
     "notAllowed": "Microphone access is off for Listas. Turn it on in your phone's settings",
     "network": "Voice input needs a connection",
-    "aborted": "Recording stopped"
+    "aborted": "Recording stopped",
+    "serverDown": "Couldn't reach the voice service. Tap the mic again to use your phone's voice typing"
   },
   "birthdays": {
     "addPrompt": "Add a birthday",

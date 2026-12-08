@@ -418,7 +418,8 @@
     "noSpeech": "No se ha oído nada. Toca el micro y empieza a hablar enseguida",
     "notAllowed": "El micrófono está desactivado para Listas. Actívalo en los ajustes del móvil",
     "network": "La voz necesita conexión",
-    "aborted": "Grabación detenida"
+    "aborted": "Grabación detenida",
+    "serverDown": "No se pudo conectar con el servicio de voz. Toca el micro otra vez para usar el dictado del móvil"
   },
   "birthdays": {
     "addPrompt": "Añadir un cumpleaños",
