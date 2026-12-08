@@ -196,17 +196,16 @@ export function ExpenseStats({ items, currency, onBack, onOpen }) {
   const selTotal = months.find((m) => m.k === sel)?.total || 0;
   const list = useMemo(() => mine.filter((it) => monthKey(spentAt(it)) === sel)
     .sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0)), [mine, sel]);
-  // One card per tag with its sum; spendings without a tag stay one card each
+  // One card per tag with its sum; spendings without a tag add up under Other
   const groups = useMemo(() => {
-    const byTag = new Map(), out = [];
+    const byTag = new Map();
     for (const it of list) {
-      const amount = Number(it.amount) || 0;
-      if (!it.category) { out.push({ id: it.id, cat: categoryOf(null), items: [it], total: amount }); continue; }
-      let g = byTag.get(it.category);
-      if (!g) { g = { id: "tag:" + it.category, cat: categoryOf(it.category), items: [], total: 0 }; byTag.set(it.category, g); out.push(g); }
-      g.items.push(it); g.total += amount;
+      const cat = categoryOf(it.category);
+      let g = byTag.get(cat.id);
+      if (!g) { g = { id: "tag:" + cat.id, cat, items: [], total: 0 }; byTag.set(cat.id, g); }
+      g.items.push(it); g.total += Number(it.amount) || 0;
     }
-    return out.sort((a, b) => b.total - a.total);
+    return [...byTag.values()].sort((a, b) => b.total - a.total);
   }, [list]);
 
   const fmt = useMemo(() => {
