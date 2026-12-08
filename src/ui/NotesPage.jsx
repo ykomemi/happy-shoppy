@@ -54,45 +54,64 @@ export function splitNote(n) {
   return { title: first.trim(), description: (n?.note ?? rest.join("\n")).trim() };
 }
 
-function NoteRow({ note, onOpen, onToggle, onDelete, removing, isNew, family }) {
+function NoteCard({ note, onOpen, onToggle, onDelete, removing, isNew, family }) {
   const { t } = useTranslation();
   const fmt = useFmt();
   const { title, description } = splitNote(note);
   const remind = note.remind_at && new Date(note.remind_at) > new Date() && !note.done;
-  const meta = [
-    remind ? null : fmt.stamp(note.created_at),
-    family && note.added_by && note.added_by !== "Someone" ? firstName(note.added_by) : null,
-  ].filter(Boolean).join(", ");
+  const who = family && note.added_by && note.added_by !== "Someone" ? firstName(note.added_by) : null;
   return (
     <Swipeable
       onTap={() => onOpen(note)}
       onDelete={() => onDelete(note.id)}
       deleteLabel={t("list.delete")}
       removing={removing} isNew={isNew}
-      className={"row note-row" + (note.done ? " done" : "")}
+      wrapClass="note-wrap"
+      className={"note-card" + (note.done ? " done" : "")}
       role="button"
       onKeyDown={(e) => { if (e.key === "Enter") onOpen(note); }}
     >
-      <button type="button" className={"check" + (note.done ? " on" : "")} role="checkbox" aria-checked={!!note.done}
-        aria-label={note.done ? t("notes.markOpen", { title }) : t("notes.markDone", { title })}
-        onClick={(e) => { e.stopPropagation(); onToggle(note.id); if (navigator.vibrate) navigator.vibrate(8); }}>
-        <Icon.Check />
-      </button>
-      <span className="row-text">
-        <div className="row-name">{title}</div>
-        {description && <div className="note-desc">{description}</div>}
-        {(remind || meta) && (
-          <div className="row-meta">
-            {remind && <span className="note-bell"><Icon.Bell style={{ width: 13, height: 13 }} />{fmt.remind(note.remind_at)}</span>}
-            {remind && meta ? ", " : ""}{meta}
-          </div>
-        )}
-      </span>
-      <button type="button" className="row-x" aria-label={t("notes.deleteNamed", { title })}
+      <button type="button" className="row-x note-x" aria-label={t("notes.deleteNamed", { title })}
         onClick={(e) => { e.stopPropagation(); onDelete(note.id); }}>
         <Icon.X />
       </button>
+      <div className="note-title">{title}</div>
+      {description && <div className="note-desc">{description}</div>}
+      <div className="note-foot">
+        <button type="button" className={"check" + (note.done ? " on" : "")} role="checkbox" aria-checked={!!note.done}
+          aria-label={note.done ? t("notes.markOpen", { title }) : t("notes.markDone", { title })}
+          onClick={(e) => { e.stopPropagation(); onToggle(note.id); if (navigator.vibrate) navigator.vibrate(8); }}>
+          <Icon.Check />
+        </button>
+        <span className="note-meta">
+          {remind
+            ? <span className="note-bell"><Icon.Bell style={{ width: 13, height: 13 }} />{fmt.remind(note.remind_at)}</span>
+            : fmt.dayLabel(note.created_at)}
+          {who && ", " + who}
+        </span>
+      </div>
     </Swipeable>
+  );
+}
+
+// Two columns, like notes on a board. Each card goes to the shorter column so they stay level;
+// newest first reads left to right, top to bottom.
+const weight = (n) => {
+  const { title, description } = splitNote(n);
+  const descLines = description ? Math.min(6, description.split("\n").reduce((s, l) => s + Math.max(1, Math.ceil(l.length / 20)), 0)) : 0;
+  return 2.4 + Math.min(3, Math.ceil(title.length / 16)) + descLines * 0.85;
+};
+function NoteBoard({ notes, ...rest }) {
+  const cols = [[], []], h = [0, 0];
+  for (const n of notes) { const c = h[0] <= h[1] ? 0 : 1; cols[c].push(n); h[c] += weight(n); }
+  return (
+    <div className="note-board">
+      {cols.map((col, i) => (
+        <div className="note-col" key={i}>
+          {col.map((n) => <NoteCard key={n.id} note={n} {...rest} removing={n.id === rest.removingId} isNew={n.id === rest.newItemId} />)}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -120,12 +139,8 @@ export function NotesPage({ activeList, onToggleScope, items, booting, onBack, o
           <p>{doneCount ? t("notes.allDoneSub") : family ? t("kinds.notes.emptyFamilySub") : t("kinds.notes.emptyMySub")}</p>
         </div>
       ) : (
-        <div className="group notes-group">
-          {open.map((n) => (
-            <NoteRow key={n.id} note={n} family={family} onOpen={onOpen} onToggle={onToggle} onDelete={onDelete}
-              removing={n.id === removingId} isNew={n.id === newItemId} />
-          ))}
-        </div>
+        <NoteBoard notes={open} family={family} onOpen={onOpen} onToggle={onToggle} onDelete={onDelete}
+          removingId={removingId} newItemId={newItemId} />
       )}
     </div>
   );
@@ -150,12 +165,8 @@ export function NotesHistory({ activeList, items, onBack, onOpen, onToggle, onDe
           <div className="section-head"><span>{t("notes.doneCount", { count: done.length })}</span>
             <button className="link-btn danger-link" onClick={onClearDone}>{t("notes.clearDone")}</button>
           </div>
-          <div className="group notes-group">
-            {done.map((n) => (
-              <NoteRow key={n.id} note={n} family={activeList === "family"} onOpen={onOpen} onToggle={onToggle} onDelete={onDelete}
-                removing={n.id === removingId} />
-            ))}
-          </div>
+          <NoteBoard notes={done} family={activeList === "family"} onOpen={onOpen} onToggle={onToggle} onDelete={onDelete}
+            removingId={removingId} />
         </>
       )}
     </div>

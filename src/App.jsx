@@ -9,7 +9,7 @@ import { Icon, LogoMark } from "./ui/icons";
 import { ListPage, Composer, TemplateChips } from "./ui/ListPage";
 import { HomePage } from "./ui/HomePage";
 import { NotesPage, NoteEditor, NotesHistory, splitNote } from "./ui/NotesPage";
-import { ExpensesPage, ExpenseDetail, ExpenseEditor } from "./ui/ExpensesPage";
+import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseStats } from "./ui/ExpensesPage";
 import {
   guessCategory, guessType, categoryOf, parseTypedExpense, toNumber, fmtMoney, spentAt, monthKey,
   expenseVoicePrompt, receiptPrompt, CATEGORY_BY_ID, EXPENSE_TYPES,
@@ -252,7 +252,13 @@ export default function App() {
     if (st.k || st.page === "settings") window.history.back();
     else { setKind(null); setPage("list"); }
   }
+  function openStats() {
+    window.history.pushState({ k: kind, page: "stats" }, "");
+    setPage("stats");
+    window.scrollTo(0, 0);
+  }
   function goTab(p) {
+    if (page === "stats" && p === "list") { window.history.back(); return; }
     window.history.replaceState({ k: kind, page: p }, "");
     setPage(p);
   }
@@ -981,9 +987,12 @@ export default function App() {
             activeList={activeList} onToggleScope={toggleScope}
             items={items} booting={booting} currency={currency}
             onBack={goBack} onMore={() => setSheet("more")}
-            onOpen={setExpenseDetail} onDelete={deleteItem}
+            onOpen={setExpenseDetail} onDelete={deleteItem} onStats={openStats}
             removingId={removingId} newItemId={newItemId}
           />
+        )}
+        {kind === "expenses" && page === "stats" && (
+          <ExpenseStats items={items} currency={currency} onBack={goBack} onOpen={setExpenseDetail} />
         )}
         {kind === "birthdays" && page === "list" && (
           <BirthdaysPage
@@ -1052,7 +1061,7 @@ export default function App() {
             !["expenses", "birthdays", "holidays"].includes(kind) && { id: "history", icon: kind === "notes" || kind === "ideas" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
             { id: "settings", icon: <Icon.Sliders />, label: t('nav.settings') },
           ].filter(Boolean).map(tab => (
-            <button key={tab.id} onClick={() => goTab(tab.id)} aria-current={page === tab.id ? "page" : undefined}>
+            <button key={tab.id} onClick={() => goTab(tab.id)} aria-current={page === tab.id || (page === "stats" && tab.id === "list") ? "page" : undefined}>
               {tab.icon}{tab.label}
             </button>
           ))}

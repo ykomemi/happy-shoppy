@@ -373,7 +373,13 @@
     "required": "Still needed: {{fields}}",
     "discard": "Discard",
     "fromGallery": "Scan a receipt from the gallery",
-    "photoNoAmount": "Couldn't read that photo. Fill in the details"
+    "photoNoAmount": "Couldn't read that photo. Fill in the details",
+    "stats": "Stats",
+    "openStats": "Spending per month",
+    "spentIn": "Spent in {{month}}",
+    "perMonth": "Spending per month",
+    "noneInMonth": "Nothing spent in {{month}}.",
+    "pctOfMonth": "{{pct}} of the month"
   },
   "cat": {
     "supermarket": "Supermarket",
