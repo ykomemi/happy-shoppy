@@ -23,6 +23,9 @@ import { useFamily, getFamilyId, captureInvite, pendingInvite, dropInvite } from
 import { FamilySetup, JoinPrompt } from "./ui/FamilyPages";
 import { AuthScreen, NewPasswordScreen } from "./ui/AuthScreen";
 import { supabase, openedFromRecovery } from "./supabase";
+import { IdeasPage, IdeasHistory, IdeaDetail, IdeaEditor, PlanSheet } from "./ui/IdeasPage";
+import { ideaVoicePrompt, ideaPhotoPrompt, planPrompt, parseIdea, localIdea, addToList, useIdeaVotes, tagOf } from "./ideas";
+import { listMembers } from "./family";
 import { HistoryPage } from "./ui/HistoryPage";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
@@ -107,7 +110,7 @@ const LOGIN_PRODUCE = [
   { e: "🥖", top: "38%", left: "54%", d: 0.55, r: -14 },
 ];
 
-const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag };
+const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag, ideas: Icon.Bulb };
 
 // ─── APP ─────────────────────────────────────────────────────────────────────
 export default function App() {
@@ -161,6 +164,14 @@ export default function App() {
   const [hdayPlaces, setHdayPlaces] = useState(loadPlaces);   // countries/regions the holidays list follows
   const [hdayDetail, setHdayDetail] = useState(null);
   const [dayDraft, setDayDraft] = useState(null);              // your own day (new / edit)
+  const [ideaDetail, setIdeaDetail] = useState(null);
+  const [ideaDraft, setIdeaDraft] = useState(null);
+  const [planIdea, setPlanIdea] = useState(null);
+  const [members, setMembers] = useState([]);
+  const ideaVotes = useIdeaVotes(kind === "ideas" && activeList === "family" && !!user, user?.id);
+  useEffect(() => {
+    if (kind === "ideas" && activeList === "family" && user) listMembers().then(setMembers).catch(() => {});
+  }, [kind, activeList, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const hday = useHolidayEntries(hdayPlaces, kind === "holidays" ? items : [], i18n.language, kind === "holidays" && !loading);
   const [interpreting, setInterpreting] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -586,6 +597,7 @@ export default function App() {
         ...(kind === "notes" && item.created_at ? { created_at: item.created_at } : {}),
         ...(kind === "expenses" ? pickExpense(item) : {}),
         ...(kind === "birthdays" ? pickBirthday(item) : {}),
+        ...(kind === "ideas" ? pickIdea(item) : {}),
       })
     ));
     persist(myItemsKey(kind), []);
@@ -605,6 +617,7 @@ export default function App() {
       created_at: kind === "notes" ? item.created_at : new Date().toISOString(),
       ...(kind === "expenses" ? pickExpense(item) : {}),
       ...(kind === "birthdays" ? pickBirthday(item) : {}),
+      ...(kind === "ideas" ? pickIdea(item) : {}),
     }));
     persist(myItemsKey(kind), copy);
     switchList("my");
@@ -636,6 +649,47 @@ export default function App() {
     if (how === "downloaded") showToast(t('birthdays.calendarSaved'));
   }
 
+  // ── ideas ──────────────────────────────────────────────────────────────────
+  async function saveIdea(f) {
+    const fields = { note: f.note || null, category: f.category || null };
+    if (f.id) { await updateItem(f.id, { name: f.name, ...fields }); showToast(t('ideas.saved')); return; }
+    const data = await dbAddItem(f.name, "", tagOf(f.category).emoji, { ...fields, stage: "idea" });
+    if (data?.id) { setNewItemId(data.id); setTimeout(() => setNewItemId(null), 600); }
+    playPop("add");
+    showToast(t('ideas.added'));
+  }
+  async function setIdeaStage(idea, stage) {
+    if (stage === "done") { if (!idea.done) toggleItem(idea.id, false); showToast(t('ideas.doneToast')); }
+    else {
+      await updateItem(idea.id, { stage, ...(idea.done ? { done: false, done_by: null } : {}) });
+      showToast(t(stage === "doing" ? 'ideas.doingToast' : 'ideas.ideaToast'));
+    }
+    setIdeaDetail(null);
+  }
+  async function voteIdea(id) {
+    try { await ideaVotes.toggle(id); if (navigator.vibrate) navigator.vibrate(8); }
+    catch (e) { showToast(e?.code === "offline" ? t('offline.needsConnection') : t('family.err.failed')); }
+  }
+  async function planAsk(idea, target) {
+    const text = await askOpenAI(planPrompt(idea, target, lang), 900, "medium");
+    return parseItems(text)
+      .map((s) => target === "notes"
+        ? { title: String(s.title || s.name || "").trim(), description: String(s.description || "").trim() }
+        : { name: String(s.name || s.title || "").trim(), qty: String(s.qty || "").trim() })
+      .filter((s) => s.title || s.name)
+      .slice(0, 12);
+  }
+  function planAdd(idea, target, steps) {
+    const who = user?.user_metadata?.full_name || user?.email || "Someone";
+    addToList(activeList, target, steps.map((s) => target === "notes"
+      ? { name: s.title, emoji: "📝", extra: { note: s.description || null } }
+      : { name: s.name, qty: s.qty, emoji: getEmojiFor(s.name, target) }), who);
+    if (idea.stage !== "doing") updateItem(idea.id, { stage: "doing" });
+    playPop("add");
+    showToast(t('ideas.stepsAdded', { count: steps.length, list: t(`kinds.${target}.name`) }));
+  }
+  const pickIdea = (it) => ({ note: it.note ?? null, category: it.category ?? null, stage: it.stage ?? "idea" });
+
   const pickBirthday = (it) => ({ bday_day: it.bday_day, bday_month: it.bday_month, bday_year: it.bday_year ?? null, note: it.note ?? null });
 
   async function handleClearHistory() {
@@ -661,6 +715,10 @@ export default function App() {
       const fmt = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" });
       text = "🎂 " + title + "\n\n" + sortUpcoming(items).map(({ item, date, age }) =>
         fmt.format(date) + " – " + item.name + (age != null ? " (" + age + ")" : "")).join("\n");
+    } else if (kind === "ideas") {
+      const open = items.filter(i => !i.done);
+      const line = (i) => tagOf(i.category).emoji + " " + i.name + (ideaVotes.countFor(i.id) ? " (👍 " + ideaVotes.countFor(i.id) + ")" : "") + (i.note ? "\n   " + i.note : "");
+      text = "💡 " + title + "\n\n" + open.filter(i => i.stage === "doing").map(line).concat(open.filter(i => i.stage !== "doing").map(line)).join("\n\n");
     } else if (kind === "holidays") {
       const fmt = new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "long" });
       text = "🎉 " + title + "\n\n" + hday.entries.map((e) => fmt.format(e.date) + " – " + e.name).join("\n");
@@ -706,6 +764,13 @@ export default function App() {
         if (!drafts.length) drafts = [toBdayDraft(parseSpokenBirthday(transcript), source) || { source }];
         if (drafts.length === 1) setBdayDraft(drafts[0]);
         else { setQueueTotal(drafts.length); setBdayQueue(drafts); }
+        return;
+      }
+      if (kind === "ideas") {
+        let idea = null;
+        try { idea = parseIdea(await askOpenAI(ideaVoicePrompt(transcript), 600, transcript.length > 140 ? "medium" : "low")); }
+        catch (e) { console.warn("AI unavailable, using what was heard", e); }
+        setIdeaDraft({ ...(idea || localIdea(transcript)), source: { kind: "voice", heard: transcript } });
         return;
       }
       if (kind === "notes") {
@@ -796,7 +861,7 @@ export default function App() {
       const url = await imageToDataUrl(file);
       const text = await askOpenAI([
         { type: "image_url", image_url: { url } },
-        { type: "text", text: kind === "expenses" ? receiptPrompt(currency) : kind === "notes" ? notePhotoPrompt() : photoPrompt(kind) },
+        { type: "text", text: kind === "expenses" ? receiptPrompt(currency) : kind === "notes" ? notePhotoPrompt() : kind === "ideas" ? ideaPhotoPrompt() : photoPrompt(kind) },
       ], 1000);
       if (kind === "expenses") {
         let obj = null;
@@ -804,6 +869,12 @@ export default function App() {
         const draft = toDraft(obj, { kind: "photo" });
         if (draft) setExpenseDraft(draft);
         else { showToast(t('expenses.photoNoAmount')); setExpenseDraft({ source: { kind: "photo" } }); }
+        return;
+      }
+      if (kind === "ideas") {
+        const idea = parseIdea(text);
+        if (idea) setIdeaDraft({ ...idea, source: { kind: "photo" } });
+        else showToast(t('list.noItemsFound'));
         return;
       }
       if (kind === "notes") {
@@ -884,7 +955,7 @@ export default function App() {
         {!kind && page !== "settings" && (
           <HomePage scope={activeList} onToggleScope={toggleScope} summary={summary} onOpen={openKind} onSettings={openHomeSettings} currency={currency} />
         )}
-        {kind && page === "list" && !["notes", "expenses", "birthdays", "holidays"].includes(kind) && (
+        {kind && page === "list" && !["notes", "expenses", "birthdays", "holidays", "ideas"].includes(kind) && (
           <ListPage
             kind={kind}
             activeList={activeList} onToggleScope={toggleScope}
@@ -929,12 +1000,25 @@ export default function App() {
             onOpen={setHdayDetail} onSetup={setPlaces}
           />
         )}
+        {kind === "ideas" && page === "list" && (
+          <IdeasPage
+            activeList={activeList} onToggleScope={toggleScope}
+            items={items} booting={booting} votes={ideaVotes}
+            onBack={goBack} onMore={() => setSheet("more")}
+            onOpen={setIdeaDetail} onVote={voteIdea} onDelete={deleteItem}
+            removingId={removingId} newItemId={newItemId}
+          />
+        )}
+        {kind === "ideas" && page === "history" && (
+          <IdeasHistory activeList={activeList} items={items} votes={ideaVotes} onBack={goBack}
+            onOpen={setIdeaDetail} onDelete={deleteItem} removingId={removingId} />
+        )}
         {kind === "notes" && page === "history" && (
           <NotesHistory activeList={activeList} items={items} onBack={goBack}
             onOpen={setEditingNote} onToggle={toggleNote} onDelete={deleteItem}
             onClearDone={() => setSheet("clearDoneNotes")} removingId={removingId} />
         )}
-        {kind && kind !== "notes" && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} scope={activeList} onToggleScope={toggleScope} />}
+        {kind && kind !== "notes" && kind !== "ideas" && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} scope={activeList} onToggleScope={toggleScope} />}
         {page === "settings" && (
           <SettingsPage
             settings={settings} setSettings={setSettings}
@@ -956,7 +1040,7 @@ export default function App() {
           busyText={busyText}
           suggestions={suggestions} onPickSuggestion={pickSuggestion}
           onFocusChange={setInputFocused} kbOpen={inputFocused}
-          onOpenForm={() => (kind === "birthdays" ? setBdayDraft({}) : kind === "holidays" ? setDayDraft({}) : kind === "notes" ? setEditingNote({}) : setExpenseDraft({}))}
+          onOpenForm={() => (kind === "birthdays" ? setBdayDraft({}) : kind === "holidays" ? setDayDraft({}) : kind === "notes" ? setEditingNote({}) : kind === "ideas" ? setIdeaDraft({}) : setExpenseDraft({}))}
         />
       )}
 
@@ -965,7 +1049,7 @@ export default function App() {
           {[
             { id: "list", icon: <KindGlyph />, label: t(`kinds.${kind}.name`) },
             // Expenses gets a Stats tab in the next milestone instead of History
-            !["expenses", "birthdays", "holidays"].includes(kind) && { id: "history", icon: kind === "notes" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
+            !["expenses", "birthdays", "holidays"].includes(kind) && { id: "history", icon: kind === "notes" || kind === "ideas" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
             { id: "settings", icon: <Icon.Sliders />, label: t('nav.settings') },
           ].filter(Boolean).map(tab => (
             <button key={tab.id} onClick={() => goTab(tab.id)} aria-current={page === tab.id ? "page" : undefined}>
@@ -990,7 +1074,7 @@ export default function App() {
                   {activeList === "my" ? <Icon.People /> : <Icon.Person />}
                   {activeList === "my" ? t('list.moveToFamily') : t('list.copyToMine')}
                 </button>}
-                {!["expenses", "birthdays", "holidays", "notes"].includes(kind) && items.length > 0 && (
+                {!["expenses", "birthdays", "holidays", "notes", "ideas"].includes(kind) && items.length > 0 && (
                   <button className="menu-item destructive" onClick={() => close(() => setSheet("clear"))}>
                     {kind === "notes" ? <Icon.Archive /> : <Icon.Broom />}{t(`kinds.${kind}.clearAction`)}
                   </button>
@@ -1116,6 +1200,24 @@ export default function App() {
           />
         );
       })()}
+      {ideaDetail && (
+        <IdeaDetail
+          idea={items.find(i => i.id === ideaDetail.id) || ideaDetail}
+          votes={ideaVotes} members={members} family={activeList === "family"}
+          onClose={() => setIdeaDetail(null)}
+          onStage={setIdeaStage}
+          onEdit={(it) => setIdeaDraft(it)}
+          onDelete={deleteItem}
+          onPlan={(it) => setPlanIdea(it)}
+        />
+      )}
+      {ideaDraft && (
+        <IdeaEditor key={ideaDraft.id || JSON.stringify(ideaDraft)} draft={ideaDraft}
+          onClose={() => setIdeaDraft(null)} onSave={saveIdea} onDelete={deleteItem} />
+      )}
+      {planIdea && (
+        <PlanSheet idea={planIdea} onClose={() => setPlanIdea(null)} onAsk={planAsk} onAdd={planAdd} />
+      )}
       {sheet === "clearDoneNotes" && (
         <ConfirmSheet onClose={() => setSheet(null)} emoji="🗃️"
           title={t('notes.clearDoneTitle')} body={t('notes.clearDoneSub')}

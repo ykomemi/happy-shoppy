@@ -235,6 +235,22 @@
       "clearAction": "",
       "clearTitle": "",
       "completion": ""
+    },
+    "ideas": {
+      "name": "Ideas",
+      "homeEmpty": "No ideas yet",
+      "placeholder": "Add an idea",
+      "emptyTitle": "Nothing here yet",
+      "emptyMySub": "Say it, snap it or type it. Luna gives it a name and a tag.",
+      "emptyFamilySub": "Share ideas with the family and vote with 👍. The best ones float to the top.",
+      "homeCount_one": "{{count}} idea",
+      "homeCount_other": "{{count}} ideas",
+      "historyTitle": "Done ideas",
+      "historyEmpty": "No done ideas yet",
+      "historyEmptySub": "",
+      "clearAction": "",
+      "clearTitle": "",
+      "completion": ""
     }
   },
   "travel": {
@@ -599,6 +615,58 @@
       "offline": "You're offline. Connect and try again.",
       "failed": "Something went wrong. Try again.",
       "mailBlocked": "We can't send email to this address yet. Use Google for now."
+    }
+  },
+  "ideas": {
+    "addPrompt": "Add an idea",
+    "newTitle": "New idea",
+    "editTitle": "Edit idea",
+    "reviewTitle": "Check this idea",
+    "titleLabel": "Idea",
+    "titlePlaceholder": "e.g. Picnic at Montjuïc",
+    "pitchLabel": "Pitch",
+    "pitchPlaceholder": "What is it, and why is it worth doing?",
+    "tagLabel": "Tag",
+    "add": "Add idea",
+    "delete": "Delete idea",
+    "added": "Idea added",
+    "saved": "Idea saved",
+    "stage": {
+      "idea": "Idea",
+      "doing": "Doing",
+      "done": "Done"
+    },
+    "stageLabel": "Stage",
+    "doingToast": "Moved to Doing",
+    "ideaToast": "Back to ideas",
+    "doneToast": "Done. It's in History",
+    "byVotes": "Ideas",
+    "all": "All",
+    "filter": "Filter by tag",
+    "vote": "Vote for “{{title}}”",
+    "unvote": "Take back your vote for “{{title}}”",
+    "votes": "Votes",
+    "noVotes": "No votes yet",
+    "makeItHappen": "Make it happen",
+    "planSub": "Luna turns “{{title}}” into steps. Where should they go?",
+    "planInto": "Add the steps to",
+    "thinking": "Luna is thinking…",
+    "noSteps": "Luna couldn't find useful steps for this list. Try another one.",
+    "addSteps_one": "Add {{count}} to {{list}}",
+    "addSteps_other": "Add {{count}} to {{list}}",
+    "stepsAdded_one": "Added {{count}} to {{list}}",
+    "stepsAdded_other": "Added {{count}} to {{list}}",
+    "historyEmptySub": "Mark an idea Done to move it here.",
+    "tag": {
+      "home": "Home",
+      "weekend": "Weekend",
+      "gift": "Gift",
+      "travel": "Travel",
+      "food": "Food",
+      "learning": "Learning",
+      "business": "Business",
+      "wellbeing": "Wellbeing",
+      "other": "Other"
     }
   }
 }
