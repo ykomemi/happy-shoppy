@@ -280,7 +280,7 @@ export function ExpenseStats({ items, currency, onBack, onOpen }) {
             const names = g.items.map((it) => it.name).join(", ");
             const Tag = one ? "button" : "div";
             return (
-              <Tag key={g.id} {...(one ? { type: "button", onClick: () => onOpen(g.items[0]) } : {})} className={"stat-card" + (one ? "" : " group")}>
+              <Tag key={g.id} {...(one ? { type: "button", onClick: () => onOpen(g.items[0]) } : {})} className={"stat-card" + (one ? "" : " tag-sum")}>
                 <span className="exp-icon" style={{ background: g.cat.soft }} aria-hidden>{g.cat.emoji}</span>
                 <span className="row-text">
                   <span className="stat-tag">{t("cat." + g.cat.id)}{!one && <span className="stat-count">{g.items.length}</span>}</span>

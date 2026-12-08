@@ -107,7 +107,14 @@
     "clearHistorySub": "Saved lists are deleted from this history. This can't be undone.",
     "clearHistoryAction": "Clear history",
     "cancel": "Cancel",
-    "historyLimitHelp": "Past lists kept in history"
+    "historyLimitHelp": "Past lists kept in history",
+    "startWith": "Start with",
+    "startOverview": "Today",
+    "startOverviewSub": "Coming up, to do and money at a glance",
+    "startLists": "All lists",
+    "startListsSub": "The list of your lists",
+    "startLast": "Last list",
+    "startLastSub": "The list you used last"
   },
   "nav": {
     "list": "List",
@@ -686,6 +693,36 @@
       "business": "Business",
       "wellbeing": "Wellbeing",
       "other": "Other"
+    }
+  },
+  "overview": {
+    "title": "Today",
+    "lists": "All lists",
+    "continue": "Pick up where you left off",
+    "comingUp": "Coming up",
+    "nothingSoon": "Nothing in the next two weeks.",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "inDays_one": "in {{count}} day",
+    "inDays_other": "in {{count}} days",
+    "turns_one": "turns {{count}}",
+    "turns_other": "turns {{count}}",
+    "more_one": "And {{count}} more",
+    "more_other": "And {{count}} more",
+    "toDo": "To do",
+    "allDone": "All done. Nothing waiting.",
+    "ideasDoing_one": "idea in progress",
+    "ideasDoing_other": "ideas in progress",
+    "money": "Money",
+    "noAverage": "No monthly average yet",
+    "avgIs": "Your average is {{amount}}",
+    "aboveAvg": "{{pct}}% above your average",
+    "belowAvg": "{{pct}}% below your average",
+    "onAvg": "Right on your average",
+    "kind": {
+      "birthdays": "Birthday",
+      "holidays": "Holiday",
+      "notes": "Reminder"
     }
   }
 }

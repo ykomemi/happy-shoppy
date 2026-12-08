@@ -107,7 +107,14 @@
     "clearHistorySub": "Se borran las listas guardadas del historial. No se puede deshacer.",
     "clearHistoryAction": "Borrar historial",
     "cancel": "Cancelar",
-    "historyLimitHelp": "Listas anteriores guardadas"
+    "historyLimitHelp": "Listas anteriores guardadas",
+    "startWith": "Empezar con",
+    "startOverview": "Hoy",
+    "startOverviewSub": "Próximamente, pendientes y dinero de un vistazo",
+    "startLists": "Todas las listas",
+    "startListsSub": "La lista de tus listas",
+    "startLast": "Última lista",
+    "startLastSub": "La lista que usaste por última vez"
   },
   "nav": {
     "list": "Lista",
@@ -686,6 +693,36 @@
       "business": "Negocio",
       "wellbeing": "Bienestar",
       "other": "Otro"
+    }
+  },
+  "overview": {
+    "title": "Hoy",
+    "lists": "Todas las listas",
+    "continue": "Sigue donde lo dejaste",
+    "comingUp": "Próximamente",
+    "nothingSoon": "Nada en las próximas dos semanas.",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "inDays_one": "en {{count}} día",
+    "inDays_other": "en {{count}} días",
+    "turns_one": "cumple {{count}}",
+    "turns_other": "cumple {{count}}",
+    "more_one": "Y {{count}} más",
+    "more_other": "Y {{count}} más",
+    "toDo": "Pendiente",
+    "allDone": "Todo hecho. Nada pendiente.",
+    "ideasDoing_one": "idea en marcha",
+    "ideasDoing_other": "ideas en marcha",
+    "money": "Dinero",
+    "noAverage": "Aún no hay media mensual",
+    "avgIs": "Tu media es {{amount}}",
+    "aboveAvg": "{{pct}} % por encima de tu media",
+    "belowAvg": "{{pct}} % por debajo de tu media",
+    "onAvg": "Justo en tu media",
+    "kind": {
+      "birthdays": "Cumpleaños",
+      "holidays": "Festivo",
+      "notes": "Recordatorio"
     }
   }
 }
