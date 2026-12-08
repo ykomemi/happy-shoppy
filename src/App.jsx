@@ -4,11 +4,11 @@ import { useShoppingList, useListSummaries, OfflineError, looksLikePile } from '
 import { isOffline } from "./offline";
 import { THEMES, applyTheme } from "./theme";
 import { getEmojiFor } from "./emoji";
-import { KINDS, myItemsKey, voicePrompt, photoPrompt } from "./kinds";
+import { KINDS, myItemsKey, voicePrompt, photoPrompt, noteVoicePrompt, notePhotoPrompt, parseNote, localNote } from "./kinds";
 import { Icon, LogoMark } from "./ui/icons";
 import { ListPage, Composer, TemplateChips } from "./ui/ListPage";
 import { HomePage } from "./ui/HomePage";
-import { NotesPage, NoteEditor } from "./ui/NotesPage";
+import { NotesPage, NoteEditor, NotesHistory, splitNote } from "./ui/NotesPage";
 import { ExpensesPage, ExpenseDetail, ExpenseEditor } from "./ui/ExpensesPage";
 import {
   guessCategory, guessType, categoryOf, parseTypedExpense, toNumber, fmtMoney, spentAt, monthKey,
@@ -46,12 +46,13 @@ function persist(key, val) {
 
 // Voice and photo reading goes through our server (/api/ai), which holds the
 // OpenAI key and limits how much each person can use.
-async function askOpenAI(content, maxTokens) {
+// effort: "low" for quick spoken lists, "medium" for notes, receipts and photos
+async function askOpenAI(content, maxTokens, effort = "medium") {
   const { data: { session } } = await supabase.auth.getSession();
   const response = await fetch("/api/ai", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + (session?.access_token || "") },
-    body: JSON.stringify({ content, maxTokens }),
+    body: JSON.stringify({ content, maxTokens, effort }),
   });
   if (response.status === 429) {
     window.dispatchEvent(new Event("ai-quota"));
@@ -524,9 +525,25 @@ export default function App() {
     playPop("add");
   }
 
-  async function saveNote(id, text, remindAt) {
-    await updateItem(id, { name: text, remind_at: remindAt || null });
-    showToast(t('notes.saved'));
+  // Notes: title in name, description in note
+  async function saveNote(f) {
+    const fields = { note: f.description || null, remind_at: f.remind_at || null };
+    if (f.id) { await updateItem(f.id, { name: f.title, ...fields }); showToast(t('notes.saved')); return; }
+    const data = await dbAddItem(f.title, "", "📝", fields);
+    if (data?.id) { setNewItemId(data.id); setTimeout(() => setNewItemId(null), 600); }
+    playPop("add");
+    showToast(t('notes.added'));
+  }
+  function toggleNote(id) {
+    const n = items.find(i => i.id === id);
+    if (!n) return;
+    toggleItem(id, n.done);
+    showToast(n.done ? t('notes.backInList') : t('notes.movedToHistory'));
+  }
+  async function clearDoneNotes() {
+    const done = items.filter(i => i.done);
+    for (const n of done) await dbDeleteItem(n.id);
+    showToast(t('notes.cleared', { count: done.length }));
   }
 
   // Runs an action that needs the server; explains instead of failing offline
@@ -629,7 +646,10 @@ export default function App() {
     const title = t(`kinds.${kind}.name`);
     let text;
     if (kind === "notes") {
-      text = "📝 " + title + "\n\n" + items.map(i => i.name).join("\n\n");
+      text = "📝 " + title + "\n\n" + items.filter(i => !i.done).map(i => {
+        const { title: tt, description } = splitNote(i);
+        return "• " + tt + (description ? "\n  " + description.replace(/\n/g, "\n  ") : "");
+      }).join("\n\n");
     } else if (kind === "expenses") {
       const now = monthKey(new Date());
       const month = items.filter(i => monthKey(spentAt(i)) === now).sort((a, b) => spentAt(b) - spentAt(a));
@@ -665,7 +685,7 @@ export default function App() {
         const source = { kind: "voice", heard: transcript };
         let drafts = [];
         try {
-          const text = await askOpenAI(expenseVoicePrompt(transcript, currency), 600);
+          const text = await askOpenAI(expenseVoicePrompt(transcript, currency), 600, "low");
           drafts = parseItems(text).map((x) => toDraft(x, source)).filter(Boolean);
         } catch (e) { console.warn("AI unavailable, using what was heard", e); }
         // Fallback: read "supermercado 50 euros" ourselves, or open the form with what was heard
@@ -680,7 +700,7 @@ export default function App() {
         const source = { kind: "voice", heard: transcript };
         let drafts = [];
         try {
-          const text = await askOpenAI(birthdayVoicePrompt(transcript), 500);
+          const text = await askOpenAI(birthdayVoicePrompt(transcript), 500, "low");
           drafts = parseItems(text).map((x) => toBdayDraft(x, source)).filter(Boolean);
         } catch (e) { console.warn("AI unavailable, using what was heard", e); }
         if (!drafts.length) drafts = [toBdayDraft(parseSpokenBirthday(transcript), source) || { source }];
@@ -688,13 +708,15 @@ export default function App() {
         else { setQueueTotal(drafts.length); setBdayQueue(drafts); }
         return;
       }
-      const text = await askOpenAI(voicePrompt(kind, transcript), kind === "notes" ? 1000 : 500);
       if (kind === "notes") {
-        const note = cleanNote(text) || transcript;
-        await addItem(note);
-        showToast(t('notes.added'));
+        // Luna picks a title and cleans up the text; the form opens for a check
+        let note = null;
+        try { note = parseNote(await askOpenAI(noteVoicePrompt(transcript), 1000, transcript.length > 140 ? "medium" : "low")); }
+        catch (e) { console.warn("AI unavailable, using what was heard", e); }
+        setEditingNote({ ...(note || localNote(transcript)), source: { kind: "voice", heard: transcript } });
         return;
       }
+      const text = await askOpenAI(voicePrompt(kind, transcript), 500, "low");
       const parsed = parseItems(text);
       if (parsed.length > 0) {
         parsed.forEach(item => addItem(item.name, item.qty || ""));
@@ -704,8 +726,7 @@ export default function App() {
       }
     } catch (err) {
       console.error(err);
-      if (kind === "notes" && transcript) { await addItem(transcript); showToast(t('notes.added')); }
-      else if (err?.code !== "quota") showToast(t('list.couldntRead'));
+      if (err?.code !== "quota") showToast(t('list.couldntRead'));
     } finally {
       setInterpreting(false);
     }
@@ -775,7 +796,7 @@ export default function App() {
       const url = await imageToDataUrl(file);
       const text = await askOpenAI([
         { type: "image_url", image_url: { url } },
-        { type: "text", text: kind === "expenses" ? receiptPrompt(currency) : photoPrompt(kind) },
+        { type: "text", text: kind === "expenses" ? receiptPrompt(currency) : kind === "notes" ? notePhotoPrompt() : photoPrompt(kind) },
       ], 1000);
       if (kind === "expenses") {
         let obj = null;
@@ -786,8 +807,8 @@ export default function App() {
         return;
       }
       if (kind === "notes") {
-        const note = cleanNote(text);
-        if (note) { await addItem(note); showToast(t('notes.added')); }
+        const note = parseNote(text);
+        if (note) setEditingNote({ ...note, source: { kind: "photo" } });
         else showToast(t('list.noItemsFound'));
         return;
       }
@@ -880,7 +901,7 @@ export default function App() {
             activeList={activeList} onToggleScope={toggleScope}
             items={items} booting={booting}
             onBack={goBack} onMore={() => setSheet("more")}
-            onOpen={setEditingNote} onDelete={deleteItem}
+            onOpen={setEditingNote} onToggle={toggleNote} onDelete={deleteItem}
             removingId={removingId} newItemId={newItemId}
           />
         )}
@@ -908,7 +929,12 @@ export default function App() {
             onOpen={setHdayDetail} onSetup={setPlaces}
           />
         )}
-        {kind && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} scope={activeList} onToggleScope={toggleScope} />}
+        {kind === "notes" && page === "history" && (
+          <NotesHistory activeList={activeList} items={items} onBack={goBack}
+            onOpen={setEditingNote} onToggle={toggleNote} onDelete={deleteItem}
+            onClearDone={() => setSheet("clearDoneNotes")} removingId={removingId} />
+        )}
+        {kind && kind !== "notes" && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} scope={activeList} onToggleScope={toggleScope} />}
         {page === "settings" && (
           <SettingsPage
             settings={settings} setSettings={setSettings}
@@ -930,7 +956,7 @@ export default function App() {
           busyText={busyText}
           suggestions={suggestions} onPickSuggestion={pickSuggestion}
           onFocusChange={setInputFocused} kbOpen={inputFocused}
-          onOpenForm={() => (kind === "birthdays" ? setBdayDraft({}) : kind === "holidays" ? setDayDraft({}) : setExpenseDraft({}))}
+          onOpenForm={() => (kind === "birthdays" ? setBdayDraft({}) : kind === "holidays" ? setDayDraft({}) : kind === "notes" ? setEditingNote({}) : setExpenseDraft({}))}
         />
       )}
 
@@ -964,7 +990,7 @@ export default function App() {
                   {activeList === "my" ? <Icon.People /> : <Icon.Person />}
                   {activeList === "my" ? t('list.moveToFamily') : t('list.copyToMine')}
                 </button>}
-                {!["expenses", "birthdays", "holidays"].includes(kind) && items.length > 0 && (
+                {!["expenses", "birthdays", "holidays", "notes"].includes(kind) && items.length > 0 && (
                   <button className="menu-item destructive" onClick={() => close(() => setSheet("clear"))}>
                     {kind === "notes" ? <Icon.Archive /> : <Icon.Broom />}{t(`kinds.${kind}.clearAction`)}
                   </button>
@@ -1090,8 +1116,15 @@ export default function App() {
           />
         );
       })()}
+      {sheet === "clearDoneNotes" && (
+        <ConfirmSheet onClose={() => setSheet(null)} emoji="🗃️"
+          title={t('notes.clearDoneTitle')} body={t('notes.clearDoneSub')}
+          cancelLabel={t('clear.cancel')} confirmLabel={t('notes.clearDone')} tone="danger"
+          onConfirm={clearDoneNotes} />
+      )}
       {editingNote && (
         <NoteEditor
+          key={editingNote.id || JSON.stringify(editingNote)}
           note={editingNote}
           onClose={() => setEditingNote(null)}
           onSave={saveNote}

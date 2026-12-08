@@ -4,29 +4,44 @@ import { useEffect, useRef, useState } from "react";
 // children may be a function receiving `close` so actions can dismiss it.
 export function Sheet({ onClose, children, label }) {
   const [closing, setClosing] = useState(false);
-  const [dy, setDy] = useState(0);
   const drag = useRef(null);
   const sheetRef = useRef();
+  const closingRef = useRef(false);
 
   const close = (after) => {
-    if (closing) return;
+    if (closingRef.current) return;
+    closingRef.current = true;
     setClosing(true);
-    setTimeout(() => { onClose(); if (typeof after === "function") after(); }, 220);
+    setTimeout(() => { onClose(); if (typeof after === "function") after(); }, 200);
   };
 
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") close(); };
     window.addEventListener("keydown", onKey);
     sheetRef.current?.querySelector("button")?.focus({ preventScroll: true });
-    return () => window.removeEventListener("keydown", onKey);
+    // the page behind stays put while a sheet is open
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); html.style.overflow = prev; };
   }, []);
 
-  const down = (e) => { drag.current = { y: e.clientY, id: e.pointerId }; e.currentTarget.setPointerCapture(e.pointerId); };
-  const move = (e) => { if (drag.current) setDy(Math.max(0, e.clientY - drag.current.y)); };
+  // Dragging the grabber moves the sheet directly (no re-render per pixel)
+  const setY = (y) => {
+    const el = sheetRef.current;
+    if (!el) return;
+    el.style.transition = y ? "none" : "";
+    el.style.animation = "none";
+    el.style.transform = `translate3d(-50%, ${y}px, 0)`;
+  };
+  const down = (e) => { drag.current = { y: e.clientY, dy: 0 }; e.currentTarget.setPointerCapture(e.pointerId); };
+  const move = (e) => { if (!drag.current) return; drag.current.dy = Math.max(0, e.clientY - drag.current.y); setY(drag.current.dy); };
   const up = () => {
     if (!drag.current) return;
+    const { dy } = drag.current;
     drag.current = null;
-    if (dy > 90) close(); else setDy(0);
+    if (dy > 90) { const el = sheetRef.current; if (el) { el.style.transition = "transform .2s ease-in"; el.style.transform = "translate3d(-50%, 100%, 0)"; } close(); }
+    else { const el = sheetRef.current; if (el) { el.style.transition = "transform .2s var(--ease-out)"; el.style.transform = "translate3d(-50%, 0, 0)"; } }
   };
 
   return (
@@ -36,9 +51,8 @@ export function Sheet({ onClose, children, label }) {
         ref={sheetRef}
         className={"sheet" + (closing ? " closing" : "")}
         role="dialog" aria-modal="true" aria-label={label}
-        style={dy ? { transform: `translate(-50%, ${dy}px)`, transition: "none", animation: "none" } : undefined}
       >
-        <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ padding: "4px 0 2px", cursor: "grab", touchAction: "none" }}>
+        <div className="sheet-grab" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
           <div className="grabber" />
         </div>
         {typeof children === "function" ? children(close) : children}

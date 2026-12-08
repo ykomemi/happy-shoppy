@@ -205,7 +205,7 @@ export function SkeletonRows() {
   );
 }
 
-const FORM_KINDS = { expenses: "expenses.addPrompt", birthdays: "birthdays.addPrompt", holidays: "holidays.addPrompt" };
+const FORM_KINDS = { expenses: "expenses.addPrompt", birthdays: "birthdays.addPrompt", holidays: "holidays.addPrompt", notes: "notes.addPrompt" };
 
 export function Composer({
   kind, input, setInput, onSubmit, onVoice, listening, onCamera, busyText,
