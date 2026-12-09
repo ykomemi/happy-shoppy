@@ -328,7 +328,7 @@ function AverageCompare({ label, total, avg, money }) {
 }
 
 // ─── detail sheet ────────────────────────────────────────────────────────────
-export function ExpenseDetail({ item, onClose, onEdit, onDelete }) {
+export function ExpenseDetail({ item, onClose, onEdit, onDelete, onMove, scope }) {
   const { t, i18n } = useTranslation();
   const money = useMoney();
   const cat = categoryOf(item.category);
@@ -357,11 +357,90 @@ export function ExpenseDetail({ item, onClose, onEdit, onDelete }) {
           </div>
           <div className="sheet-actions" style={{ marginTop: 16 }}>
             <button className="btn primary" onClick={() => close(() => onEdit(item))}><Icon.Pencil style={{ width: 19, height: 19 }} />{t("expenses.edit")}</button>
+            {onMove && (
+              <button className="btn plain" onClick={() => close(() => onMove(item))}>
+                {scope === "my" ? <Icon.People style={{ width: 19, height: 19 }} /> : <Icon.Person style={{ width: 19, height: 19 }} />}
+                {scope === "my" ? t("list.moveToFamily") : t("list.copyToMine")}
+              </button>
+            )}
             <button className="btn plain" style={{ color: "var(--danger)" }} onClick={() => close(() => onDelete(item.id))}>
               <Icon.Trash style={{ width: 19, height: 19 }} />{t("expenses.delete")}
             </button>
           </div>
         </>
+      )}
+    </Sheet>
+  );
+}
+
+// ─── import from a spreadsheet: reading → (sorting) → preview → add ─────────
+export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language || "en";
+  const money = useMoney();
+  const short = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short" });
+  const full = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", year: "numeric" });
+  const rows = state.rows || [];
+  const totals = rows.reduce((m, r) => { m[r.currency] = (m[r.currency] || 0) + r.amount; return m; }, {});
+  const first = rows.length ? new Date(rows[rows.length - 1].spent_at) : null, last = rows.length ? new Date(rows[0].spent_at) : null;
+  const sk = state.skipped || {};
+  const skippedLines = [
+    sk.income > 0 && t("expenses.importSkipIncome", { count: sk.income }),
+    sk.duplicates > 0 && t("expenses.importSkipDup", { count: sk.duplicates }),
+    sk.unreadable > 0 && t("expenses.importSkipBad", { count: sk.unreadable }),
+    sk.overLimit > 0 && t("expenses.importSkipLimit", { count: sk.overLimit }),
+  ].filter(Boolean);
+  const SHOW = 8;
+  return (
+    <Sheet onClose={onClose} label={t("expenses.importTitle")}>
+      {(close) => (
+        <div className="import-sheet" aria-live="polite">
+          {(state.step === "reading" || state.step === "sorting" || state.step === "adding") && (
+            <div className="import-busy">
+              <span className="spinner" aria-hidden />
+              <p>{t(state.step === "reading" ? "expenses.importReading" : state.step === "sorting" ? "expenses.importSorting" : "expenses.importAdding")}</p>
+            </div>
+          )}
+          {state.step === "error" && (
+            <div className="import-empty">
+              <div className="big" aria-hidden>📄</div>
+              <h2>{t("expenses.importCant")}</h2>
+              <p>{t("expenses.importErr." + (state.code || "columns"))}</p>
+              <div className="sheet-actions">
+                <button className="btn primary" onClick={() => close(onPickAgain)}><Icon.Table style={{ width: 19, height: 19 }} />{t("expenses.importAnother")}</button>
+                <button className="btn plain" onClick={() => close()}>{t("clear.cancel")}</button>
+              </div>
+            </div>
+          )}
+          {state.step === "preview" && (
+            <>
+              <h2 className="import-title">{t("expenses.importFound", { count: rows.length })}</h2>
+              <p className="import-sub">
+                {first && (first.toDateString() === last.toDateString() ? full.format(first) : short.format(first) + " – " + full.format(last))}
+                {Object.entries(totals).map(([cur, n]) => <span key={cur}>{t("expenses.importTotal", { amount: money(n, cur) })}</span>)}
+              </p>
+              {skippedLines.length > 0 && <p className="import-skipped">{skippedLines.join(". ")}.</p>}
+              <div className="import-list">
+                {rows.slice(0, SHOW).map((r, i) => {
+                  const cat = categoryOf(r.category);
+                  return (
+                    <div className="import-row" key={i}>
+                      <span className="exp-icon" style={{ background: cat.soft }} aria-hidden>{cat.emoji}</span>
+                      <span className="row-text"><span className="import-name">{r.name}</span><span className="import-meta">{short.format(new Date(r.spent_at))}, {t("cat." + cat.id)}</span></span>
+                      <span className="exp-amount">{money(r.amount, r.currency)}</span>
+                    </div>
+                  );
+                })}
+                {rows.length > SHOW && <p className="import-more">{t("expenses.importMore", { count: rows.length - SHOW })}</p>}
+              </div>
+              <p className="import-where">{scope === "family" ? t("expenses.importToFamily") : t("expenses.importToMine")}</p>
+              <div className="sheet-actions">
+                <button className="btn primary" onClick={() => close(onConfirm)}>{t("expenses.importAdd", { count: rows.length })}</button>
+                <button className="btn plain" onClick={() => close()}>{t("clear.cancel")}</button>
+              </div>
+            </>
+          )}
+        </div>
       )}
     </Sheet>
   );

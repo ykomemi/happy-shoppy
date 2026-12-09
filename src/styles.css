@@ -1121,3 +1121,26 @@ select.f-input:invalid, select.f-input option[value=""] { color: var(--muted); }
   animation: introDot .3s ease-out both;
 }
 @keyframes introDot { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+
+/* expenses: import from a spreadsheet */
+.import-sheet { padding: 4px 2px 0; }
+.import-busy { display: grid; justify-items: center; gap: 14px; padding: 28px 0 34px; color: var(--muted); font-size: 15px; }
+.import-busy p { margin: 0; }
+.import-busy .spinner { width: 28px; height: 28px; border-width: 3px; }
+.import-empty { text-align: center; padding: 10px 6px 0; }
+.import-empty .big { font-size: 46px; line-height: 1; margin-bottom: 10px; }
+.import-empty h2 { margin: 0 0 6px; font-family: var(--font-display); font-weight: 500; font-size: 21px; }
+.import-empty p { margin: 0 auto 18px; max-width: 34ch; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.import-title { margin: 2px 4px 4px; font-family: var(--font-display); font-weight: 500; font-size: 23px; }
+.import-sub { margin: 0 4px; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 14.5px; }
+.import-sub span { font-weight: 600; color: var(--ink); }
+.import-skipped { margin: 8px 4px 0; font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+.import-list { margin: 14px 0 0; border-radius: 18px; background: var(--surface2); padding: 4px 0; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
+.import-row { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 10px; }
+.import-row .exp-icon { width: 36px; height: 36px; font-size: 17px; flex-shrink: 0; }
+.import-row .row-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.import-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.import-meta { font-size: 12.5px; color: var(--muted); }
+.import-row .exp-amount { font-size: 15px; flex-shrink: 0; }
+.import-more { margin: 2px 0 6px; padding: 0 14px 0 58px; font-size: 13px; color: var(--muted); }
+.import-where { margin: 12px 4px 14px; font-size: 13.5px; color: var(--muted); }

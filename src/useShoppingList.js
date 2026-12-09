@@ -289,6 +289,7 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
       created_at: new Date(Date.now() - i).toISOString(),
       // notes keep their original date so the calendar stays truthful
       ...(kind === "notes" && item.created_at ? { created_at: item.created_at } : {}),
+      ...(item.fields || {}), // e.g. an expense's amount, date and category
     }));
     if (scope === "my") {
       const updated = [
