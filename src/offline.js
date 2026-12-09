@@ -63,7 +63,8 @@ export function noteResult(res) {
 }
 
 // ── outbox ──────────────────────────────────────────────────────────────────
-// op: { opId, kind, type: "insert" | "update" | "delete", row?, id?, patch? }
+// op: { opId, kind, type: "insert" | "insertMany" | "update" | "delete", row?, rows?, id?, patch? }
+// insertMany carries up to INSERT_CHUNK rows in one request (imports, restoring a list)
 export const pendingOps = (kind) => load(OUTBOX, []).filter((op) => !kind || op.kind === kind);
 
 export function enqueue(op) {
@@ -79,6 +80,9 @@ export function applyOps(rows, ops) {
   for (const op of ops) {
     if (op.type === "insert") {
       if (!out.some((r) => r.id === op.row.id)) out = [op.row, ...out];
+    } else if (op.type === "insertMany") {
+      const have = new Set(out.map((r) => r.id));
+      out = [...op.rows.filter((r) => !have.has(r.id)), ...out];
     } else if (op.type === "update") {
       out = out.map((r) => (r.id === op.id ? { ...r, ...op.patch } : r));
     } else if (op.type === "delete") {
@@ -92,8 +96,12 @@ let flushing = null;
 const listeners = new Set();
 export const onFlushed = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
+export const INSERT_CHUNK = 100;
+
 async function send(op) {
   if (op.type === "insert") return supabase.from("items").insert(op.row);
+  // rows already sent (a retry after a lost reply) are skipped instead of failing the whole chunk
+  if (op.type === "insertMany") return supabase.from("items").upsert(op.rows, { onConflict: "id", ignoreDuplicates: true });
   if (op.type === "update") return supabase.from("items").update(op.patch).eq("id", op.id);
   if (op.type === "delete") return supabase.from("items").delete().eq("id", op.id);
   return { error: null, status: 200 };

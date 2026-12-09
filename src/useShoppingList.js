@@ -3,8 +3,11 @@ import { supabase } from './supabase';
 import { KINDS, KIND_ORDER, myItemsKey, myHistoryKey } from './kinds';
 import {
   storedUser, itemsCacheKey, historyCacheKey, readCache, writeCache,
-  enqueue, flush, pendingOps, applyOps, onFlushed, noteResult, isNetworkError, isOffline, newId, clearOfflineData,
+  enqueue, flush, pendingOps, applyOps, INSERT_CHUNK, onFlushed, noteResult, isNetworkError, isOffline, newId, clearOfflineData,
 } from './offline';
+
+// Realtime: wait this long after the last change before reloading, so a burst is one reload
+const REALTIME_SETTLE_MS = 250;
 import { getFamilyId, forgetFamily } from './family';
 
 
@@ -116,6 +119,9 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
     flush().finally(() => { fetchItems(); fetchHistory(); });
     const off = onFlushed(fetchItems);
 
+    // A burst of changes (an import of hundreds of rows) is one reload, not one per row
+    let timer = null;
+    const soon = () => { clearTimeout(timer); timer = setTimeout(fetchItems, REALTIME_SETTLE_MS); };
     const channel = supabase
       .channel('items-changes-' + kind)
       .on('postgres_changes', {
@@ -123,10 +129,10 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
         schema: 'public',
         table: 'items',
         filter: `family_id=eq.${familyId}`
-      }, fetchItems)
+      }, soon)
       .subscribe();
 
-    return () => { alive = false; off(); supabase.removeChannel(channel); };
+    return () => { alive = false; clearTimeout(timer); off(); supabase.removeChannel(channel); };
   }, [user, scope, kind, familyId]);
 
   // Apply a family change locally and to the saved copy, queue it, try to send.
@@ -300,7 +306,10 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
       setItems(updated);
       return;
     }
-    const ops = fresh.map(f => ({ type: 'insert', row: { ...f, id: newId(), family_id: familyId, done_by: null } }));
+    // One request per INSERT_CHUNK rows: a 500-row import goes up in 5 requests, not 500
+    const rows = fresh.map(f => ({ ...f, id: newId(), family_id: familyId, done_by: null }));
+    const ops = [];
+    for (let i = 0; i < rows.length; i += INSERT_CHUNK) ops.push({ type: 'insertMany', rows: rows.slice(i, i + INSERT_CHUNK) });
     ops.forEach(op => enqueue({ kind, ...op }));
     setItems(prev => sortNewest(applyOps(prev, ops)));
     writeCache(itemsCacheKey(kind), applyOps(readCache(itemsCacheKey(kind)) || [], ops));
@@ -366,11 +375,13 @@ export function useListSummaries(user, scope, active, familyId = getFamilyId()) 
     };
     flush().finally(fetchAll);
     const off = onFlushed(fetchAll);
+    let timer = null;
+    const soon = () => { clearTimeout(timer); timer = setTimeout(fetchAll, REALTIME_SETTLE_MS); };
     const channel = supabase
       .channel('items-summary')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter: `family_id=eq.${familyId}` }, fetchAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter: `family_id=eq.${familyId}` }, soon)
       .subscribe();
-    return () => { alive = false; off(); supabase.removeChannel(channel); };
+    return () => { alive = false; clearTimeout(timer); off(); supabase.removeChannel(channel); };
   }, [user, scope, active, familyId]);
 
   return summary;

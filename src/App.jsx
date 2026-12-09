@@ -12,7 +12,7 @@ import { canRecord, startRecorder, blobToBase64, transcribePrompt } from "./voic
 import { OverviewPage, LAST_LIST_KEY } from "./ui/OverviewPage";
 import { NotesPage, NoteEditor, NotesHistory, splitNote } from "./ui/NotesPage";
 import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseStats, ImportSheet } from "./ui/ExpensesPage";
-import { readSheet, toExpenses, categoryPrompt, parseCategoryReply } from "./importExpenses";
+import { readSheets, toExpenses, categoryPrompt, parseCategoryReply, SORT_BATCH, SORT_MAX } from "./importExpenses";
 import {
   guessCategory, guessType, categoryOf, parseTypedExpense, toNumber, fmtMoney, spentAt, monthKey,
   expenseVoicePrompt, receiptPrompt, CATEGORY_BY_ID, EXPENSE_TYPES,
@@ -974,25 +974,39 @@ export default function App() {
     if (!file) return;
     setImportState({ step: "reading" });
     try {
-      const rows = await readSheet(file);
-      const labels = Object.fromEntries(Object.keys(CATEGORY_BY_ID).map((id) => [id, t("cat." + id)]));
-      const res = toExpenses(rows, { existing: items, defaultCurrency: currency, labels });
-      if (res.error) { setImportState({ step: "error", code: res.error }); return; }
-      if (!res.rows.length) { setImportState({ step: "error", code: res.skipped.duplicates ? "allThere" : "empty" }); return; }
-      // Spendings we couldn't place: one small request to Luna for all of them
-      const unknown = [...new Set(res.rows.filter((r) => !r.category).map((r) => r.name))].slice(0, 120);
-      if (unknown.length && !isOffline()) {
-        setImportState({ step: "sorting" });
-        try {
-          const map = parseCategoryReply(await askOpenAI(categoryPrompt(unknown), 1500, "low"));
-          res.rows.forEach((r) => { if (!r.category && map[r.name]) r.category = map[r.name]; });
-        } catch { /* keep them as Other */ }
-      }
-      res.rows.forEach((r) => { if (!r.category) r.category = "other"; });
-      setImportState({ step: "preview", rows: res.rows, skipped: res.skipped });
+      const sheets = await readSheets(file);
+      if (!sheets.length) { setImportState({ step: "error", code: "empty" }); return; }
+      // An Excel file with several tabs ("Me", "Family"): ask which one
+      if (sheets.length > 1) { setImportState({ step: "pickSheet", sheets }); return; }
+      await importRows(sheets[0].rows);
     } catch (err) {
       setImportState({ step: "error", code: err?.code === "size" || err?.code === "format" ? err.code : "read" });
     }
+  }
+  async function importRows(rows) {
+    setImportState({ step: "reading" });
+    const labels = Object.fromEntries(Object.keys(CATEGORY_BY_ID).map((id) => [id, t("cat." + id)]));
+    const res = toExpenses(rows, { existing: items, defaultCurrency: currency, labels });
+    if (res.error) { setImportState({ step: "error", code: res.error }); return; }
+    if (!res.rows.length) { setImportState({ step: "error", code: res.skipped.duplicates ? "allThere" : "empty" }); return; }
+    // Spendings we couldn't place: Luna, in batches of SORT_BATCH names
+    const unknown = [...new Set(res.rows.filter((r) => !r.category).map((r) => r.name))].slice(0, SORT_MAX);
+    if (unknown.length && !isOffline()) {
+      const batches = [];
+      for (let i = 0; i < unknown.length; i += SORT_BATCH) batches.push(unknown.slice(i, i + SORT_BATCH));
+      const map = {};
+      for (let i = 0; i < batches.length; i++) {
+        setImportState({ step: "sorting", done: i, of: batches.length });
+        try {
+          Object.assign(map, parseCategoryReply(await askOpenAI(categoryPrompt(batches[i]), 30 * batches[i].length + 200, "low")));
+        } catch (err) {
+          if (err?.code === "quota") break; // over the hourly limit: the rest stay Other
+        }
+      }
+      res.rows.forEach((r) => { if (!r.category && map[r.name]) r.category = map[r.name]; });
+    }
+    res.rows.forEach((r) => { if (!r.category) r.category = "other"; });
+    setImportState({ step: "preview", rows: res.rows, skipped: res.skipped });
   }
   async function confirmImport() {
     const rows = importState?.rows || [];
@@ -1315,7 +1329,8 @@ export default function App() {
       )}
       {importState && (
         <ImportSheet state={importState} scope={activeList} onClose={() => setImportState(null)}
-          onConfirm={confirmImport} onPickAgain={pickSpreadsheet} />
+          onConfirm={confirmImport} onPickAgain={pickSpreadsheet}
+          onPickSheet={(sheet) => importRows(sheet.rows).catch(() => setImportState({ step: "error", code: "read" }))} />
       )}
       {(expenseDraft || expenseQueue.length > 0) && (() => {
         const d = expenseDraft || expenseQueue[0];

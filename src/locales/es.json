@@ -434,7 +434,12 @@
     "imported_one": "{{count}} gasto añadido",
     "imported_other": "{{count}} gastos añadidos",
     "movedOne": "{{name}} movido a la lista familiar",
-    "copiedOne": "{{name}} copiado a tu lista"
+    "copiedOne": "{{name}} copiado a tu lista",
+    "importWhichTab": "¿Qué pestaña?",
+    "importTabsSub_one": "Este archivo tiene {{count}} pestaña.",
+    "importTabsSub_other": "Este archivo tiene {{count}} pestañas. Importa una cada vez, cada una en su lista.",
+    "importRows_one": "{{count}} fila",
+    "importRows_other": "{{count}} filas"
   },
   "cat": {
     "supermarket": "Supermercado",

@@ -32,16 +32,19 @@ function roleOf(header) {
 }
 
 // ─── reading the file ────────────────────────────────────────────────────────
-export async function readSheet(file) {
+// Returns the file's sheets: [{ name, rows }]. A CSV is one sheet; an Excel file can have several tabs.
+export async function readSheets(file) {
   if (file.size > MAX_BYTES) throw Object.assign(new Error("too big"), { code: "size" });
   const ext = (file.name.split(".").pop() || "").toLowerCase();
   if (ext === "xlsx") {
     // single-thread build: no worker file to ship, and a family budget sheet is small
-    const { readSheet: readXlsxSheet } = await import("read-excel-file/universal-single-thread");
-    const rows = await readXlsxSheet(await file.arrayBuffer());
-    return rows.map((r) => r.map((c) => (c == null ? "" : c)));
+    const { default: readXlsx } = await import("read-excel-file/universal-single-thread");
+    const sheets = await readXlsx(await file.arrayBuffer());
+    return sheets
+      .map(({ sheet, data }) => ({ name: String(sheet), rows: (data || []).map((r) => r.map((c) => (c == null ? "" : c))) }))
+      .filter((s) => s.rows.some((r) => r.some((c) => String(c).trim())));
   }
-  if (["csv", "tsv", "txt"].includes(ext) || /text|csv/.test(file.type)) return parseDelimited(await readText(file));
+  if (["csv", "tsv", "txt"].includes(ext) || /text|csv/.test(file.type)) return [{ name: file.name, rows: parseDelimited(await readText(file)) }];
   throw Object.assign(new Error("format"), { code: "format" });
 }
 
@@ -223,7 +226,10 @@ const dupKey = (name, amount, date) => [
   date instanceof Date && !Number.isNaN(date.getTime()) ? `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}` : "",
 ].join("|");
 
-// One small request for the spendings we couldn't place: names → category ids
+// The spendings we couldn't place go to Luna in small batches, so a long reply can't get cut off
+// and one failed batch doesn't lose the rest. Names → category ids.
+export const SORT_BATCH = 40;
+export const SORT_MAX = 400;
 export function categoryPrompt(names) {
   const ids = Object.keys(CATEGORY_BY_ID).join(", ");
   return `Sort these spendings from a bank statement into categories. Categories: ${ids}. Reply with JSON only: {"<name>": "<category>"}. Use "other" when unsure.\n` +
