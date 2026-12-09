@@ -1107,3 +1107,17 @@ select.f-input:invalid, select.f-input option[value=""] { color: var(--muted); }
 .hday-brief.loading { display: grid; justify-items: center; gap: 7px; }
 .hday-brief.loading span { display: block; height: 11px; width: 82%; border-radius: 6px; background: var(--surface2); animation: shimmer 1.2s ease-in-out infinite alternate; }
 .hday-brief.loading span + span { width: 56%; }
+
+/* ══ Launch animation (off for now: SHOW_INTRO in main.jsx) ═══════════════ */
+.intro {
+  position: fixed; inset: 0; z-index: 3000; background: #FFFBEC;
+  display: grid; place-items: center; transition: opacity .3s ease;
+}
+.intro-out { opacity: 0; pointer-events: none; }
+.intro-mark { display: flex; flex-direction: column; align-items: flex-start; }
+.intro-bar {
+  display: block; background: #1F1D17;
+  transition: width .62s cubic-bezier(.22, 1, .36, 1);
+  animation: introDot .3s ease-out both;
+}
+@keyframes introDot { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
