@@ -501,7 +501,17 @@
     "pastHint": "Aquesta data ja ha passat, així que no sortirà a la llista.",
     "added": "Afegit {{name}}",
     "saved": "Dia desat",
-    "calendarReminder": "Demà: {{name}}"
+    "calendarReminder": "Demà: {{name}}",
+    "until": "Fins al {{day}}",
+    "range": "Del {{from}} al {{to}}",
+    "now": "Ara",
+    "notDayOff": "no és dia lliure",
+    "notDayOffLong": "No és dia lliure",
+    "dayOffRow": "Dia lliure",
+    "dayOffYes": "Sí, és festiu",
+    "observances": "Mostrar també dies assenyalats",
+    "observancesSub": "Com el Dia de la Mare o dies de commemoració. No són dies lliures.",
+    "briefLoading": "Carregant una nota breu sobre aquest festiu"
   },
   "notify": {
     "title": "Notificacions",
@@ -723,7 +733,8 @@
     "kind": {
       "birthdays": "Aniversari",
       "holidays": "Festiu",
-      "notes": "Recordatori"
+      "notes": "Recordatori",
+      "celebration": "Celebració"
     }
   }
 }

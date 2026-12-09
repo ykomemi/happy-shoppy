@@ -501,7 +501,17 @@
     "pastHint": "This date has passed, so it won't show in the list.",
     "added": "Added {{name}}",
     "saved": "Day saved",
-    "calendarReminder": "Tomorrow: {{name}}"
+    "calendarReminder": "Tomorrow: {{name}}",
+    "until": "Until {{day}}",
+    "range": "From {{from}} to {{to}}",
+    "now": "Now",
+    "notDayOff": "not a day off",
+    "notDayOffLong": "Not a day off",
+    "dayOffRow": "Day off",
+    "dayOffYes": "Yes, a public holiday",
+    "observances": "Also show observances",
+    "observancesSub": "Like Mother's Day or remembrance days. They're not days off.",
+    "briefLoading": "Loading a short note about this holiday"
   },
   "notify": {
     "title": "Notifications",
@@ -723,7 +733,8 @@
     "kind": {
       "birthdays": "Birthday",
       "holidays": "Holiday",
-      "notes": "Reminder"
+      "notes": "Reminder",
+      "celebration": "Celebration"
     }
   }
 }

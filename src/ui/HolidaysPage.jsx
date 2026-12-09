@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 import { Sheet } from "./Sheet";
 import { TopBar, MoreButton, SkeletonRows } from "./ListPage";
-import { flagOf, countryName, tagOf, regionsOf, supportedCountries, customNext, dayKey } from "../holidays";
+import { flagOf, countryName, tagOf, regionsOf, supportedCountries, customNext, dayKey, cachedBrief, saveBrief, briefPrompt } from "../holidays";
 
 function useHolidayText() {
   const { t, i18n } = useTranslation();
@@ -20,6 +20,8 @@ function useHolidayText() {
       mon: (d) => mon.format(d).replace(".", ""),
       long: (d) => cap(long.format(d)),
       month: (d) => cap(new Intl.DateTimeFormat(lang, { month: "long" }).format(d)),
+      // "Saturday 12" in the same month, "Saturday 2 Jan" across months
+      dayOf: (d, from) => wd.format(d) + " " + d.getDate() + (from && d.getMonth() === from.getMonth() ? "" : " " + mon.format(d).replace(".", "")),
     };
   }, [lang, t]);
 }
@@ -31,12 +33,22 @@ function HolidayRow({ entry, multi, onOpen }) {
   const { t } = useTranslation();
   const tx = useHolidayText();
   const days = daysUntil(entry.date);
-  const tag = tagOf(entry.date);
-  const meta = [tx.weekday(entry.date), tag && t(`holidays.tag.${tag}`)].filter(Boolean).join(", ");
+  const start = entry.start || entry.date, end = entry.end || start;
+  const multiDay = end > start;
+  const ongoing = start < entry.date;
+  const offDay = entry.dayOff !== false;
+  const tag = offDay && !multiDay ? tagOf(start) : null;
+  const meta = [
+    ongoing ? t("holidays.until", { day: tx.dayOf(end, entry.date) })
+      : multiDay ? t("holidays.range", { from: tx.dayOf(start, start), to: tx.dayOf(end, start) })
+      : tx.weekday(start),
+    tag && t(`holidays.tag.${tag}`),
+    !offDay && t("holidays.notDayOff"),
+  ].filter(Boolean).join(", ");
   return (
     <button type="button" className={"row hday-row" + (days === 0 ? " today" : "")} onClick={() => onOpen(entry)}>
       <span className="hday-date" aria-hidden>
-        <b>{entry.date.getDate()}</b><small>{tx.mon(entry.date)}</small>
+        <b>{start.getDate()}</b><small>{tx.mon(start)}</small>
       </span>
       <span className="row-text">
         <div className="row-name">
@@ -46,7 +58,7 @@ function HolidayRow({ entry, multi, onOpen }) {
         </div>
         <div className={"row-meta" + (tag === "long" || tag === "bridge" ? " hday-good" : "")}>{meta}</div>
       </span>
-      <span className={"bday-when" + (days <= 7 ? " soon" : "")}>{tx.when(days)}</span>
+      <span className={"bday-when" + (days <= 7 ? " soon" : "")}>{ongoing ? t("holidays.now") : tx.when(days)}</span>
     </button>
   );
 }
@@ -133,10 +145,11 @@ function PlaceRow({ place, onChange, onRemove }) {
   );
 }
 
-export function PlacePicker({ initial, onDone, onCancel, setup }) {
+export function PlacePicker({ initial, initialOpts = { observances: false }, onDone, onCancel, setup }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || "en";
   const [places, setPlaces] = useState(initial);
+  const [observances, setObservances] = useState(!!initialOpts.observances);
   const [countries, setCountries] = useState([]);
   const [q, setQ] = useState("");
   const searchRef = useRef();
@@ -182,8 +195,14 @@ export function PlacePicker({ initial, onDone, onCancel, setup }) {
           </button>
         ))}
       </div>}
+      {places.length > 0 && (
+        <label className="switch-row obs-row">
+          <span>{t("holidays.observances")}<small>{t("holidays.observancesSub")}</small></span>
+          <input type="checkbox" className="switch" checked={observances} onChange={(e) => setObservances(e.target.checked)} />
+        </label>
+      )}
       <div className="sheet-actions picker-actions">
-        <button type="button" className="btn primary" disabled={!places.length} onClick={() => onDone(places)}>
+        <button type="button" className="btn primary" disabled={!places.length} onClick={() => onDone(places, { observances })}>
           {setup ? t("holidays.show") : t("expenses.save")}
         </button>
         {onCancel && <button type="button" className="btn plain" onClick={onCancel}>{t("settings.cancel")}</button>}
@@ -193,14 +212,14 @@ export function PlacePicker({ initial, onDone, onCancel, setup }) {
   );
 }
 
-export function PlacesSheet({ places, onClose, onSave }) {
+export function PlacesSheet({ places, opts, onClose, onSave }) {
   const { t } = useTranslation();
   return (
     <Sheet onClose={onClose} label={t("holidays.places")}>
       {(close) => (
         <>
           <div className="form-head"><h3>{t("holidays.places")}</h3></div>
-          <PlacePicker initial={places} onDone={(p) => close(() => onSave(p))} onCancel={() => close()} />
+          <PlacePicker initial={places} initialOpts={opts} onDone={(p, o) => close(() => onSave(p, o))} onCancel={() => close()} />
         </>
       )}
     </Sheet>
@@ -208,15 +227,46 @@ export function PlacesSheet({ places, onClose, onSave }) {
 }
 
 // ─── detail ──────────────────────────────────────────────────────────────────
-export function HolidayDetail({ entry, places, onClose, onCalendar, onEdit, onDelete }) {
+// One or two lines about the holiday: from the phone if we have it, otherwise asked once
+function HolidayBrief({ entry, ask }) {
+  const { t } = useTranslation();
+  const tx = useHolidayText();
+  const [text, setText] = useState(() => (entry.custom ? null : cachedBrief(entry, tx.lang)));
+  const [state, setState] = useState(text ? "ready" : entry.custom || !ask ? "none" : "loading");
+  useEffect(() => {
+    if (state !== "loading") return;
+    let alive = true;
+    const names = entry.countries.map((c) => countryName(c, "en")).join(", ");
+    ask(briefPrompt(entry, tx.lang, names), 120, "low")
+      .then((out) => {
+        const clean = String(out || "").replace(/^["'\s]+|["'\s]+$/g, "").replace(/\*\*/g, "");
+        if (!alive) return;
+        if (!clean || clean === "?" || clean.length > 400) { setState("none"); return; }
+        saveBrief(entry, tx.lang, clean); setText(clean); setState("ready");
+      })
+      .catch(() => alive && setState("none"));
+    return () => { alive = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (state === "none") return null;
+  return (
+    <p className={"hday-brief" + (state === "loading" ? " loading" : "")} aria-busy={state === "loading"} aria-label={state === "loading" ? t("holidays.briefLoading") : undefined}>
+      {state === "loading" ? <><span /><span /></> : text}
+    </p>
+  );
+}
+
+export function HolidayDetail({ entry, places, onClose, onCalendar, onEdit, onDelete, onAsk }) {
   const { t } = useTranslation();
   const tx = useHolidayText();
   const days = daysUntil(entry.date);
-  const tag = tagOf(entry.date);
+  const start = entry.start || entry.date, end = entry.end || start;
+  const offDay = entry.dayOff !== false;
+  const tag = offDay && end <= start ? tagOf(start) : null;
   const where = entry.custom ? t("holidays.mine")
     : places.filter((p) => entry.countries.includes(p.country)).map((p) => flagOf(p.country) + " " + countryName(p.country, tx.lang)).join(", ");
   const rows = [
-    [t("holidays.date"), tx.long(entry.date)],
+    [t("holidays.date"), end > start ? tx.long(start) + " – " + tx.long(end) : tx.long(start)],
+    entry.custom ? null : [t("holidays.dayOffRow"), offDay ? t("holidays.dayOffYes") : t("holidays.notDayOffLong")],
     [t("holidays.where"), where],
     tag ? [t("holidays.weekend"), t(`holidays.tagLong.${tag}`)] : null,
     entry.custom ? [t("holidays.repeats"), entry.item.hday_yearly ? t("holidays.everyYear") : t("holidays.once")] : null,
@@ -226,10 +276,11 @@ export function HolidayDetail({ entry, places, onClose, onCalendar, onEdit, onDe
       {(close) => (
         <>
           <div className="exp-hero">
-            <span className="hday-date big" aria-hidden><b>{entry.date.getDate()}</b><small>{tx.mon(entry.date)}</small></span>
+            <span className="hday-date big" aria-hidden><b>{start.getDate()}</b><small>{tx.mon(start)}</small></span>
             <div className="bday-hero-name">{entry.name}</div>
-            <div className="bday-hero-line">{tx.when(days)}</div>
+            <div className="bday-hero-line">{start < entry.date ? t("holidays.until", { day: tx.dayOf(end, entry.date) }) : tx.when(days)}</div>
           </div>
+          <HolidayBrief entry={entry} ask={onAsk} />
           <div className="detail-list">
             {rows.map(([k, v]) => <div className="detail-row" key={k}><span>{k}</span><span>{v}</span></div>)}
           </div>

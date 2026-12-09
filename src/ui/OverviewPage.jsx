@@ -26,7 +26,7 @@ function comingUp(summary, hdays, now = new Date()) {
   for (const h of hdays) {
     const days = daysFrom(h.date, now);
     if (days > AHEAD) break;
-    out.push({ kind: "holidays", id: "h" + h.name + days, title: h.name, date: h.date, days });
+    out.push({ kind: "holidays", id: "h" + h.name + days, title: h.name, date: h.date, days, label: h.dayOff === false ? "celebration" : null });
   }
   const end = sod(now).getTime() + (AHEAD + 1) * DAY;
   for (const n of summary.notes?.rows || []) {
@@ -128,7 +128,7 @@ export function OverviewPage({ scope, onToggleScope, summary, onOpen, onLists, o
                   <span className="ov-event-text">
                     <span className="ov-event-title">{e.title}</span>
                     <span className="ov-event-sub">
-                      {[t(`overview.kind.${e.kind}`), e.age != null && t("overview.turns", { count: e.age }), (e.days !== 0 || e.time) && when(e)].filter(Boolean).join(", ")}
+                      {[t(`overview.kind.${e.label || e.kind}`), e.age != null && t("overview.turns", { count: e.age }), (e.days !== 0 || e.time) && when(e)].filter(Boolean).join(", ")}
                     </span>
                   </span>
                   {e.days === 0 && <span className="ov-today">{t("overview.today")}</span>}

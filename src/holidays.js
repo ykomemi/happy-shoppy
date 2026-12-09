@@ -14,9 +14,16 @@ const WINDOW_DAYS = 366;
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-// places: [{ country: "ES", state?: "CT", region?: "B" }]
+// places: [{ country: "ES", state?: "CT", region?: "B" }]; observances: also show days like Mother's Day
 export const loadPlaces = () => load(CONFIG_KEY, { places: [] }).places || [];
-export const savePlaces = (places) => save(CONFIG_KEY, { places });
+export const loadHolidayOptions = () => ({ observances: !!load(CONFIG_KEY, {}).observances });
+export const savePlaces = (places, opts = loadHolidayOptions()) => save(CONFIG_KEY, { places, observances: !!opts.observances });
+
+// Which kinds of days to show. Public and bank holidays are days off. "School" and "optional" days are
+// religious or cultural holidays that are not days off (Hanukkah, Purim, the week of Sukkot).
+// Observances (Mother's Day, remembrance days, Valentine's) only when asked for.
+const OFF_TYPES = ["public", "bank"];
+const typesFor = (opts) => [...OFF_TYPES, "school", "optional", ...(opts?.observances ? ["observance"] : [])];
 
 export const flagOf = (cc) =>
   String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
@@ -55,25 +62,37 @@ export function customNext(item, now = new Date()) {
 let libPromise;
 const loadLib = () => (libPromise ||= import("date-holidays").then((m) => m.default || m));
 
-// Everything in the next 12 months, merged across places, sorted
-export async function computeUpcoming(places, custom, lang, now = new Date()) {
+// Everything in the next 12 months, merged across places, sorted. A holiday that spans several days
+// (Hanukkah) stays on the list until its last day; while it is on, its date is today.
+// Entry: { key, date (today or the start), start, end (last day), dayOff, name, countries, custom }
+export async function computeUpcoming(places, custom, lang, now = new Date(), opts = loadHolidayOptions()) {
   const today = sod(now);
   const until = new Date(today.getTime() + WINDOW_DAYS * DAY);
   const byKey = new Map();
   if (places.length) {
     const Holidays = await loadLib();
+    const types = typesFor(opts);
     for (const p of places) {
       const hd = new Holidays();
-      hd.init(p.country, p.state || undefined, p.region || undefined, { languages: [lang], types: ["public"] });
-      for (const y of [today.getFullYear(), today.getFullYear() + 1]) {
-        for (const h of hd.getHolidays(y, lang) || []) {
-          if (h.type !== "public") continue;
-          const date = fromKey(h.date.slice(0, 10));
-          if (date < today || date > until) continue;
-          const key = dayKey(date) + "|" + h.name.toLowerCase();
+      // English when a name isn't translated (Hanukkah has no Spanish name in the data; it would show in Hebrew)
+      hd.init(p.country, p.state || undefined, p.region || undefined, { languages: lang === "en" ? ["en"] : [lang, "en"], types });
+      for (const y of [today.getFullYear() - 1, today.getFullYear(), today.getFullYear() + 1]) {
+        for (const h of hd.getHolidays(y) || []) {
+          if (!types.includes(h.type)) continue;
+          const start = fromKey(h.date.slice(0, 10));
+          // the library's end is the moment it ends; the last day is the day before when it ends at midnight
+          const last = h.end ? sod(new Date(new Date(h.end).getTime() - 1)) : start;
+          const end = last < start ? start : last;
+          if (end < today || start > until) continue;
+          const dayOff = OFF_TYPES.includes(h.type);
+          const key = dayKey(start) + "|" + h.name.toLowerCase();
           const prev = byKey.get(key);
-          if (prev) { if (!prev.countries.includes(p.country)) prev.countries.push(p.country); }
-          else byKey.set(key, { key, date, name: h.name, countries: [p.country], custom: false });
+          if (prev) {
+            if (!prev.countries.includes(p.country)) prev.countries.push(p.country);
+            prev.dayOff = prev.dayOff || dayOff;
+          } else {
+            byKey.set(key, { key, date: start < today ? today : start, start, end, dayOff, name: h.name, countries: [p.country], custom: false });
+          }
         }
       }
     }
@@ -81,10 +100,12 @@ export async function computeUpcoming(places, custom, lang, now = new Date()) {
   for (const it of custom) {
     const date = customNext(it, now);
     if (!date || date > until) continue;
-    byKey.set("c:" + it.id, { key: "c:" + it.id, date, name: it.name, countries: [], custom: true, item: it });
+    byKey.set("c:" + it.id, { key: "c:" + it.id, date, start: date, end: date, dayOff: true, name: it.name, countries: [], custom: true, item: it });
   }
-  const list = [...byKey.values()].sort((a, b) => a.date - b.date || a.name.localeCompare(b.name));
-  save(CACHE_KEY, { lang, at: Date.now(), list: list.map((e) => ({ d: dayKey(e.date), n: e.name })) });
+  const list = [...byKey.values()].sort((a, b) => a.date - b.date || b.dayOff - a.dayOff || a.name.localeCompare(b.name));
+  save(CACHE_KEY, { lang, obs: !!opts?.observances, at: Date.now(), list: list.map((e) => ({
+    d: dayKey(e.start), n: e.name, ...(e.end > e.start ? { e: dayKey(e.end) } : {}), ...(e.dayOff ? {} : { x: 1 }),
+  })) });
   return list;
 }
 
@@ -92,11 +113,14 @@ export async function computeUpcoming(places, custom, lang, now = new Date()) {
 export function cachedUpcoming(now = new Date()) {
   const c = load(CACHE_KEY, null);
   const today = sod(now);
-  return (c?.list || []).map((e) => ({ name: e.n, date: fromKey(e.d) })).filter((e) => e.date >= today);
+  return (c?.list || []).map((e) => {
+    const start = fromKey(e.d), end = e.e ? fromKey(e.e) : start;
+    return { name: e.n, start, end, dayOff: !e.x, date: start < today ? today : start };
+  }).filter((e) => e.end >= today);
 }
 export function cacheIsStale(lang) {
   const c = load(CACHE_KEY, null);
-  return !c || c.lang !== lang || Date.now() - c.at > 7 * DAY;
+  return !c || c.lang !== lang || c.obs !== loadHolidayOptions().observances || Date.now() - c.at > 7 * DAY;
 }
 export function refreshCache(lang) {
   const places = loadPlaces();
@@ -124,18 +148,37 @@ export function placeLabel(p, lang, names = {}) {
 }
 
 // React hook: entries for the list page
-export function useHolidayEntries(places, custom, lang, enabled) {
+export function useHolidayEntries(places, custom, lang, enabled, opts = loadHolidayOptions()) {
   const [state, setState] = useState({ loading: true, entries: [] });
-  const sig = useMemo(() => JSON.stringify([places, custom.map((c) => [c.id, c.name, c.hday_date, c.hday_yearly]), lang]), [places, custom, lang]);
+  const sig = useMemo(() => JSON.stringify([places, custom.map((c) => [c.id, c.name, c.hday_date, c.hday_yearly]), lang, !!opts.observances]), [places, custom, lang, opts.observances]);
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    computeUpcoming(places, custom, lang)
+    computeUpcoming(places, custom, lang, new Date(), opts)
       .then((entries) => alive && setState({ loading: false, entries }))
       .catch((e) => { console.warn("holidays failed", e); alive && setState({ loading: false, entries: [] }); });
     return () => { alive = false; };
   }, [sig, enabled]); // eslint-disable-line react-hooks/exhaustive-deps
   return state;
+}
+
+// ─── a short note about each holiday ─────────────────────────────────────────
+// Written by Luna the first time a holiday is opened, then kept on the phone:
+// one small request per holiday and language, ever.
+const BRIEF_KEY = "holidayBriefs";
+const BRIEF_MAX = 300;
+const briefKey = (entry, lang) => [lang, [...entry.countries].sort().join(","), entry.name.toLowerCase()].join("|");
+export const cachedBrief = (entry, lang) => load(BRIEF_KEY, {})[briefKey(entry, lang)] || null;
+export function saveBrief(entry, lang, text) {
+  const all = load(BRIEF_KEY, {});
+  all[briefKey(entry, lang)] = text;
+  const keys = Object.keys(all);
+  for (const k of keys.slice(0, Math.max(0, keys.length - BRIEF_MAX))) delete all[k];
+  save(BRIEF_KEY, all);
+}
+export function briefPrompt(entry, lang, countryNames) {
+  const language = { es: "Spanish", ca: "Catalan", en: "English" }[lang] || "English";
+  return `Explain the holiday "${entry.name}" (${countryNames}) for a family calendar app. Write in ${language}: one or two short, plain sentences on what it marks and how people usually observe it. No dates, no greeting, no markdown. If you are not sure what it is, reply with just: ?`;
 }
 
 // ─── calendar (.ics): one all-day event, reminder 18:00 the evening before ────
@@ -144,7 +187,8 @@ const ymd = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())
 const esc = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 
 export function holidayICS(entry, { title, reminder }) {
-  const end = new Date(entry.date); end.setDate(end.getDate() + 1);
+  const first = entry.start || entry.date;
+  const end = new Date(entry.end || entry.date); end.setDate(end.getDate() + 1);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
   const yearly = entry.custom && entry.item?.hday_yearly;
   return [
@@ -152,7 +196,7 @@ export function holidayICS(entry, { title, reminder }) {
     "BEGIN:VEVENT",
     `UID:listas-holiday-${encodeURIComponent(entry.key)}@happy-shoppy.vercel.app`,
     `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${ymd(entry.date)}`,
+    `DTSTART;VALUE=DATE:${ymd(first)}`,
     `DTEND;VALUE=DATE:${ymd(end)}`,
     yearly ? "RRULE:FREQ=YEARLY" : null,
     `SUMMARY:${esc(title)}`,

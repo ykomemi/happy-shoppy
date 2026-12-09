@@ -501,7 +501,17 @@
     "pastHint": "Esta fecha ya pasó, así que no saldrá en la lista.",
     "added": "Añadido {{name}}",
     "saved": "Día guardado",
-    "calendarReminder": "Mañana: {{name}}"
+    "calendarReminder": "Mañana: {{name}}",
+    "until": "Hasta el {{day}}",
+    "range": "Del {{from}} al {{to}}",
+    "now": "Ahora",
+    "notDayOff": "no es día libre",
+    "notDayOffLong": "No es día libre",
+    "dayOffRow": "Día libre",
+    "dayOffYes": "Sí, es festivo",
+    "observances": "Mostrar también días señalados",
+    "observancesSub": "Como el Día de la Madre o días de conmemoración. No son días libres.",
+    "briefLoading": "Cargando una nota breve sobre este festivo"
   },
   "notify": {
     "title": "Notificaciones",
@@ -723,7 +733,8 @@
     "kind": {
       "birthdays": "Cumpleaños",
       "holidays": "Festivo",
-      "notes": "Recordatorio"
+      "notes": "Recordatorio",
+      "celebration": "Celebración"
     }
   }
 }

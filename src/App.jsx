@@ -19,7 +19,7 @@ import {
 import { BirthdaysPage, BirthdayDetail, BirthdayEditor } from "./ui/BirthdaysPage";
 import { birthdayVoicePrompt, parseSpokenBirthday, sortUpcoming, addToCalendar } from "./birthdays";
 import { HolidaysPage, HolidayDetail, DayEditor, PlacesSheet } from "./ui/HolidaysPage";
-import { loadPlaces, savePlaces, useHolidayEntries, holidayICS, saveICS } from "./holidays";
+import { loadPlaces, savePlaces, loadHolidayOptions, useHolidayEntries, holidayICS, saveICS } from "./holidays";
 import { scheduleSync, NOTIFY_KINDS } from "./notify";
 import { useFamily, getFamilyId, captureInvite, pendingInvite, dropInvite } from "./family";
 import { FamilySetup, JoinPrompt } from "./ui/FamilyPages";
@@ -188,6 +188,7 @@ export default function App() {
   const [bdayDraft, setBdayDraft] = useState(null);
   const [bdayQueue, setBdayQueue] = useState([]);
   const [hdayPlaces, setHdayPlaces] = useState(loadPlaces);   // countries/regions the holidays list follows
+  const [hdayOpts, setHdayOpts] = useState(loadHolidayOptions); // { observances }
   const [hdayDetail, setHdayDetail] = useState(null);
   const [dayDraft, setDayDraft] = useState(null);              // your own day (new / edit)
   const [ideaDetail, setIdeaDetail] = useState(null);
@@ -198,7 +199,7 @@ export default function App() {
   useEffect(() => {
     if (kind === "ideas" && activeList === "family" && user) listMembers().then(setMembers).catch(() => {});
   }, [kind, activeList, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const hday = useHolidayEntries(hdayPlaces, kind === "holidays" ? items : [], i18n.language, kind === "holidays" && !loading);
+  const hday = useHolidayEntries(hdayPlaces, kind === "holidays" ? items : [], i18n.language, kind === "holidays" && !loading, hdayOpts);
   const [interpreting, setInterpreting] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
@@ -679,8 +680,8 @@ export default function App() {
   });
 
   // ── holidays ───────────────────────────────────────────────────────────────
-  function setPlaces(places) {
-    savePlaces(places); setHdayPlaces(places);
+  function setPlaces(places, opts = hdayOpts) {
+    savePlaces(places, opts); setHdayPlaces(places); setHdayOpts({ observances: !!opts.observances });
   }
   async function saveDay(f) {
     const fields = { hday_date: f.hday_date, hday_yearly: !!f.hday_yearly };
@@ -1271,7 +1272,7 @@ export default function App() {
           onClose={() => { dropInvite(); setInvite(null); }} />
       )}
       {sheet === "places" && (
-        <PlacesSheet places={hdayPlaces} onClose={() => setSheet(null)} onSave={(p) => { setPlaces(p); showToast(t('holidays.placesSaved')); }} />
+        <PlacesSheet places={hdayPlaces} opts={hdayOpts} onClose={() => setSheet(null)} onSave={(p, o) => { setPlaces(p, o); showToast(t('holidays.placesSaved')); }} />
       )}
       {hdayDetail && (
         <HolidayDetail
@@ -1280,6 +1281,7 @@ export default function App() {
           onCalendar={holidayCalendar}
           onEdit={(it) => setDayDraft(it)}
           onDelete={deleteItem}
+          onAsk={isOffline() ? null : askOpenAI}
         />
       )}
       {dayDraft && (
