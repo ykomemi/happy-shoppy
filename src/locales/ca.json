@@ -434,7 +434,12 @@
     "imported_one": "{{count}} despesa afegida",
     "imported_other": "{{count}} despeses afegides",
     "movedOne": "{{name}} mogut a la llista familiar",
-    "copiedOne": "{{name}} copiat a la teva llista"
+    "copiedOne": "{{name}} copiat a la teva llista",
+    "importWhichTab": "Quina pestanya?",
+    "importTabsSub_one": "Aquest fitxer té {{count}} pestanya.",
+    "importTabsSub_other": "Aquest fitxer té {{count}} pestanyes. Importa-les una a una, cadascuna a la seva llista.",
+    "importRows_one": "{{count}} fila",
+    "importRows_other": "{{count}} files"
   },
   "cat": {
     "supermarket": "Supermercat",

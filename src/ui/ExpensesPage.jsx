@@ -374,7 +374,7 @@ export function ExpenseDetail({ item, onClose, onEdit, onDelete, onMove, scope }
 }
 
 // ─── import from a spreadsheet: reading → (sorting) → preview → add ─────────
-export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain }) {
+export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain, onPickSheet }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || "en";
   const money = useMoney();
@@ -399,7 +399,30 @@ export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain }) {
             <div className="import-busy">
               <span className="spinner" aria-hidden />
               <p>{t(state.step === "reading" ? "expenses.importReading" : state.step === "sorting" ? "expenses.importSorting" : "expenses.importAdding")}</p>
+              {state.step === "sorting" && state.of > 1 && (
+                <div className="import-progress" role="progressbar" aria-valuemin={0} aria-valuemax={state.of} aria-valuenow={state.done}>
+                  <i style={{ width: ((state.done + 0.5) / state.of) * 100 + "%" }} />
+                </div>
+              )}
             </div>
+          )}
+          {state.step === "pickSheet" && (
+            <>
+              <h2 className="import-title">{t("expenses.importWhichTab")}</h2>
+              <p className="import-sub">{t("expenses.importTabsSub", { count: state.sheets.length })}</p>
+              <div className="group import-tabs">
+                {state.sheets.map((sh) => (
+                  <button key={sh.name} className="cell" onClick={() => onPickSheet(sh)}>
+                    <Icon.Table style={{ width: 20, height: 20, color: "var(--accent-text)" }} />
+                    <span className="cell-label">{sh.name}</span>
+                    <span className="cell-value">{t("expenses.importRows", { count: Math.max(0, sh.rows.length - 1) })}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="sheet-actions">
+                <button className="btn plain" onClick={() => close()}>{t("clear.cancel")}</button>
+              </div>
+            </>
           )}
           {state.step === "error" && (
             <div className="import-empty">

@@ -434,7 +434,12 @@
     "imported_one": "Added {{count}} expense",
     "imported_other": "Added {{count}} expenses",
     "movedOne": "{{name}} moved to the family list",
-    "copiedOne": "{{name}} copied to your list"
+    "copiedOne": "{{name}} copied to your list",
+    "importWhichTab": "Which tab?",
+    "importTabsSub_one": "This file has {{count}} tab.",
+    "importTabsSub_other": "This file has {{count}} tabs. Import one at a time, each into its own list.",
+    "importRows_one": "{{count}} row",
+    "importRows_other": "{{count}} rows"
   },
   "cat": {
     "supermarket": "Supermarket",

@@ -1144,3 +1144,7 @@ select.f-input:invalid, select.f-input option[value=""] { color: var(--muted); }
 .import-row .exp-amount { font-size: 15px; flex-shrink: 0; }
 .import-more { margin: 2px 0 6px; padding: 0 14px 0 58px; font-size: 13px; color: var(--muted); }
 .import-where { margin: 12px 4px 14px; font-size: 13.5px; color: var(--muted); }
+.import-progress { width: 180px; height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden; }
+.import-progress i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .4s var(--ease-out); }
+.import-tabs { margin: 14px 0 6px; }
+.import-tabs .cell { gap: 12px; }
