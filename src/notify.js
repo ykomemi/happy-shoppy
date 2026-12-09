@@ -103,13 +103,14 @@ export async function buildReminders({ t, lang, kinds, now = new Date() }) {
     if (places.length || custom.length) {
       // 18:00 the evening before
       for (const e of await computeUpcoming(places, custom, lang, now)) {
-        const fire = at(new Date(e.date.getTime() - DAY), 18);
+        const first = e.start || e.date;
+        const fire = at(new Date(first.getTime() - DAY), 18);
         if (fire <= now) continue;
-        const tag = tagOf(e.date);
+        const tag = e.dayOff === false ? null : tagOf(first);
         out.push({
           key: `hday:${e.key}`, kind: "holidays", fire_at: fire,
           title: t("notify.hdayTitle", { name: e.name }),
-          body: [cap(fmtWd.format(e.date)), tag && t(`holidays.tagLong.${tag}`)].filter(Boolean).join(". "),
+          body: [cap(fmtWd.format(first)), tag && t(`holidays.tagLong.${tag}`), e.dayOff === false && t("holidays.notDayOffLong")].filter(Boolean).join(". "),
           url: "/?open=holidays",
         });
       }
