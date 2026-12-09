@@ -11,7 +11,8 @@ import { HomePage } from "./ui/HomePage";
 import { canRecord, startRecorder, blobToBase64, transcribePrompt } from "./voice";
 import { OverviewPage, LAST_LIST_KEY } from "./ui/OverviewPage";
 import { NotesPage, NoteEditor, NotesHistory, splitNote } from "./ui/NotesPage";
-import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseStats } from "./ui/ExpensesPage";
+import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseStats, ImportSheet } from "./ui/ExpensesPage";
+import { readSheet, toExpenses, categoryPrompt, parseCategoryReply } from "./importExpenses";
 import {
   guessCategory, guessType, categoryOf, parseTypedExpense, toNumber, fmtMoney, spentAt, monthKey,
   expenseVoicePrompt, receiptPrompt, CATEGORY_BY_ID, EXPENSE_TYPES,
@@ -181,6 +182,8 @@ export default function App() {
   const [sheet, setSheet] = useState(null); // "more" | "clear" | "move" | "clearHistory" | "templates"
   const [editingNote, setEditingNote] = useState(null);
   const [expenseDetail, setExpenseDetail] = useState(null);   // item shown in the detail sheet
+  const [importState, setImportState] = useState(null);      // spreadsheet import: { step, rows, skipped, code }
+  const sheetFileRef = useRef();
   const [expenseDraft, setExpenseDraft] = useState(null);     // new / edited / AI-read expense
   const [expenseQueue, setExpenseQueue] = useState([]);       // several expenses from one voice message, reviewed one by one
   const [queueTotal, setQueueTotal] = useState(0);
@@ -948,6 +951,60 @@ export default function App() {
     if (isOffline()) { showToast(t('offline.needsConnection')); return; }
     fileRef.current.click();
   }
+  // ── expenses: one to the other list; import from a spreadsheet ────────────
+  function moveExpense(item) {
+    const fields = pickExpense(item);
+    if (activeList === "my") {
+      addItemToFamily(item.name, "", item.emoji || categoryOf(item.category).emoji, fields);
+      dbDeleteItem(item.id);
+      showToast(t('expenses.movedOne', { name: item.name }));
+    } else {
+      const mine = load(myItemsKey("expenses"), []);
+      persist(myItemsKey("expenses"), [{
+        id: `my-${Date.now()}-0`, name: item.name, qty: "", emoji: item.emoji || categoryOf(item.category).emoji, done: false,
+        list_type: "expenses", added_by: item.added_by || "Someone", created_at: new Date().toISOString(), ...fields,
+      }, ...mine]);
+      showToast(t('expenses.copiedOne', { name: item.name }));
+    }
+  }
+
+  function pickSpreadsheet() { sheetFileRef.current.value = ""; sheetFileRef.current.click(); }
+  async function handleSpreadsheet(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    setImportState({ step: "reading" });
+    try {
+      const rows = await readSheet(file);
+      const labels = Object.fromEntries(Object.keys(CATEGORY_BY_ID).map((id) => [id, t("cat." + id)]));
+      const res = toExpenses(rows, { existing: items, defaultCurrency: currency, labels });
+      if (res.error) { setImportState({ step: "error", code: res.error }); return; }
+      if (!res.rows.length) { setImportState({ step: "error", code: res.skipped.duplicates ? "allThere" : "empty" }); return; }
+      // Spendings we couldn't place: one small request to Luna for all of them
+      const unknown = [...new Set(res.rows.filter((r) => !r.category).map((r) => r.name))].slice(0, 120);
+      if (unknown.length && !isOffline()) {
+        setImportState({ step: "sorting" });
+        try {
+          const map = parseCategoryReply(await askOpenAI(categoryPrompt(unknown), 1500, "low"));
+          res.rows.forEach((r) => { if (!r.category && map[r.name]) r.category = map[r.name]; });
+        } catch { /* keep them as Other */ }
+      }
+      res.rows.forEach((r) => { if (!r.category) r.category = "other"; });
+      setImportState({ step: "preview", rows: res.rows, skipped: res.skipped });
+    } catch (err) {
+      setImportState({ step: "error", code: err?.code === "size" || err?.code === "format" ? err.code : "read" });
+    }
+  }
+  async function confirmImport() {
+    const rows = importState?.rows || [];
+    setImportState(null);
+    await addMany(rows.map((r) => ({
+      name: r.name, emoji: categoryOf(r.category).emoji,
+      fields: { amount: r.amount, currency: r.currency, spent_at: r.spent_at, category: r.category, expense_type: guessType(r.name, r.category), note: null },
+    })));
+    playPop("add");
+    showToast(t('expenses.imported', { count: rows.length }));
+  }
+
   function pickFromGallery() {
     if (isOffline()) { showToast(t('offline.needsConnection')); return; }
     galleryRef.current.click();
@@ -1035,6 +1092,7 @@ export default function App() {
     <div className={"app" + (showComposer ? " has-composer" : "") + (!kind ? " no-tabs" : "")}>
       <input ref={fileRef} type="file" accept="image/*" capture="environment" style={{ display: "none" }} onChange={handleImage} />
       <input ref={galleryRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleImage} />
+      <input ref={sheetFileRef} type="file" accept=".csv,.tsv,.txt,.xlsx,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style={{ display: "none" }} onChange={handleSpreadsheet} data-testid="sheet-file" />
 
       <div className="confetti" aria-hidden>
         {confetti.map(c => (
@@ -1175,6 +1233,7 @@ export default function App() {
               <div className="sheet-menu">
                 {kind === "holidays" && <button className="menu-item" onClick={() => close(() => setSheet("places"))}><Icon.Flag />{t('holidays.places')}</button>}
                 {kind !== "birthdays" && kind !== "holidays" && <button className="menu-item" onClick={() => close(pickFromGallery)}><Icon.Image />{kind === "expenses" ? t('expenses.fromGallery') : t('list.fromGallery')}</button>}
+                {kind === "expenses" && <button className="menu-item" onClick={() => close(pickSpreadsheet)}><Icon.Table />{t('expenses.importMenu')}</button>}
                 {(kind === "holidays" ? hday.entries.length > 0 : items.length > 0) && <button className="menu-item" onClick={() => close(shareList)}><Icon.Share />{t('list.share')}</button>}
                 {kind === "travel" && (
                   <button className="menu-item" onClick={() => close(() => setSheet("templates"))}><Icon.Template />{t('travel.addTemplate')}</button>
@@ -1250,7 +1309,13 @@ export default function App() {
           onClose={() => setExpenseDetail(null)}
           onEdit={(it) => setExpenseDraft(it)}
           onDelete={deleteItem}
+          onMove={moveExpense}
+          scope={activeList}
         />
+      )}
+      {importState && (
+        <ImportSheet state={importState} scope={activeList} onClose={() => setImportState(null)}
+          onConfirm={confirmImport} onPickAgain={pickSpreadsheet} />
       )}
       {(expenseDraft || expenseQueue.length > 0) && (() => {
         const d = expenseDraft || expenseQueue[0];

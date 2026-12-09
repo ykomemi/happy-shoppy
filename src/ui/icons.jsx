@@ -163,6 +163,12 @@ export const Icon = {
       <path d="M5.2 9v9.3a1.7 1.7 0 0 0 1.7 1.7h10.2a1.7 1.7 0 0 0 1.7-1.7V9M10 13h4" />
     </svg>
   ),
+  Table: (p) => (
+    <svg {...base} {...p}>
+      <rect x="3.8" y="4.8" width="16.4" height="14.4" rx="2.4" />
+      <path d="M3.8 9.6h16.4M3.8 14.4h16.4M10 9.6v9.6" />
+    </svg>
+  ),
   Image: (p) => (
     <svg {...base} {...p}>
       <rect x="3.8" y="4.8" width="16.4" height="14.4" rx="2.4" />
