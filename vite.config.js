@@ -13,7 +13,7 @@ export default defineConfig({
         short_name: 'Listas',
         description: 'Shopping, travel and notes lists shared with your family',
         theme_color: '#FFFBEC',
-        background_color: '#FFFBEC',
+        background_color: '#FFFFFF',
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
