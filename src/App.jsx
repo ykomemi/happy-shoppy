@@ -1254,7 +1254,6 @@ export default function App() {
                 {kind === "holidays" && <button className="menu-item" onClick={() => close(() => setSheet("places"))}><Icon.Flag />{t('holidays.places')}</button>}
                 {kind !== "birthdays" && kind !== "holidays" && <button className="menu-item" onClick={() => close(pickFromGallery)}><Icon.Image />{kind === "expenses" ? t('expenses.fromGallery') : t('list.fromGallery')}</button>}
                 {kind === "expenses" && <button className="menu-item" onClick={() => close(pickSpreadsheet)}><Icon.Table />{t('expenses.importMenu')}</button>}
-                {kind === "expenses" && items.length > 0 && <button className="menu-item danger" onClick={() => close(() => setSheet("bulkDelete"))}><Icon.Trash />{t('expenses.bulkMenu')}</button>}
                 {kind === "notes" && (
                   <button className="menu-item" onClick={() => close(() => { const v = notesView === "list" ? "cards" : "list"; setNotesView(v); saveNotesView(v); })}>
                     {notesView === "list" ? <Icon.Today /> : <Icon.List />}{notesView === "list" ? t('notes.viewCards') : t('notes.viewList')}
@@ -1273,6 +1272,8 @@ export default function App() {
                     {kind === "notes" ? <Icon.Archive /> : <Icon.Broom />}{t(`kinds.${kind}.clearAction`)}
                   </button>
                 )}
+                {/* destructive, so always the last item */}
+                {kind === "expenses" && items.length > 0 && <button className="menu-item danger" onClick={() => close(() => setSheet("bulkDelete"))}><Icon.Trash />{t('expenses.bulkMenu')}</button>}
               </div>
               <button className="btn plain" onClick={() => close()}>{t('clear.cancel')}</button>
             </>
