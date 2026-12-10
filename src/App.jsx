@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useShoppingList, useListSummaries, OfflineError, looksLikePile } from './useShoppingList';
 import { isOffline } from "./offline";
@@ -218,7 +218,8 @@ export default function App() {
   const K = kind ? KINDS[kind] : null;
   const memory = (kind && memories[kind]) || [];
 
-  useEffect(() => { applyTheme(T, kind); }, [settings.theme, kind]);
+  // before paint, so a page never shows in the previous list's colours
+  useLayoutEffect(() => { applyTheme(T, kind); }, [settings.theme, kind]);
   useEffect(() => { persist("shopSettings", settings); }, [settings]);
   useEffect(() => {
     persist(KINDS.shopping.memoryKey, memories.shopping);

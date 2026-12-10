@@ -1169,3 +1169,5 @@ select.f-input:invalid, select.f-input option[value=""] { color: var(--muted); }
 .note-row-desc { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .note-row .row-meta { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
 .note-row.done .row-name { text-decoration: line-through; color: var(--muted); }
+/* launch: the first screen appears at once (no slide-in until main.jsx marks the app as booted) */
+html:not(.booted) .page { animation: none; }

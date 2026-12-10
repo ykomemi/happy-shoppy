@@ -2,12 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- No launch frame of our own: Android's launch screen (manifest icon on white, #FFFFFF) is the only one.
-         Until the app's styles load, the page is the same colour, so the fade into the app is clean.
-         (Placed first in <head> so the app's own background overrides it.) -->
-    <style>html { background: #FFFFFF; }</style>
+    <!-- No launch frame of our own: Android's launch screen is the only one.
+         Before any script or stylesheet loads, paint the page in the saved theme's background, so the first
+         frame after Android's screen is already the app's colour. (Keep the colours in step with src/theme.js.)
+         The app's stylesheet then uses the same --bg; main.jsx applies the full theme before the first render. -->
+    <style>html { background: var(--bg, #FFFBEC); }</style>
+    <script>
+      (function () {
+        var BG = { default: "#FFFBEC", princess: "#FBF1F5", soccer: "#EAF2EA", nature: "#F1F0E6", space: "#0F1117", barcelona: "#EDF0F7" };
+        var theme = "default";
+        try { theme = (JSON.parse(localStorage.getItem("shopSettings")) || {}).theme || "default"; } catch (e) {}
+        var bg = BG[theme] || BG.default;
+        document.documentElement.style.setProperty("--bg", bg);
+        if (theme === "space") document.documentElement.style.colorScheme = "dark";
+        var meta = document.createElement("meta"); meta.name = "theme-color"; meta.content = bg; document.head.appendChild(meta);
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#FFFBEC" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Listas" />
