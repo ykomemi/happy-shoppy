@@ -22,9 +22,14 @@ const ROLES = {
 };
 const SKIP = ["saldo", "balance", "disponible", "available"];
 
+// Columns about the account, not the spending: the holder's name, card or account numbers
+const HOLDER = /\b(titular|holder|cardholder|payer|ordenante|cuenta|account|iban|tarjeta|card|numero|number|nif|dni)\b/;
+const isHolder = (header) => HOLDER.test(norm(header)) && !/\b(merchant|comercio|concepto|description|descripcion|payee|beneficiario)\b/.test(norm(header));
+
 function roleOf(header) {
   const h = norm(header);
   if (!h || SKIP.some((s) => h === s || h.startsWith(s + " "))) return null;
+  if (isHolder(header)) return "holder";
   for (const [role, names] of Object.entries(ROLES)) if (names.includes(h)) return role;
   // looser: "importe (eur)", "fecha de la operacion", "descripcion del movimiento"
   for (const [role, names] of Object.entries(ROLES)) if (names.some((n) => n.length > 3 && (h.startsWith(n + " ") || h.endsWith(" " + n)))) return role;
@@ -85,6 +90,8 @@ export function parseAmount(v) {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
   let s = String(v ?? "").trim();
   if (!s) return null;
+  // letters other than a currency mean this is text that happens to contain a number ("Tienda 3", "2x")
+  if (/[a-z]/i.test(s.replace(/\b(eur|euros?|usd|gbp)\b/gi, ""))) return null;
   let neg = /^\(.*\)$/.test(s) || /^-|-$|^−/.test(s.replace(/\s/g, ""));
   s = s.replace(/[^\d.,]/g, "");
   if (!s || !/\d/.test(s)) return null;
@@ -159,11 +166,15 @@ function findColumns(rows) {
     if (c === cols.date) continue;
     if (cols.amount == null && share(c, (v) => parseAmount(v) != null && !parseDate(v)) > 0.6) cols.amount = c;
   }
-  let best = -1, bestLen = 0;
+  // the text column with the most different values (a holder's name repeats on every row)
+  let best = -1, bestScore = 0;
   for (let c = 0; c < width; c++) {
     if (c === cols.date || c === cols.amount) continue;
-    const len = sample.reduce((s, r) => s + (/[a-z]/i.test(String(r[c] ?? "")) ? String(r[c]).length : 0), 0);
-    if (len > bestLen) { bestLen = len; best = c; }
+    const vals = sample.map((r) => String(r[c] ?? "").trim()).filter((v) => /[a-z]/i.test(v));
+    const distinct = new Set(vals.map((v) => v.toLowerCase())).size;
+    if (distinct <= 1 && sample.length > 2) continue;
+    const score = distinct * 100 + vals.reduce((a, v) => a + v.length, 0) / Math.max(1, vals.length);
+    if (score > bestScore) { bestScore = score; best = c; }
   }
   if (best >= 0) cols.name = best;
   return cols.amount != null ? { cols, start: 0 } : null;
@@ -172,6 +183,7 @@ function findColumns(rows) {
 // Which column says what the money went on. Banks often have several text columns (account holder,
 // concept, more details): prefer the concept-like ones, and never a column that repeats one value
 // on every row (the account holder's name). Unnamed text columns are candidates too.
+const SHOP_FIRST = ["merchant", "merchant name", "comercio", "establecimiento", "payee", "payee name", "beneficiario", "nombre comercio", "comerc"];
 const DESC_FIRST = ["concepto", "descripcion", "description", "comercio", "merchant", "establecimiento", "beneficiario", "payee", "detalle", "details", "concepte", "descripcio", "movimiento", "memo", "texto"];
 function pickDescription(header, data, named, cols) {
   const used = new Set([cols.date, cols.amount, cols.debit, cols.credit, cols.category, cols.currency].filter((c) => c != null));
@@ -181,12 +193,14 @@ function pickDescription(header, data, named, cols) {
   for (let c = 0; c < width; c++) if (!used.has(c) && roleOf(header[c]) == null && !SKIP.some((s) => norm(header[c]).startsWith(s))) candidates.add(c);
   let best = null, bestScore = -1;
   for (const c of candidates) {
+    if (isHolder(header[c])) continue;
     const vals = sample.map((r) => String(r[c] ?? "").trim()).filter((v) => /[a-z]/i.test(v));
     if (vals.length < sample.length * 0.5) continue;           // mostly empty or numbers
     const distinct = new Set(vals.map((v) => v.toLowerCase())).size;
     if (distinct <= 1 || (vals.length >= 6 && distinct / vals.length < 0.2)) continue; // the same text on every row
     const h = norm(header[c]);
-    const rank = DESC_FIRST.indexOf(h) >= 0 ? 3 : named.includes(c) ? 2 : 1;
+    // a shop's name (Merchant, Comercio…) reads better than a bank's sentence (Concepto, Description)
+    const rank = SHOP_FIRST.includes(h) ? 4 : DESC_FIRST.indexOf(h) >= 0 ? 3 : named.includes(c) ? 2 : 1;
     const score = rank * 1000 + Math.min(999, distinct);
     if (score > bestScore) { bestScore = score; best = c; }
   }
@@ -205,10 +219,14 @@ function mapCategory(text, labels) {
 
 // ─── rows → expenses ─────────────────────────────────────────────────────────
 // existing: the list's items (for duplicates); labels: { categoryId: name in the app's language }
-export function toExpenses(rows, { existing = [], defaultCurrency = "EUR", labels = {}, today = new Date() } = {}) {
-  const found = findColumns(rows);
-  if (!found) return { error: "columns" };
-  const { cols, start } = found;
+// override: { name, amount, date } column indexes picked by the person in the preview
+export function toExpenses(rows, { existing = [], defaultCurrency = "EUR", labels = {}, today = new Date(), override = null } = {}) {
+  const found = findColumns(rows) || (override?.amount != null ? { cols: {}, start: 0 } : null);
+  if (!found) return { error: "columns", columns: describeColumns(rows, 0) };
+  const cols = { ...found.cols };
+  const { start } = found;
+  if (override) for (const k of ["name", "amount", "date"]) if (override[k] != null) cols[k] = override[k] === -1 ? null : override[k];
+  if (override && override.amount != null) { delete cols.debit; delete cols.credit; }
   const data = rows.slice(start).filter((r) => r.some((c) => String(c).trim()));
   const order = cols.date != null ? dateOrder(data.map((r) => r[cols.date])) : "dmy";
   const amounts = data.map((r) => (cols.amount != null ? parseAmount(r[cols.amount]) : null));
@@ -245,7 +263,19 @@ export function toExpenses(rows, { existing = [], defaultCurrency = "EUR", label
       category: mapCategory(fileCat, labels) || mapCategory(name, labels),
     });
   });
-  return { rows: out.sort((a, b) => b.spent_at.localeCompare(a.spent_at)), skipped, cols };
+  return { rows: out.sort((a, b) => b.spent_at.localeCompare(a.spent_at)), skipped, cols, columns: describeColumns(rows, start) };
+}
+
+// The file's columns for the preview's pickers: header (or "Column C") and a sample value
+function describeColumns(rows, start) {
+  const header = start > 0 ? rows[start - 1] : null;
+  const data = rows.slice(start, start + 30);
+  const width = Math.max(header ? header.length : 0, ...data.map((r) => r.length));
+  return Array.from({ length: width }, (_, c) => {
+    const sample = data.map((r) => r[c]).find((v) => String(v ?? "").trim()) ?? "";
+    const shown = sample instanceof Date ? sample.toISOString().slice(0, 10) : String(sample).trim().slice(0, 28);
+    return { index: c, title: String(header?.[c] ?? "").trim() || "Column " + String.fromCharCode(65 + (c % 26)), sample: shown };
+  });
 }
 
 const dupKey = (name, amount, date) => [

@@ -458,7 +458,14 @@
     "bulkDelete_other": "Eliminar {{count}} despeses",
     "bulkBack": "Enrere",
     "bulkDone_one": "{{count}} despesa eliminada",
-    "bulkDone_other": "{{count}} despeses eliminades"
+    "bulkDone_other": "{{count}} despeses eliminades",
+    "importColumns": "Columnes utilitzades",
+    "importColName": "Nom",
+    "importColAmount": "Import",
+    "importColDate": "Data",
+    "importColToday": "Avui (sense columna de data)",
+    "importColNone": "Tria una columna",
+    "importPickHint": "Tria tu les columnes:"
   },
   "cat": {
     "supermarket": "Supermercat",

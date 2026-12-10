@@ -458,7 +458,14 @@
     "bulkDelete_other": "Delete {{count}} expenses",
     "bulkBack": "Back",
     "bulkDone_one": "{{count}} expense deleted",
-    "bulkDone_other": "{{count}} expenses deleted"
+    "bulkDone_other": "{{count}} expenses deleted",
+    "importColumns": "Columns used",
+    "importColName": "Name",
+    "importColAmount": "Amount",
+    "importColDate": "Date",
+    "importColToday": "Today (no date column)",
+    "importColNone": "Choose a column",
+    "importPickHint": "Pick the columns yourself:"
   },
   "cat": {
     "supermarket": "Supermarket",

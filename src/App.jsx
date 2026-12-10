@@ -988,12 +988,14 @@ export default function App() {
       setImportState({ step: "error", code: err?.code === "size" || err?.code === "format" ? err.code : "read" });
     }
   }
-  async function importRows(rows) {
+  // override: the columns the person picked in the preview ({ name, amount, date })
+  async function importRows(rows, override = null) {
     setImportState({ step: "reading" });
     const labels = Object.fromEntries(Object.keys(CATEGORY_BY_ID).map((id) => [id, t("cat." + id)]));
-    const res = toExpenses(rows, { existing: items, defaultCurrency: currency, labels });
-    if (res.error) { setImportState({ step: "error", code: res.error }); return; }
-    if (!res.rows.length) { setImportState({ step: "error", code: res.skipped.duplicates ? "allThere" : "empty" }); return; }
+    const res = toExpenses(rows, { existing: items, defaultCurrency: currency, labels, override });
+    const mapping = { raw: rows, columns: res.columns || [], cols: res.cols || {} };
+    if (res.error) { setImportState({ step: "error", code: res.error, ...mapping }); return; }
+    if (!res.rows.length) { setImportState({ step: "error", code: res.skipped.duplicates ? "allThere" : "empty", ...mapping }); return; }
     // Spendings we couldn't place: Luna, in batches of SORT_BATCH names
     const unknown = [...new Set(res.rows.filter((r) => !r.category).map((r) => r.name))].slice(0, SORT_MAX);
     if (unknown.length && !isOffline()) {
@@ -1011,7 +1013,7 @@ export default function App() {
       res.rows.forEach((r) => { if (!r.category && map[r.name]) r.category = map[r.name]; });
     }
     res.rows.forEach((r) => { if (!r.category) r.category = "other"; });
-    setImportState({ step: "preview", rows: res.rows, skipped: res.skipped });
+    setImportState({ step: "preview", rows: res.rows, skipped: res.skipped, ...mapping });
   }
   async function confirmImport() {
     const rows = importState?.rows || [];
@@ -1347,7 +1349,8 @@ export default function App() {
       {importState && (
         <ImportSheet state={importState} scope={activeList} onClose={() => setImportState(null)}
           onConfirm={confirmImport} onPickAgain={pickSpreadsheet}
-          onPickSheet={(sheet) => importRows(sheet.rows).catch(() => setImportState({ step: "error", code: "read" }))} />
+          onPickSheet={(sheet) => importRows(sheet.rows).catch(() => setImportState({ step: "error", code: "read" }))}
+          onColumns={(override) => importRows(importState.raw, override).catch(() => setImportState({ step: "error", code: "read" }))} />
       )}
       {(expenseDraft || expenseQueue.length > 0) && (() => {
         const d = expenseDraft || expenseQueue[0];
