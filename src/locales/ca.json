@@ -465,7 +465,12 @@
     "importColDate": "Data",
     "importColToday": "Avui (sense columna de data)",
     "importColNone": "Tria una columna",
-    "importPickHint": "Tria tu les columnes:"
+    "importPickHint": "Tria tu les columnes:",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes següent",
+    "vsMorePrev": "{{pct}}% més que el mes anterior",
+    "vsLessPrev": "{{pct}}% menys que el mes anterior",
+    "vsSamePrev": "Igual que el mes anterior"
   },
   "cat": {
     "supermarket": "Supermercat",

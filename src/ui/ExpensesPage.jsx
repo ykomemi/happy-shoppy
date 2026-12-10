@@ -50,31 +50,70 @@ function useDayLabel() {
 export const typeLabel = (t, type) => (type === "online" ? t("expenses.online") : type === "instore" ? t("expenses.instore") : null);
 
 // ─── summary card ────────────────────────────────────────────────────────────
-function MonthSummary({ items, currency, onStats }) {
-  const { t } = useTranslation();
+const keyDate = (k) => new Date(Math.floor(k / 12), k % 12, 15);
+
+// The month card: ‹ month › to move between months (or swipe the card: right = back), this month by default
+function MonthSummary({ items, currency, onStats, month, onMonth, first }) {
+  const { t, i18n } = useTranslation();
   const money = useMoney();
-  const now = new Date();
-  const last = new Date(now.getFullYear(), now.getMonth() - 1, 15);
-  const thisMonth = monthTotal(items, currency, now);
-  const lastMonth = monthTotal(items, currency, last);
-  const count = items.filter((it) => monthKey(spentAt(it)) === monthKey(now)).length;
+  const nowKey = monthKey(new Date());
+  const k = month ?? nowKey;
+  const total = monthTotal(items, currency, keyDate(k));
+  const before = monthTotal(items, currency, keyDate(k - 1));
+  const count = items.filter((it) => monthKey(spentAt(it)) === k).length;
+  const name = (() => { const s = new Intl.DateTimeFormat(i18n.language || "en", { month: "long", year: "numeric" }).format(keyDate(k)); return s.charAt(0).toUpperCase() + s.slice(1); })();
+  const canBack = onMonth && first != null && k > first, canFwd = onMonth && k < nowKey;
   let vs = null;
-  if (lastMonth > 0) {
-    const pct = Math.round(((thisMonth - lastMonth) / lastMonth) * 100);
-    vs = pct === 0 ? t("expenses.vsSame") : pct > 0 ? t("expenses.vsMore", { pct }) : t("expenses.vsLess", { pct: -pct });
+  if (before > 0 && total > 0) {
+    const pct = Math.round(((total - before) / before) * 100);
+    const sfx = k === nowKey ? "" : "Prev"; // "than last month" vs "than the month before"
+    vs = pct === 0 ? t("expenses.vsSame" + sfx) : pct > 0 ? t("expenses.vsMore" + sfx, { pct }) : t("expenses.vsLess" + sfx, { pct: -pct });
   }
+  // swipe: the card follows the finger sideways; past 60px it changes month
+  const drag = useRef(null);
+  const [dx, setDx] = useState(0);
+  const [enter, setEnter] = useState("");
+  const go = (to, dir) => { if (!onMonth) return; setEnter(dir); onMonth(to); };
+  const handlers = onMonth ? {
+    onPointerDown: (e) => { if (e.target.closest("button")) return; drag.current = { x: e.clientX, y: e.clientY, on: false }; },
+    onPointerMove: (e) => {
+      const d = drag.current; if (!d) return;
+      const mx = e.clientX - d.x, my = e.clientY - d.y;
+      if (!d.on) { if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.3) { d.on = true; e.currentTarget.setPointerCapture?.(e.pointerId); } else if (Math.abs(my) > 10) { drag.current = null; return; } else return; }
+      const blocked = (mx > 0 && !canBack) || (mx < 0 && !canFwd);
+      setDx(blocked ? mx * 0.2 : mx * 0.7);
+    },
+    onPointerUp: (e) => {
+      const d = drag.current; drag.current = null; if (!d?.on) return;
+      const mx = e.clientX - d.x;
+      setDx(0);
+      if (mx > 60 && canBack) go(k - 1, "from-left");
+      else if (mx < -60 && canFwd) go(k + 1, "from-right");
+    },
+    onPointerCancel: () => { drag.current = null; setDx(0); },
+  } : {};
   return (
-    <div className="spend-card" aria-live="polite">
+    <div className={"spend-card" + (onMonth ? " swipeable" : "") + (dx ? " dragging" : "")} aria-live="polite" {...handlers}
+      style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
       {onStats && (
         <button type="button" className="spend-stats" onClick={onStats} aria-label={t("expenses.openStats")}>
           <Icon.Stats />
         </button>
       )}
-      <div className="spend-label">{t("expenses.spentThisMonth")}</div>
-      <div className="spend-total">{money(thisMonth, currency)}</div>
-      <div className="spend-meta">
-        <span>{t("expenses.count", { count })}</span>
-        {vs && <span className={"spend-vs" + (thisMonth > lastMonth ? " up" : "")}>{vs}</span>}
+      <div key={k} className={"spend-body " + enter} onAnimationEnd={() => setEnter("")}>
+        {onMonth ? (
+          <div className="month-nav">
+            <button type="button" className="month-step" onClick={() => go(k - 1, "from-left")} disabled={!canBack} aria-label={t("expenses.prevMonth")}><Icon.Back /></button>
+            <span className="month-name">{name}</span>
+            <button type="button" className="month-step" onClick={() => go(k + 1, "from-right")} disabled={!canFwd} aria-label={t("expenses.nextMonth")}><Icon.Next /></button>
+          </div>
+        ) : <div className="spend-label">{t("expenses.spentThisMonth")}</div>}
+        <div className="spend-total">{money(total, currency)}</div>
+        <div className="spend-meta">
+          <span>{t("expenses.count", { count })}</span>
+          {vs && <span className={"spend-vs" + (total > before ? " up" : "")}>{vs}</span>}
+          {onMonth && k !== nowKey && <button type="button" className="month-today" onClick={() => go(nowKey, "from-right")}>{t("expenses.thisMonth")}</button>}
+        </div>
       </div>
     </div>
   );
@@ -109,10 +148,15 @@ function ExpenseRow({ item, onOpen, onDelete, removing, isNew, family }) {
 
 // ─── page ────────────────────────────────────────────────────────────────────
 export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack, onMore, onOpen, onDelete, onStats, currency, removingId, newItemId }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dayLabel = useDayLabel();
   const family = activeList === "family";
-  const sorted = useMemo(() => [...items].sort((a, b) => spentAt(b) - spentAt(a)), [items]);
+  const nowKey = monthKey(new Date());
+  const [month, setMonth] = useState(nowKey); // the month on the card; the list shows the same month
+  const first = useMemo(() => (items.length ? Math.min(nowKey, ...items.map((it) => monthKey(spentAt(it)))) : nowKey), [items, nowKey]);
+  // a new expense (added today) brings you back to this month
+  useEffect(() => { if (newItemId) setMonth(nowKey); }, [newItemId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sorted = useMemo(() => items.filter((it) => monthKey(spentAt(it)) === month).sort((a, b) => spentAt(b) - spentAt(a)), [items, month]);
   const groups = useMemo(() => {
     const out = [];
     for (const it of sorted) {
@@ -147,7 +191,8 @@ export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack
         </>
       ) : (
         <>
-          <MonthSummary items={items} currency={currency} onStats={onStats} />
+          <MonthSummary items={items} currency={currency} onStats={onStats} month={month} onMonth={setMonth} first={first} />
+          {groups.length === 0 && <p className="month-empty">{t("expenses.noneInMonth", { month: new Intl.DateTimeFormat(i18n.language || "en", { month: "long", year: "numeric" }).format(keyDate(month)) })}</p>}
           {groups.map((g) => {
             const dayTotal = g.items.filter((i) => (i.currency || "EUR") === currency).reduce((s, i) => s + (Number(i.amount) || 0), 0);
             return (

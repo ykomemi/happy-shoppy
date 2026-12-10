@@ -465,7 +465,12 @@
     "importColDate": "Date",
     "importColToday": "Today (no date column)",
     "importColNone": "Choose a column",
-    "importPickHint": "Pick the columns yourself:"
+    "importPickHint": "Pick the columns yourself:",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "vsMorePrev": "{{pct}}% more than the month before",
+    "vsLessPrev": "{{pct}}% less than the month before",
+    "vsSamePrev": "Same as the month before"
   },
   "cat": {
     "supermarket": "Supermarket",
