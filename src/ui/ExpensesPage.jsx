@@ -426,7 +426,33 @@ export function BulkDeleteSheet({ items, scope, currency, onClose, onConfirm }) 
 }
 
 // ─── import from a spreadsheet: reading → (sorting) → preview → add ─────────
-export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain, onPickSheet }) {
+// Which column is the name, the amount and the date: shown in the preview, changeable
+function ColumnPickers({ state, onColumns }) {
+  const { t } = useTranslation();
+  if (!state.columns?.length || !onColumns) return null;
+  const cols = state.cols || {};
+  const pick = (k, v) => onColumns({ name: cols.name ?? null, amount: cols.amount ?? cols.debit ?? null, date: cols.date ?? null, [k]: Number(v) });
+  const row = (k, label, value) => (
+    <label className="col-pick" key={k}>
+      <span>{label}</span>
+      <select value={value ?? -1} onChange={(e) => pick(k, e.target.value)} aria-label={label}>
+        {k === "date" && <option value={-1}>{t("expenses.importColToday")}</option>}
+        {value == null && k !== "date" && <option value={-1}>{t("expenses.importColNone")}</option>}
+        {state.columns.map((c) => <option key={c.index} value={c.index}>{c.title}{c.sample ? " (" + c.sample + ")" : ""}</option>)}
+      </select>
+    </label>
+  );
+  return (
+    <details className="col-picks" open={state.step !== "preview" || undefined}>
+      <summary>{t("expenses.importColumns")}</summary>
+      {row("name", t("expenses.importColName"), cols.name)}
+      {row("amount", t("expenses.importColAmount"), cols.amount ?? cols.debit)}
+      {row("date", t("expenses.importColDate"), cols.date)}
+    </details>
+  );
+}
+
+export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain, onPickSheet, onColumns }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || "en";
   const money = useMoney();
@@ -481,6 +507,9 @@ export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain, onP
               <div className="big" aria-hidden>📄</div>
               <h2>{t("expenses.importCant")}</h2>
               <p>{t("expenses.importErr." + (state.code || "columns"))}</p>
+              {state.columns?.length > 0 && state.code !== "format" && state.code !== "size" && (
+                <div className="import-fix"><p className="import-hint">{t("expenses.importPickHint")}</p><ColumnPickers state={state} onColumns={onColumns} /></div>
+              )}
               <div className="sheet-actions">
                 <button className="btn primary" onClick={() => close(onPickAgain)}><Icon.Table style={{ width: 19, height: 19 }} />{t("expenses.importAnother")}</button>
                 <button className="btn plain" onClick={() => close()}>{t("clear.cancel")}</button>
@@ -495,6 +524,7 @@ export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain, onP
                 {Object.entries(totals).map(([cur, n]) => <span key={cur}>{t("expenses.importTotal", { amount: money(n, cur) })}</span>)}
               </p>
               {skippedLines.length > 0 && <p className="import-skipped">{skippedLines.join(". ")}.</p>}
+              <ColumnPickers state={state} onColumns={onColumns} />
               <div className="import-list">
                 {rows.slice(0, SHOW).map((r, i) => {
                   const cat = categoryOf(r.category);
