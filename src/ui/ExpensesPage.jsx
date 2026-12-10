@@ -373,6 +373,58 @@ export function ExpenseDetail({ item, onClose, onEdit, onDelete, onMove, scope }
   );
 }
 
+// ─── delete many: a month or everything, then confirm ───────────────────────
+export function BulkDeleteSheet({ items, scope, currency, onClose, onConfirm }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language || "en";
+  const money = useMoney();
+  const [pick, setPick] = useState(null); // { label, ids, total }
+  const monthName = (k) => { const s = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(new Date(Math.floor(k / 12), k % 12, 1)); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const sum = (list) => list.filter((i) => (i.currency || "EUR") === currency).reduce((a, i) => a + (Number(i.amount) || 0), 0);
+  const months = useMemo(() => {
+    const by = new Map();
+    for (const it of items) { const k = monthKey(spentAt(it)); if (!by.has(k)) by.set(k, []); by.get(k).push(it); }
+    return [...by.entries()].sort((a, b) => b[0] - a[0]).map(([k, list]) => ({ k, label: monthName(k), ids: list.map((i) => i.id), total: sum(list) }));
+  }, [items, lang, currency]); // eslint-disable-line react-hooks/exhaustive-deps
+  const all = { label: t("expenses.bulkAll"), ids: items.map((i) => i.id), total: sum(items), all: true };
+  return (
+    <Sheet onClose={onClose} label={t("expenses.bulkTitle")}>
+      {(close) => !pick ? (
+        <div className="bulk-sheet">
+          <h2 className="import-title">{t("expenses.bulkTitle")}</h2>
+          <p className="import-sub">{t("expenses.bulkPick")}</p>
+          <div className="group bulk-list">
+            {months.map((m) => (
+              <button key={m.k} className="cell" onClick={() => setPick(m)}>
+                <span className="cell-label">{m.label}</span>
+                <span className="cell-value">{t("expenses.count", { count: m.ids.length })}, {money(m.total, currency)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="group bulk-list">
+            <button className="cell bulk-all" onClick={() => setPick(all)}>
+              <Icon.Trash style={{ width: 19, height: 19 }} />
+              <span className="cell-label">{all.label}</span>
+              <span className="cell-value">{t("expenses.count", { count: all.ids.length })}</span>
+            </button>
+          </div>
+          <div className="sheet-actions"><button className="btn plain" onClick={() => close()}>{t("clear.cancel")}</button></div>
+        </div>
+      ) : (
+        <div className="bulk-sheet confirm">
+          <div className="big" aria-hidden>🗑️</div>
+          <h2>{pick.all ? t("expenses.bulkConfirmAll", { count: pick.ids.length }) : t("expenses.bulkConfirmMonth", { count: pick.ids.length, month: pick.label })}</h2>
+          <p>{t("expenses.bulkTotal", { amount: money(pick.total, currency) })} {t("expenses.bulkNoUndo")}{scope === "family" ? " " + t("expenses.bulkFamily") : ""}</p>
+          <div className="sheet-actions">
+            <button className="btn danger" onClick={() => close(() => onConfirm(pick.ids))}>{t("expenses.bulkDelete", { count: pick.ids.length })}</button>
+            <button className="btn plain" onClick={() => setPick(null)}>{t("expenses.bulkBack")}</button>
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
 // ─── import from a spreadsheet: reading → (sorting) → preview → add ─────────
 export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain, onPickSheet }) {
   const { t, i18n } = useTranslation();

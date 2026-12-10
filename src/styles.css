@@ -1171,3 +1171,14 @@ select.f-input:invalid, select.f-input option[value=""] { color: var(--muted); }
 .note-row.done .row-name { text-decoration: line-through; color: var(--muted); }
 /* launch: the first screen appears at once (no slide-in until main.jsx marks the app as booted) */
 html:not(.booted) .page { animation: none; }
+
+/* expenses: delete many */
+.bulk-list { margin: 14px 0 0; max-height: 44vh; overflow-y: auto; overscroll-behavior: contain; }
+.bulk-list .cell-value { font-variant-numeric: tabular-nums; }
+.bulk-all { color: var(--danger); gap: 12px; }
+.bulk-all .cell-value { color: var(--danger); opacity: .8; }
+.bulk-sheet.confirm { text-align: center; padding: 6px 6px 0; }
+.bulk-sheet.confirm .big { font-size: 44px; line-height: 1; margin-bottom: 10px; }
+.bulk-sheet.confirm h2 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 500; font-size: 21px; text-wrap: balance; }
+.bulk-sheet.confirm p { margin: 0 auto 18px; max-width: 36ch; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.menu-item.danger, .menu-item.danger svg { color: var(--danger); }
