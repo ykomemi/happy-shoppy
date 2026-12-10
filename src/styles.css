@@ -1194,3 +1194,20 @@ html:not(.booted) .page { animation: none; }
 .col-pick select { width: 100%; min-width: 0; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--surface); font: inherit; font-size: 14.5px; color: inherit; }
 .import-fix { margin: 0 0 16px; text-align: left; }
 .import-hint { margin: 0 4px 4px !important; max-width: none !important; font-size: 14px !important; }
+
+/* expenses: move between months on the card */
+.spend-card.swipeable { touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .25s var(--ease-out); }
+.spend-card.dragging { transition: none; }
+.month-nav { display: flex; align-items: center; gap: 2px; margin: -8px 0 2px -10px; padding-right: 44px; }
+.month-name { font-size: 16px; font-weight: 600; color: var(--muted); padding: 0 2px; }
+.month-step { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--accent-text); background: none; border: 0; padding: 0; }
+.month-step svg { width: 20px; height: 20px; }
+.month-step:disabled { opacity: .25; }
+.month-step:active:not(:disabled) { background: var(--accent-soft); }
+.month-today { padding: 4px 11px; border-radius: 999px; border: 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent-text); background: var(--accent-soft); }
+.spend-body.from-left { animation: monthFromLeft .28s var(--ease-out); }
+.spend-body.from-right { animation: monthFromRight .28s var(--ease-out); }
+@keyframes monthFromLeft { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes monthFromRight { from { opacity: 0; transform: translateX(24px); } }
+.month-empty { margin: 18px 24px; color: var(--muted); font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .spend-body.from-left, .spend-body.from-right { animation: none; } }
