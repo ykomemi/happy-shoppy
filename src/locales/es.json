@@ -323,7 +323,10 @@
     "clearDoneTitle": "¿Eliminar todas las notas hechas?",
     "clearDoneSub": "Desaparecerán para todos los que comparten esta lista.",
     "cleared_one": "Eliminada {{count}} nota",
-    "cleared_other": "Eliminadas {{count}} notas"
+    "cleared_other": "Eliminadas {{count}} notas",
+    "urgent": "Urgente",
+    "viewList": "Vista de lista",
+    "viewCards": "Vista de tarjetas"
   },
   "offline": {
     "status": "Sin conexión, los cambios se sincronizarán",

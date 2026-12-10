@@ -323,7 +323,10 @@
     "clearDoneTitle": "Vols eliminar totes les notes fetes?",
     "clearDoneSub": "Desapareixeran per a tothom que comparteix aquesta llista.",
     "cleared_one": "Eliminada {{count}} nota",
-    "cleared_other": "Eliminades {{count}} notes"
+    "cleared_other": "Eliminades {{count}} notes",
+    "urgent": "Urgent",
+    "viewList": "Vista de llista",
+    "viewCards": "Vista de targetes"
   },
   "offline": {
     "status": "Sense connexió, els canvis se sincronitzaran",

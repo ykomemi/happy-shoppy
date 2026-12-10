@@ -323,7 +323,10 @@
     "clearDoneTitle": "Delete all done notes?",
     "clearDoneSub": "They'll be gone for everyone who shares this list.",
     "cleared_one": "Deleted {{count}} note",
-    "cleared_other": "Deleted {{count}} notes"
+    "cleared_other": "Deleted {{count}} notes",
+    "urgent": "Urgent",
+    "viewList": "List view",
+    "viewCards": "Card view"
   },
   "offline": {
     "status": "Offline, changes will sync",

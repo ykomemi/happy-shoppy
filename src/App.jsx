@@ -10,7 +10,7 @@ import { ListPage, Composer, TemplateChips } from "./ui/ListPage";
 import { HomePage } from "./ui/HomePage";
 import { canRecord, startRecorder, blobToBase64, transcribePrompt } from "./voice";
 import { OverviewPage, LAST_LIST_KEY } from "./ui/OverviewPage";
-import { NotesPage, NoteEditor, NotesHistory, splitNote } from "./ui/NotesPage";
+import { NotesPage, NoteEditor, NotesHistory, splitNote, loadNotesView, saveNotesView } from "./ui/NotesPage";
 import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseStats, ImportSheet } from "./ui/ExpensesPage";
 import { readSheets, toExpenses, categoryPrompt, parseCategoryReply, SORT_BATCH, SORT_MAX } from "./importExpenses";
 import {
@@ -182,6 +182,7 @@ export default function App() {
   const [sheet, setSheet] = useState(null); // "more" | "clear" | "move" | "clearHistory" | "templates"
   const [editingNote, setEditingNote] = useState(null);
   const [expenseDetail, setExpenseDetail] = useState(null);   // item shown in the detail sheet
+  const [notesView, setNotesView] = useState(loadNotesView);  // "cards" | "list", switched from the ⋯ menu
   const [importState, setImportState] = useState(null);      // spreadsheet import: { step, rows, skipped, code }
   const sheetFileRef = useRef();
   const [expenseDraft, setExpenseDraft] = useState(null);     // new / edited / AI-read expense
@@ -591,7 +592,8 @@ export default function App() {
 
   // Notes: title in name, description in note
   async function saveNote(f) {
-    const fields = { note: f.description || null, remind_at: f.remind_at || null };
+    // "urgent" lives in the note's tag field (category), which notes don't otherwise use
+    const fields = { note: f.description || null, remind_at: f.remind_at || null, category: f.urgent ? "urgent" : null };
     if (f.id) { await updateItem(f.id, { name: f.title, ...fields }); showToast(t('notes.saved')); return; }
     const data = await dbAddItem(f.title, "", "📝", fields);
     if (data?.id) { setNewItemId(data.id); setTimeout(() => setNewItemId(null), 600); }
@@ -1147,6 +1149,7 @@ export default function App() {
         )}
         {kind === "notes" && page === "list" && (
           <NotesPage
+            view={notesView}
             activeList={activeList} onToggleScope={toggleScope}
             items={items} booting={booting}
             onBack={goBack} onMore={() => setSheet("more")}
@@ -1197,7 +1200,7 @@ export default function App() {
         {kind === "notes" && page === "history" && (
           <NotesHistory activeList={activeList} items={items} onBack={goBack}
             onOpen={setEditingNote} onToggle={toggleNote} onDelete={deleteItem}
-            onClearDone={() => setSheet("clearDoneNotes")} removingId={removingId} />
+            onClearDone={() => setSheet("clearDoneNotes")} removingId={removingId} view={notesView} />
         )}
         {kind && kind !== "notes" && kind !== "ideas" && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} scope={activeList} onToggleScope={toggleScope} />}
         {page === "settings" && (
@@ -1248,6 +1251,11 @@ export default function App() {
                 {kind === "holidays" && <button className="menu-item" onClick={() => close(() => setSheet("places"))}><Icon.Flag />{t('holidays.places')}</button>}
                 {kind !== "birthdays" && kind !== "holidays" && <button className="menu-item" onClick={() => close(pickFromGallery)}><Icon.Image />{kind === "expenses" ? t('expenses.fromGallery') : t('list.fromGallery')}</button>}
                 {kind === "expenses" && <button className="menu-item" onClick={() => close(pickSpreadsheet)}><Icon.Table />{t('expenses.importMenu')}</button>}
+                {kind === "notes" && (
+                  <button className="menu-item" onClick={() => close(() => { const v = notesView === "list" ? "cards" : "list"; setNotesView(v); saveNotesView(v); })}>
+                    {notesView === "list" ? <Icon.Today /> : <Icon.List />}{notesView === "list" ? t('notes.viewCards') : t('notes.viewList')}
+                  </button>
+                )}
                 {(kind === "holidays" ? hday.entries.length > 0 : items.length > 0) && <button className="menu-item" onClick={() => close(shareList)}><Icon.Share />{t('list.share')}</button>}
                 {kind === "travel" && (
                   <button className="menu-item" onClick={() => close(() => setSheet("templates"))}><Icon.Template />{t('travel.addTemplate')}</button>

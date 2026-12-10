@@ -4,6 +4,7 @@ import { Icon } from "./icons";
 import { Swipeable } from "./ItemRow";
 import { Sheet } from "./Sheet";
 import { TopBar, NetStatus, FamilyToggle, MoreButton, SkeletonRows, firstName } from "./ListPage";
+import { isUrgent } from "../kinds";
 
 // ─── date helpers ────────────────────────────────────────────────────────────
 const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -67,7 +68,7 @@ function NoteCard({ note, onOpen, onToggle, onDelete, removing, isNew, family })
       deleteLabel={t("list.delete")}
       removing={removing} isNew={isNew}
       wrapClass="note-wrap"
-      className={"note-card" + (note.done ? " done" : "")}
+      className={"note-card" + (note.done ? " done" : "") + (isUrgent(note) ? " urgent" : "")}
       role="button"
       onKeyDown={(e) => { if (e.key === "Enter") onOpen(note); }}
     >
@@ -75,7 +76,7 @@ function NoteCard({ note, onOpen, onToggle, onDelete, removing, isNew, family })
         onClick={(e) => { e.stopPropagation(); onDelete(note.id); }}>
         <Icon.X />
       </button>
-      <div className="note-title">{title}</div>
+      <div className="note-title">{isUrgent(note) && <UrgentMark />}{title}</div>
       {description && <div className="note-desc">{description}</div>}
       <div className="note-foot">
         <button type="button" className={"check" + (note.done ? " on" : "")} role="checkbox" aria-checked={!!note.done}
@@ -91,6 +92,65 @@ function NoteCard({ note, onOpen, onToggle, onDelete, removing, isNew, family })
         </span>
       </div>
     </Swipeable>
+  );
+}
+
+// Red "!" before an urgent note's title
+function UrgentMark() {
+  const { t } = useTranslation();
+  return <span className="urgent-mark" role="img" aria-label={t("notes.urgent")} title={t("notes.urgent")}>!</span>;
+}
+
+// List view: one note per row, title and the first line of the description
+function NoteRow({ note, onOpen, onToggle, onDelete, removing, isNew, family }) {
+  const { t } = useTranslation();
+  const fmt = useFmt();
+  const { title, description } = splitNote(note);
+  const remind = note.remind_at && new Date(note.remind_at) > new Date() && !note.done;
+  const who = family && note.added_by && note.added_by !== "Someone" ? firstName(note.added_by) : null;
+  return (
+    <Swipeable
+      onTap={() => onOpen(note)}
+      onDelete={() => onDelete(note.id)}
+      deleteLabel={t("list.delete")}
+      removing={removing} isNew={isNew}
+      className={"row note-row" + (note.done ? " done" : "") + (isUrgent(note) ? " urgent" : "")}
+      role="button"
+      onKeyDown={(e) => { if (e.key === "Enter") onOpen(note); }}
+    >
+      <button type="button" className={"check" + (note.done ? " on" : "")} role="checkbox" aria-checked={!!note.done}
+        aria-label={note.done ? t("notes.markOpen", { title }) : t("notes.markDone", { title })}
+        onClick={(e) => { e.stopPropagation(); onToggle(note.id); if (navigator.vibrate) navigator.vibrate(8); }}>
+        <Icon.Check />
+      </button>
+      <span className="row-text">
+        <span className="row-name">{isUrgent(note) && <UrgentMark />}{title}</span>
+        {description && <span className="note-row-desc">{description.split("\n")[0]}</span>}
+        <span className="row-meta">
+          {remind ? <span className="note-bell"><Icon.Bell style={{ width: 13, height: 13 }} />{fmt.remind(note.remind_at)}</span> : fmt.dayLabel(note.created_at)}
+          {who && ", " + who}
+        </span>
+      </span>
+      <button type="button" className="row-x" aria-label={t("notes.deleteNamed", { title })}
+        onClick={(e) => { e.stopPropagation(); onDelete(note.id); }}>
+        <Icon.X />
+      </button>
+    </Swipeable>
+  );
+}
+
+// Cards or list, remembered on the phone; switched from the ⋯ menu, both pages follow it
+const VIEW_KEY = "notesView";
+export function loadNotesView() { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "cards"; } catch { return "cards"; } }
+export function saveNotesView(v) { try { localStorage.setItem(VIEW_KEY, v); } catch { /* storage blocked */ } }
+// Urgent notes first, then newest
+const byUrgency = (a, b) => (isUrgent(b) - isUrgent(a)) || (new Date(b.created_at) - new Date(a.created_at));
+
+function NoteList({ notes, ...rest }) {
+  return (
+    <div className="group note-list">
+      {notes.map((n) => <NoteRow key={n.id} note={n} {...rest} removing={n.id === rest.removingId} isNew={n.id === rest.newItemId} />)}
+    </div>
   );
 }
 
@@ -116,11 +176,12 @@ function NoteBoard({ notes, ...rest }) {
 }
 
 // ─── page: open notes (checked ones live in History) ────────────────────────
-export function NotesPage({ activeList, onToggleScope, items, booting, onBack, onMore, onOpen, onToggle, onDelete, removingId, newItemId }) {
+export function NotesPage({ activeList, onToggleScope, items, booting, onBack, onMore, onOpen, onToggle, onDelete, removingId, newItemId, view = "cards" }) {
   const { t } = useTranslation();
   const family = activeList === "family";
-  const open = useMemo(() => items.filter((n) => !n.done).sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), [items]);
+  const open = useMemo(() => items.filter((n) => !n.done).sort(byUrgency), [items]);
   const doneCount = items.length - open.length;
+  const Notes = view === "list" ? NoteList : NoteBoard;
   return (
     <div className="page">
       <TopBar
@@ -139,7 +200,7 @@ export function NotesPage({ activeList, onToggleScope, items, booting, onBack, o
           <p>{doneCount ? t("notes.allDoneSub") : family ? t("kinds.notes.emptyFamilySub") : t("kinds.notes.emptyMySub")}</p>
         </div>
       ) : (
-        <NoteBoard notes={open} family={family} onOpen={onOpen} onToggle={onToggle} onDelete={onDelete}
+        <Notes notes={open} family={family} onOpen={onOpen} onToggle={onToggle} onDelete={onDelete}
           removingId={removingId} newItemId={newItemId} />
       )}
     </div>
@@ -147,10 +208,11 @@ export function NotesPage({ activeList, onToggleScope, items, booting, onBack, o
 }
 
 // ─── History tab: checked notes; uncheck to bring one back ──────────────────
-export function NotesHistory({ activeList, items, onBack, onOpen, onToggle, onDelete, onClearDone, removingId }) {
+export function NotesHistory({ activeList, items, onBack, onOpen, onToggle, onDelete, onClearDone, removingId, view = "cards" }) {
   const { t } = useTranslation();
   const done = useMemo(() => items.filter((n) => n.done)
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at)), [items]);
+  const Notes = view === "list" ? NoteList : NoteBoard;
   return (
     <div className="page">
       <TopBar title={t("kinds.notes.historyTitle")} onBack={onBack} />
@@ -165,7 +227,7 @@ export function NotesHistory({ activeList, items, onBack, onOpen, onToggle, onDe
           <div className="section-head"><span>{t("notes.doneCount", { count: done.length })}</span>
             <button className="link-btn danger-link" onClick={onClearDone}>{t("notes.clearDone")}</button>
           </div>
-          <NoteBoard notes={done} family={activeList === "family"} onOpen={onOpen} onToggle={onToggle} onDelete={onDelete}
+          <Notes notes={done} family={activeList === "family"} onOpen={onOpen} onToggle={onToggle} onDelete={onDelete}
             removingId={removingId} />
         </>
       )}
@@ -186,6 +248,7 @@ export function NoteEditor({ note, onClose, onSave, onDelete }) {
   const [description, setDescription] = useState(init.description);
   const future = note.remind_at && new Date(note.remind_at) > new Date();
   const [remind, setRemind] = useState(future ? toLocalInput(new Date(note.remind_at)) : "");
+  const [urgent, setUrgent] = useState(note.id ? isUrgent(note) : !!note.urgent);
   const ta = useRef();
   const titleRef = useRef();
   const isNew = !note.id;
@@ -201,6 +264,7 @@ export function NoteEditor({ note, onClose, onSave, onDelete }) {
   const save = (close) => close(() => onSave({
     id: note.id, title: title.trim(), description: description.trim(),
     remind_at: remind ? new Date(remind).toISOString() : null,
+    urgent,
   }));
 
   return (
@@ -231,6 +295,10 @@ export function NoteEditor({ note, onClose, onSave, onDelete }) {
               <button type="button" className="remind-add" onClick={() => setRemind(toLocalInput(tomorrowNine()))}>{t("notes.remindMe")}</button>
             )}
           </div>
+          <label className="switch-row urgent-row">
+            <span className="urgent-label"><span className="urgent-mark" aria-hidden>!</span>{t("notes.urgent")}</span>
+            <input type="checkbox" className="switch danger" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} />
+          </label>
           {!title.trim() && <div className="form-hint">{t("expenses.required", { fields: t("notes.titleLabel") })}</div>}
           <div className="sheet-actions">
             <button type="submit" className="btn primary" disabled={!title.trim()}>{isNew ? t("notes.add") : t("notes.save")}</button>

@@ -167,14 +167,18 @@ export function voicePrompt(kind, transcript) {
 }
 
 // Notes: a short title and the full description, ready for the review form
-const NOTE_JSON = 'Return ONLY a JSON object, no markdown: {"title":"…","description":"…"}';
+const NOTE_JSON = 'Return ONLY a JSON object, no markdown: {"title":"…","description":"…","urgent":false}';
+const URGENT_RULE = '- urgent: true only if the note itself says it is urgent or important (urgent, urgente, importante, important, ASAP, cuanto antes, as soon as possible, today without fail); otherwise false.\n';
+// words that make a note urgent when there is no AI to ask
+const URGENT_WORDS = /\b(urgent|urgente|urgentemente|importante|important|asap|cuanto antes|lo antes posible|as soon as possible|urgencia)\b/i;
+export const isUrgent = (n) => n?.category === "urgent";
 export function noteVoicePrompt(transcript) {
   return (
     "You are a note-taking assistant. Speech recognition captured this note: \"" + transcript + "\"\n\n" +
     "Think about what the person wants to remember, then:\n" +
     "- title: a short, specific title (2 to 7 words) that says what the note is about, like a task or a subject. No ending period.\n" +
     "- description: the full note, cleaned up: fix punctuation, capitalisation and obvious speech-recognition mistakes. Keep every detail (names, numbers, dates, places). Do not summarise or add anything. If the whole note fits in the title, use an empty string.\n" +
-    LANG_RULE + "\n\n" + NOTE_JSON
+    URGENT_RULE + LANG_RULE + "\n\n" + NOTE_JSON
   );
 }
 export function notePhotoPrompt() {
@@ -182,16 +186,18 @@ export function notePhotoPrompt() {
     "Read the text in this image (handwritten or printed, a whiteboard, a letter, a screenshot or a sign) and turn it into one note.\n" +
     "- title: a short, specific title (2 to 7 words) saying what it is about.\n" +
     "- description: the text, transcribed faithfully in its original language, keeping line breaks and every detail.\n" +
-    'If there is no readable text, return {"title":"","description":""}.\n' + NOTE_JSON
+    URGENT_RULE +
+    'If there is no readable text, return {"title":"","description":"","urgent":false}.\n' + NOTE_JSON
   );
 }
 // Offline / AI-down fallback: first words as the title, everything as the description
 export function localNote(text) {
   const clean = String(text || "").trim().replace(/\s+/g, " ");
-  if (!clean) return { title: "", description: "" };
-  if (clean.length <= 60) return { title: clean.charAt(0).toUpperCase() + clean.slice(1), description: "" };
+  if (!clean) return { title: "", description: "", urgent: false };
+  const urgent = URGENT_WORDS.test(clean);
+  if (clean.length <= 60) return { title: clean.charAt(0).toUpperCase() + clean.slice(1), description: "", urgent };
   const cut = clean.slice(0, 60).replace(/\s+\S*$/, "");
-  return { title: cut.charAt(0).toUpperCase() + cut.slice(1) + "…", description: clean.charAt(0).toUpperCase() + clean.slice(1) };
+  return { title: cut.charAt(0).toUpperCase() + cut.slice(1) + "…", description: clean.charAt(0).toUpperCase() + clean.slice(1), urgent };
 }
 export function parseNote(text) {
   try {
@@ -200,7 +206,8 @@ export function parseNote(text) {
     // models sometimes put real line breaks inside the strings; JSON needs them escaped
     if (m) { try { o = JSON.parse(m[0]); } catch { o = JSON.parse(m[0].replace(/\r?\n/g, "\\n")); } }
     const title = String(o?.title || "").trim(), description = String(o?.description || "").trim();
-    return title || description ? { title: title || localNote(description).title, description } : null;
+    const urgent = o?.urgent === true || o?.urgent === "true";
+    return title || description ? { title: title || localNote(description).title, description, urgent } : null;
   } catch { return null; }
 }
 
