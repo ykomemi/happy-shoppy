@@ -11,7 +11,7 @@ import { HomePage } from "./ui/HomePage";
 import { canRecord, startRecorder, blobToBase64, transcribePrompt } from "./voice";
 import { OverviewPage, LAST_LIST_KEY } from "./ui/OverviewPage";
 import { NotesPage, NoteEditor, NotesHistory, splitNote, loadNotesView, saveNotesView } from "./ui/NotesPage";
-import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseStats, ImportSheet } from "./ui/ExpensesPage";
+import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseStats, ImportSheet, BulkDeleteSheet } from "./ui/ExpensesPage";
 import { readSheets, toExpenses, categoryPrompt, parseCategoryReply, SORT_BATCH, SORT_MAX } from "./importExpenses";
 import {
   guessCategory, guessType, categoryOf, parseTypedExpense, toNumber, fmtMoney, spentAt, monthKey,
@@ -169,7 +169,7 @@ export default function App() {
   const {
     user, authReady, loading, items, history, freshFor,
     addItem: dbAddItem, updateItem, toggleItem, deleteItem: dbDeleteItem, addMany,
-    clearItems, clearAllHistory, restoreHistory, addItemToFamily, login, logout
+    clearItems, clearAllHistory, restoreHistory, addItemToFamily, addManyToFamily, deleteMany, login, logout
   } = useShoppingList(kind && KINDS[kind].privateOnly ? "my" : activeList, kind, familyId);
   const summary = useListSummaries(user, activeList, kind === null, familyId);
   const fam = useFamily(user);
@@ -648,14 +648,16 @@ export default function App() {
 
   async function handleMoveToFamily() {
     const snapshot = [...items];
-    await Promise.all(snapshot.map(item =>
-      addItemToFamily(item.name, item.qty || '', item.emoji || K.emoji, {
+    // 100 per request: moving a few hundred imported expenses takes seconds, not minutes
+    await addManyToFamily(snapshot.map(item => ({
+      name: item.name, qty: item.qty || '', emoji: item.emoji || K.emoji,
+      fields: {
         ...(kind === "notes" && item.created_at ? { created_at: item.created_at } : {}),
         ...(kind === "expenses" ? pickExpense(item) : {}),
         ...(kind === "birthdays" ? pickBirthday(item) : {}),
         ...(kind === "ideas" ? pickIdea(item) : {}),
-      })
-    ));
+      },
+    })));
     persist(myItemsKey(kind), []);
     switchList("family");
     showToast(t('list.moved'));
@@ -1252,6 +1254,7 @@ export default function App() {
                 {kind === "holidays" && <button className="menu-item" onClick={() => close(() => setSheet("places"))}><Icon.Flag />{t('holidays.places')}</button>}
                 {kind !== "birthdays" && kind !== "holidays" && <button className="menu-item" onClick={() => close(pickFromGallery)}><Icon.Image />{kind === "expenses" ? t('expenses.fromGallery') : t('list.fromGallery')}</button>}
                 {kind === "expenses" && <button className="menu-item" onClick={() => close(pickSpreadsheet)}><Icon.Table />{t('expenses.importMenu')}</button>}
+                {kind === "expenses" && items.length > 0 && <button className="menu-item danger" onClick={() => close(() => setSheet("bulkDelete"))}><Icon.Trash />{t('expenses.bulkMenu')}</button>}
                 {kind === "notes" && (
                   <button className="menu-item" onClick={() => close(() => { const v = notesView === "list" ? "cards" : "list"; setNotesView(v); saveNotesView(v); })}>
                     {notesView === "list" ? <Icon.Today /> : <Icon.List />}{notesView === "list" ? t('notes.viewCards') : t('notes.viewList')}
@@ -1335,6 +1338,10 @@ export default function App() {
           onMove={moveExpense}
           scope={activeList}
         />
+      )}
+      {sheet === "bulkDelete" && (
+        <BulkDeleteSheet items={items} scope={activeList} currency={currency} onClose={() => setSheet(null)}
+          onConfirm={(ids) => { deleteMany(ids); showToast(t('expenses.bulkDone', { count: ids.length })); }} />
       )}
       {importState && (
         <ImportSheet state={importState} scope={activeList} onClose={() => setImportState(null)}

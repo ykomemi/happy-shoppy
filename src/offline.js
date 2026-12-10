@@ -63,7 +63,7 @@ export function noteResult(res) {
 }
 
 // ── outbox ──────────────────────────────────────────────────────────────────
-// op: { opId, kind, type: "insert" | "insertMany" | "update" | "delete", row?, rows?, id?, patch? }
+// op: { opId, kind, type: "insert" | "insertMany" | "update" | "delete" | "deleteMany", row?, rows?, id?, ids?, patch? }
 // insertMany carries up to INSERT_CHUNK rows in one request (imports, restoring a list)
 export const pendingOps = (kind) => load(OUTBOX, []).filter((op) => !kind || op.kind === kind);
 
@@ -87,6 +87,9 @@ export function applyOps(rows, ops) {
       out = out.map((r) => (r.id === op.id ? { ...r, ...op.patch } : r));
     } else if (op.type === "delete") {
       out = out.filter((r) => r.id !== op.id);
+    } else if (op.type === "deleteMany") {
+      const gone = new Set(op.ids);
+      out = out.filter((r) => !gone.has(r.id));
     }
   }
   return out;
@@ -104,6 +107,7 @@ async function send(op) {
   if (op.type === "insertMany") return supabase.from("items").upsert(op.rows, { onConflict: "id", ignoreDuplicates: true });
   if (op.type === "update") return supabase.from("items").update(op.patch).eq("id", op.id);
   if (op.type === "delete") return supabase.from("items").delete().eq("id", op.id);
+  if (op.type === "deleteMany") return supabase.from("items").delete().in("id", op.ids);
   return { error: null, status: 200 };
 }
 

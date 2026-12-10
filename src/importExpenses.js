@@ -13,7 +13,7 @@ const norm = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-
 
 const ROLES = {
   date: ["fecha", "fecha operacion", "fecha valor", "f valor", "f operacion", "date", "data", "dia", "day", "transaction date", "booking date", "posted", "fecha contable", "data operacio", "data valor"],
-  name: ["concepto", "descripcion", "description", "nombre", "name", "comercio", "merchant", "detalle", "details", "payee", "beneficiario", "movimiento", "texto", "memo", "establecimiento", "concepte", "descripcio", "item", "gasto", "expense", "title", "titulo"],
+  name: ["concepto", "descripcion", "description", "comercio", "merchant", "detalle", "details", "payee", "beneficiario", "movimiento", "texto", "memo", "establecimiento", "concepte", "descripcio", "observaciones", "mas datos", "comentario", "nombre", "name", "item", "gasto", "expense", "title", "titulo"],
   amount: ["importe", "amount", "cantidad", "monto", "total", "import", "precio", "price", "euros", "eur", "valor", "value", "cost", "coste", "spent", "gastado"],
   debit: ["cargo", "cargos", "debe", "debit", "debito", "withdrawal", "withdrawals", "money out", "paid out", "salida", "carrec"],
   credit: ["abono", "abonos", "haber", "credit", "credito", "deposit", "deposits", "money in", "paid in", "entrada", "ingreso", "ingresos"],
@@ -139,10 +139,13 @@ const valid = (y, mo, d) => {
 function findColumns(rows) {
   // a header row: the first of the top 15 rows that names at least two things we know
   for (let i = 0; i < Math.min(15, rows.length); i++) {
-    const cols = {};
-    rows[i].forEach((h, c) => { const r = roleOf(h); if (r && cols[r] == null) cols[r] = c; });
+    const cols = {}, names = [];
+    rows[i].forEach((h, c) => { const r = roleOf(h); if (r === "name") names.push(c); if (r && cols[r] == null) cols[r] = c; });
     const known = Object.keys(cols).length;
-    if (known >= 2 && (cols.amount != null || cols.debit != null)) return { cols, start: i + 1 };
+    if (known >= 2 && (cols.amount != null || cols.debit != null)) {
+      cols.name = pickDescription(rows[i], rows.slice(i + 1), names, cols);
+      return { cols, start: i + 1 };
+    }
   }
   // no header: guess from the values
   const sample = rows.slice(0, 30);
@@ -164,6 +167,30 @@ function findColumns(rows) {
   }
   if (best >= 0) cols.name = best;
   return cols.amount != null ? { cols, start: 0 } : null;
+}
+
+// Which column says what the money went on. Banks often have several text columns (account holder,
+// concept, more details): prefer the concept-like ones, and never a column that repeats one value
+// on every row (the account holder's name). Unnamed text columns are candidates too.
+const DESC_FIRST = ["concepto", "descripcion", "description", "comercio", "merchant", "establecimiento", "beneficiario", "payee", "detalle", "details", "concepte", "descripcio", "movimiento", "memo", "texto"];
+function pickDescription(header, data, named, cols) {
+  const used = new Set([cols.date, cols.amount, cols.debit, cols.credit, cols.category, cols.currency].filter((c) => c != null));
+  const sample = data.slice(0, 200);
+  const width = Math.max(header.length, ...sample.map((r) => r.length));
+  const candidates = new Set(named);
+  for (let c = 0; c < width; c++) if (!used.has(c) && roleOf(header[c]) == null && !SKIP.some((s) => norm(header[c]).startsWith(s))) candidates.add(c);
+  let best = null, bestScore = -1;
+  for (const c of candidates) {
+    const vals = sample.map((r) => String(r[c] ?? "").trim()).filter((v) => /[a-z]/i.test(v));
+    if (vals.length < sample.length * 0.5) continue;           // mostly empty or numbers
+    const distinct = new Set(vals.map((v) => v.toLowerCase())).size;
+    if (distinct <= 1 || (vals.length >= 6 && distinct / vals.length < 0.2)) continue; // the same text on every row
+    const h = norm(header[c]);
+    const rank = DESC_FIRST.indexOf(h) >= 0 ? 3 : named.includes(c) ? 2 : 1;
+    const score = rank * 1000 + Math.min(999, distinct);
+    if (score > bestScore) { bestScore = score; best = c; }
+  }
+  return best ?? named[0] ?? cols.name;
 }
 
 // Category text in the file → one of ours (by id, by the app's names, or by guessing from the words)

@@ -205,6 +205,24 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
     familyChange({ type: 'delete', id });
   }
 
+  // Many at once (bulk delete): one request per INSERT_CHUNK ids in the family list
+  async function deleteMany(ids) {
+    if (!ids.length) return;
+    if (scope === "my") {
+      const gone = new Set(ids);
+      const updated = load(itemsKey, []).filter(item => !gone.has(item.id));
+      persist(itemsKey, updated);
+      setItems(updated);
+      return;
+    }
+    const ops = [];
+    for (let i = 0; i < ids.length; i += INSERT_CHUNK) ops.push({ type: 'deleteMany', ids: ids.slice(i, i + INSERT_CHUNK) });
+    ops.forEach(op => enqueue({ kind, ...op }));
+    setItems(prev => sortNewest(applyOps(prev, ops)));
+    writeCache(itemsCacheKey(kind), applyOps(readCache(itemsCacheKey(kind)) || [], ops));
+    flush();
+  }
+
   // opts.splitByDay: save one History entry per day the items were added
   // (used once to turn a long-accumulated pile into separate past lists)
   async function clearItems(historyLimit, opts = {}) {
@@ -336,6 +354,19 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
     return row;
   }
 
+  // Many rows into the family list while the page shows my list (Move to family list): chunked like addMany
+  async function addManyToFamily(list) {
+    const rows = list.map(({ fields, ...it }) => ({
+      id: newId(), family_id: familyId, list_type: kind, qty: '', done: false, added_by: by(), done_by: null,
+      created_at: new Date().toISOString(), ...it, ...(fields || {}),
+    }));
+    const ops = [];
+    for (let i = 0; i < rows.length; i += INSERT_CHUNK) ops.push({ type: 'insertMany', rows: rows.slice(i, i + INSERT_CHUNK) });
+    ops.forEach(op => enqueue({ kind, ...op }));
+    writeCache(itemsCacheKey(kind), applyOps(readCache(itemsCacheKey(kind)) || [], ops));
+    flush();
+  }
+
   const login = (provider = 'google') => supabase.auth.signInWithOAuth({
     provider,
     options: { redirectTo: window.location.origin }
@@ -345,8 +376,8 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
 
   return {
     user, authReady, loading, items, history, freshFor,
-    addItem, updateItem, toggleItem, deleteItem, addMany,
-    clearItems, clearHistory, clearAllHistory, restoreHistory, addItemToFamily,
+    addItem, updateItem, toggleItem, deleteItem, deleteMany, addMany,
+    clearItems, clearHistory, clearAllHistory, restoreHistory, addItemToFamily, addManyToFamily,
     login, logout
   };
 }
