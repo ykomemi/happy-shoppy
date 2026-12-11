@@ -224,6 +224,11 @@ export const Icon = {
       <path d="M5 20V13.5M10 20V6M15 20v-8.5M20 20V9" />
     </svg>
   ),
+  Plus: (p) => (
+    <svg {...base} {...p}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  ),
   X: (p) => (
     <svg {...base} {...p}>
       <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />

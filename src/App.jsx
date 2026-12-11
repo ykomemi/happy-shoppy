@@ -30,6 +30,9 @@ import { IdeasPage, IdeasHistory, IdeaDetail, IdeaEditor, PlanSheet } from "./ui
 import { ideaVoicePrompt, ideaPhotoPrompt, planPrompt, parseIdea, localIdea, addToList, useIdeaVotes, tagOf } from "./ideas";
 import { listMembers } from "./family";
 import { HistoryPage } from "./ui/HistoryPage";
+import { TripCard, TripSheet, TripPlanSheet } from "./ui/Trips";
+import { useTrips, NO_TRIP, loadCurrentTrip, saveCurrentTrip, tripPrompt, parseTripReply, TripOfflineError, copyTrips, clearMyTrips, essentialsFor, tripWhen, tripDates, flagOf } from "./trips";
+import { tripWeather } from "./weather";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
 import "./styles.css";
@@ -154,6 +157,7 @@ export default function App() {
   const [input, setInput] = useState("");
   const [scanning, setScanning] = useState(false);
   const [familyId, setFamilyId] = useState(getFamilyId);
+  const stampRef = useRef({}); // travel: new items go into the open trip
   const [recovering, setRecovering] = useState(openedFromRecovery);
   useEffect(() => {
     const onQuota = () => showToast(t('list.aiLimit'));
@@ -170,10 +174,28 @@ export default function App() {
     user, authReady, loading, items, history, freshFor,
     addItem: dbAddItem, updateItem, toggleItem, deleteItem: dbDeleteItem, addMany,
     clearItems, clearAllHistory, restoreHistory, addItemToFamily, addManyToFamily, deleteMany, login, logout
-  } = useShoppingList(kind && KINDS[kind].privateOnly ? "my" : activeList, kind, familyId);
+  } = useShoppingList(kind && KINDS[kind].privateOnly ? "my" : activeList, kind, familyId, stampRef);
   const summary = useListSummaries(user, activeList, kind === null, familyId);
   const fam = useFamily(user);
   useEffect(() => { setFamilyId(fam.family?.id || null); }, [fam.family?.id]);
+
+  // ── trips: the travel list is one list per trip, swiped like the expense months ──
+  const isTravel = kind === "travel";
+  const { trips, createTrip, updateTrip, deleteTrip } = useTrips(user, activeList, familyId, isTravel);
+  const [tripSel, setTripSel] = useState(() => loadCurrentTrip(activeList));
+  useEffect(() => { setTripSel(loadCurrentTrip(activeList)); }, [activeList]);
+  const [tripEdit, setTripEdit] = useState(null);   // {} new trip | trip to edit | { assign: true } name the untitled one
+  const [tripPlan, setTripPlan] = useState(null);   // trip Luna is suggesting for
+  const [tripDel, setTripDel] = useState(null);     // trip waiting for "delete" confirmation
+  const tripIds = new Set(trips.map((tr) => tr.id));
+  const unassigned = isTravel ? items.filter((i) => !i.trip_id || !tripIds.has(i.trip_id)) : [];
+  const tripPages = isTravel ? [...(unassigned.length || !trips.length ? [NO_TRIP] : []), ...trips.map((tr) => tr.id)] : [];
+  const defaultTrip = () => (trips.find((tr) => tripWhen(tr)?.key !== "ended") || trips[trips.length - 1])?.id || NO_TRIP;
+  const curTrip = !isTravel ? null : tripPages.includes(tripSel) ? tripSel : tripPages.includes(defaultTrip()) ? defaultTrip() : tripPages[0];
+  const curTripObj = trips.find((tr) => tr.id === curTrip) || null;
+  const listItems = !isTravel ? items : curTrip === NO_TRIP ? unassigned : items.filter((i) => i.trip_id === curTrip);
+  stampRef.current = isTravel && curTripObj ? { trip_id: curTripObj.id } : {};
+  const pickTrip = (id) => { setTripSel(id); saveCurrentTrip(activeList, id); };
   const [listening, setListening] = useState(false);
   const [toast, setToast] = useState(null);
   const [newItemId, setNewItemId] = useState(null);
@@ -339,15 +361,15 @@ export default function App() {
   const prevAllDone = useRef(false);
   const prevCtx = useRef("");
   useEffect(() => {
-    const total = items.length;
-    const allDone = total > 0 && items.every(i => i.done);
+    const total = listItems.length;
+    const allDone = total > 0 && listItems.every(i => i.done);
     // Only celebrate a tick that completes the list, not opening a list
     // that was already complete (items arrive in more than one step).
-    const ctx = freshFor === activeList + ":" + kind ? freshFor : null;
+    const ctx = freshFor === activeList + ":" + kind ? freshFor + ":" + (curTrip || "") : null;
     if (!ctx || ctx !== prevCtx.current) { prevCtx.current = ctx; prevAllDone.current = allDone; return; }
     if (K?.checklist && allDone && !prevAllDone.current) triggerConfetti();
     prevAllDone.current = allDone;
-  }, [items, freshFor]);
+  }, [listItems, freshFor, curTrip]);
 
   // A list completed on an earlier visit moves to History when it's opened
   // again (keeps the last N, as set in Settings). While you're still on the
@@ -359,6 +381,8 @@ export default function App() {
     const ctx = activeList + ":" + kind;
     if (freshFor !== ctx || archiveCheck.current === ctx) return;
     archiveCheck.current = ctx;
+    // a packed trip stays until its trip is over; only the old single travel list is archived
+    if (kind === "travel" && items.some(i => i.trip_id)) return;
     if (items.length > 0 && items.every(i => i.done)) {
       if (activeList === "family" && isOffline()) return;
       // One-time cleanup: a long-accumulated pile becomes one list per day
@@ -624,7 +648,48 @@ export default function App() {
   }
 
   async function clearAll() {
-    if (await online(() => clearItems(settings.historyLimit))) showToast(t('clear.savedToHistory'));
+    const opts = isTravel ? { only: listItems } : {};
+    if (await online(() => clearItems(settings.historyLimit, opts))) showToast(t('clear.savedToHistory'));
+  }
+
+  // ── trips ──
+  async function saveTrip(edit, fields) {
+    try {
+      if (edit?.id) { await updateTrip(edit.id, fields); showToast(t('trips.saved')); return; }
+      const trip = await createTrip(fields);
+      if (edit?.assign) unassigned.forEach((it) => updateItem(it.id, { trip_id: trip.id }));
+      pickTrip(trip.id);
+      showToast(t('trips.created'));
+      setTripPlan(trip);
+    } catch (e) {
+      console.error(e);
+      showToast(e instanceof TripOfflineError ? t('trips.offline') : t('trips.couldntSave'));
+    }
+  }
+  async function tripAsk(trip) {
+    const l = lang.slice(0, 2);
+    let w = null;
+    try { w = await tripWeather(trip); } catch { /* no weather: Luna goes by the dates */ }
+    const home = loadPlaces()[0]?.country || "ES";
+    const text = await askOpenAI(tripPrompt(trip, w, l, essentialsFor(l), home), 900, "low");
+    return parseTripReply(text);
+  }
+  async function tripAdd(trip, picked) {
+    await addMany(picked.map((x) => ({ name: x.name, emoji: x.emoji || getEmojiFor(x.name, "travel"), fields: { trip_id: trip.id } })));
+    playPop("add");
+    showToast(t('travel.templateAdded', { count: picked.length }));
+  }
+  async function removeTrip(trip) {
+    try {
+      const ids = items.filter((i) => i.trip_id === trip.id).map((i) => i.id);
+      await deleteTrip(trip.id);
+      if (ids.length) await deleteMany(ids);
+      pickTrip("");
+      showToast(t('trips.deleted'));
+    } catch (e) {
+      console.error(e);
+      showToast(e instanceof TripOfflineError ? t('trips.offline') : t('trips.couldntSave'));
+    }
   }
 
   async function restoreList(entry) {
@@ -648,6 +713,11 @@ export default function App() {
 
   async function handleMoveToFamily() {
     const snapshot = [...items];
+    let tripMap = {};
+    if (kind === "travel" && trips.length) {
+      try { tripMap = await copyTrips(trips, "family", familyId, user?.user_metadata?.full_name); }
+      catch (e) { showToast(e instanceof TripOfflineError ? t('trips.offline') : t('trips.couldntSave')); return; }
+    }
     // 100 per request: moving a few hundred imported expenses takes seconds, not minutes
     await addManyToFamily(snapshot.map(item => ({
       name: item.name, qty: item.qty || '', emoji: item.emoji || K.emoji,
@@ -656,14 +726,17 @@ export default function App() {
         ...(kind === "expenses" ? pickExpense(item) : {}),
         ...(kind === "birthdays" ? pickBirthday(item) : {}),
         ...(kind === "ideas" ? pickIdea(item) : {}),
+        ...(tripMap[item.trip_id] ? { trip_id: tripMap[item.trip_id] } : {}),
       },
     })));
     persist(myItemsKey(kind), []);
+    if (kind === "travel") clearMyTrips();
     switchList("family");
     showToast(t('list.moved'));
   }
 
-  function handleCopyToMyList() {
+  async function handleCopyToMyList() {
+    const tripMap = kind === "travel" ? await copyTrips(trips, "my", null, user?.user_metadata?.full_name, { replace: true }) : {};
     const copy = items.map((item, i) => ({
       id: `my-${Date.now()}-${i}`,
       name: item.name,
@@ -676,6 +749,7 @@ export default function App() {
       ...(kind === "expenses" ? pickExpense(item) : {}),
       ...(kind === "birthdays" ? pickBirthday(item) : {}),
       ...(kind === "ideas" ? pickIdea(item) : {}),
+      ...(tripMap[item.trip_id] ? { trip_id: tripMap[item.trip_id] } : {}),
     }));
     persist(myItemsKey(kind), copy);
     switchList("my");
@@ -781,9 +855,10 @@ export default function App() {
       const fmt = new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "long" });
       text = "🎉 " + title + "\n\n" + hday.entries.map((e) => fmt.format(e.date) + " – " + e.name).join("\n");
     } else {
-      const todo = items.filter(i => !i.done);
-      const done = items.filter(i => i.done);
+      const todo = listItems.filter(i => !i.done);
+      const done = listItems.filter(i => i.done);
       text = K.emoji + " " + title + "\n\n";
+      if (isTravel && curTripObj) text = flagOf(curTripObj.country_code) + " " + curTripObj.destination + (curTripObj.start_date ? " · " + tripDates(curTripObj, lang) : "") + "\n\n";
       if (todo.length) text += todo.map(i => i.emoji + " " + i.name + (i.qty ? " – " + i.qty : "")).join("\n");
       if (done.length) text += "\n\n✅ " + t(`kinds.${kind}.doneSection`) + ":\n" + done.map(i => "✓ " + i.name).join("\n");
     }
@@ -1077,8 +1152,8 @@ export default function App() {
     }
   }
 
-  const todo = items.filter(i => !i.done);
-  const done = items.filter(i => i.done);
+  const todo = listItems.filter(i => !i.done);
+  const done = listItems.filter(i => i.done);
   const booting = loading && items.length === 0;
   const compactTitle = !kind
     ? (page === "settings" ? t('settings.title') : page === "overview" ? t('overview.title') : t('home.title'))
@@ -1144,12 +1219,22 @@ export default function App() {
           <ListPage
             kind={kind}
             activeList={activeList} onToggleScope={toggleScope}
-            items={items} todo={todo} done={done} booting={booting}
+            items={listItems} todo={todo} done={done} booting={booting}
             toggle={toggle} deleteItem={deleteItem}
             newItemId={newItemId} removingId={removingId}
             onMore={() => setSheet("more")} onBack={goBack}
             onTemplate={handleTemplate}
             onNewList={clearAll}
+            onNewTrip={isTravel ? () => setTripEdit({}) : undefined}
+            onSuggest={curTripObj ? () => setTripPlan(curTripObj) : undefined}
+            tripHeader={isTravel && (curTripObj || listItems.length > 0 || trips.length > 0) ? (
+              <TripCard trip={curTripObj} index={tripPages.indexOf(curTrip)} count={tripPages.length}
+                onPrev={() => pickTrip(tripPages[tripPages.indexOf(curTrip) - 1])}
+                onNext={() => pickTrip(tripPages[tripPages.indexOf(curTrip) + 1])}
+                items={listItems} done={done}
+                onEdit={() => setTripEdit(curTripObj)} onAddDestination={() => setTripEdit({ assign: true })}
+                onNewList={clearAll} />
+            ) : null}
           />
         )}
         {kind === "notes" && page === "list" && (
@@ -1263,24 +1348,52 @@ export default function App() {
                 )}
                 {(kind === "holidays" ? hday.entries.length > 0 : items.length > 0) && <button className="menu-item" onClick={() => close(shareList)}><Icon.Share />{t('list.share')}</button>}
                 {kind === "travel" && (
-                  <button className="menu-item" onClick={() => close(() => setSheet("templates"))}><Icon.Template />{t('travel.addTemplate')}</button>
+                  <>
+                    <button className="menu-item" onClick={() => close(() => setTripEdit({}))}><Icon.Plus />{t('trips.newTrip')}</button>
+                    {curTripObj && <button className="menu-item" onClick={() => close(() => setTripEdit(curTripObj))}><Icon.Pencil />{t('trips.editTrip')}</button>}
+                    {curTripObj && <button className="menu-item" onClick={() => close(() => setTripPlan(curTripObj))}><Icon.Sparkle />{t('trips.suggest')}</button>}
+                    <button className="menu-item" onClick={() => close(() => setSheet("templates"))}><Icon.Template />{t('travel.addTemplate')}</button>
+                  </>
                 )}
                 {items.length > 0 && !K?.privateOnly && <button className="menu-item" onClick={() => close(() => setSheet("move"))}>
                   {activeList === "my" ? <Icon.People /> : <Icon.Person />}
                   {activeList === "my" ? t('list.moveToFamily') : t('list.copyToMine')}
                 </button>}
-                {!["expenses", "birthdays", "holidays", "notes", "ideas"].includes(kind) && items.length > 0 && (
+                {!["expenses", "birthdays", "holidays", "notes", "ideas"].includes(kind) && listItems.length > 0 && !curTripObj && (
                   <button className="menu-item destructive" onClick={() => close(() => setSheet("clear"))}>
                     {kind === "notes" ? <Icon.Archive /> : <Icon.Broom />}{t(`kinds.${kind}.clearAction`)}
                   </button>
                 )}
                 {/* destructive, so always the last item */}
                 {kind === "expenses" && items.length > 0 && <button className="menu-item danger" onClick={() => close(() => setSheet("bulkDelete"))}><Icon.Trash />{t('expenses.bulkMenu')}</button>}
+                {curTripObj && <button className="menu-item danger" onClick={() => close(() => setTripDel(curTripObj))}><Icon.Trash />{t('trips.deleteTrip')}</button>}
               </div>
               <button className="btn plain" onClick={() => close()}>{t('clear.cancel')}</button>
             </>
           )}
         </Sheet>
+      )}
+
+      {tripEdit && (() => {
+        const edit = tripEdit;
+        return <TripSheet trip={edit.id ? edit : null} onClose={() => setTripEdit(null)}
+          onSave={(f) => saveTrip(edit, f)} onDelete={edit.id ? () => setTripDel(edit) : undefined} />;
+      })()}
+      {tripPlan && (
+        <TripPlanSheet trip={tripPlan} have={items.filter((i) => i.trip_id === tripPlan.id).map((i) => i.name)}
+          onClose={() => setTripPlan(null)} onAsk={tripAsk} onAdd={tripAdd} />
+      )}
+      {tripDel && (
+        <ConfirmSheet
+          onClose={() => setTripDel(null)}
+          emoji="🗑️"
+          title={t('trips.deleteTitle', { place: tripDel.destination })}
+          body={t('trips.deleteSub')}
+          confirmLabel={t('trips.deleteConfirm')}
+          cancelLabel={t('clear.cancel')}
+          tone="danger"
+          onConfirm={() => removeTrip(tripDel)}
+        />
       )}
 
       {sheet === "templates" && (

@@ -29,7 +29,9 @@ const sortNewest = (rows) => [...rows].sort((a, b) => new Date(b.created_at) - n
 // scope: "my" (this phone) | "family" (Supabase, live)
 // kind:  "shopping" | "travel" | "notes" | "expenses" | "birthdays" | null (home screen — nothing loaded)
 // familyId: the signed-in person's family (null until known / none yet)
-export function useShoppingList(scope = "family", kind = "shopping", familyId = getFamilyId()) {
+// stampRef: { current: {...} } merged into every item added to this list (travel: the open trip)
+export function useShoppingList(scope = "family", kind = "shopping", familyId = getFamilyId(), stampRef = null) {
+  const stamp = () => (stampRef && stampRef.current) || {};
   // Open straight from the saved sign-in: no network round-trip needed
   const [user, setUser] = useState(() => storedUser());
   const [authReady, setAuthReady] = useState(() => !!storedUser());
@@ -157,7 +159,7 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
         name, qty, emoji, done: false, list_type: kind,
         added_by: by(),
         created_at: new Date().toISOString(),
-        ...extra,
+        ...stamp(), ...extra,
       };
       const updated = [newItem, ...load(itemsKey, [])];
       persist(itemsKey, updated);
@@ -168,7 +170,7 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
       id: newId(), family_id: familyId, list_type: kind,
       name, qty, emoji, done: false, added_by: by(), done_by: null,
       created_at: new Date().toISOString(),
-      ...extra,
+      ...stamp(), ...extra,
     };
     familyChange({ type: 'insert', row });
     return row;
@@ -225,10 +227,14 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
 
   // opts.splitByDay: save one History entry per day the items were added
   // (used once to turn a long-accumulated pile into separate past lists)
+  // opts.only: clear just these items (travel: one trip), not the whole list
   async function clearItems(historyLimit, opts = {}) {
     if (items.length === 0) return;
     const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-    const source = scope === "my" ? load(itemsKey, []) : items;
+    const onlyIds = opts.only ? new Set(opts.only.map(i => i.id)) : null;
+    const all = scope === "my" ? load(itemsKey, []) : items;
+    const source = onlyIds ? all.filter(i => onlyIds.has(i.id)) : all;
+    if (source.length === 0) return;
     const entries = opts.splitByDay
       ? splitByDay(source).slice(0, historyLimit)
       : [{ date, items: source, created_at: new Date().toISOString() }];
@@ -240,9 +246,10 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
         .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
         .slice(0, historyLimit);
       persist(histKey, updatedHistory);
-      persist(itemsKey, []);
+      const kept = onlyIds ? all.filter(i => !onlyIds.has(i.id)) : [];
+      persist(itemsKey, kept);
       setHistory(updatedHistory);
-      setItems([]);
+      setItems(kept);
       return;
     }
     requireOnline();
@@ -262,12 +269,19 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
       const toDelete = allHistory.slice(historyLimit).map(h => h.id);
       await supabase.from('history').delete().in('id', toDelete);
     }
-    await supabase.from('items')
-      .delete()
-      .eq('family_id', familyId)
-      .eq('list_type', kind);
-    setItems([]);
-    writeCache(itemsCacheKey(kind), []);
+    if (onlyIds) {
+      const ids = [...onlyIds];
+      for (let i = 0; i < ids.length; i += INSERT_CHUNK) await supabase.from('items').delete().in('id', ids.slice(i, i + INSERT_CHUNK));
+      setItems(prev => prev.filter(i => !onlyIds.has(i.id)));
+      writeCache(itemsCacheKey(kind), (readCache(itemsCacheKey(kind)) || []).filter(i => !onlyIds.has(i.id)));
+    } else {
+      await supabase.from('items')
+        .delete()
+        .eq('family_id', familyId)
+        .eq('list_type', kind);
+      setItems([]);
+      writeCache(itemsCacheKey(kind), []);
+    }
     const { data } = await supabase.from('history')
       .select('*')
       .eq('family_id', familyId)
@@ -313,6 +327,7 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
       created_at: new Date(Date.now() - i).toISOString(),
       // notes keep their original date so the calendar stays truthful
       ...(kind === "notes" && item.created_at ? { created_at: item.created_at } : {}),
+      ...stamp(),
       ...(item.fields || {}), // e.g. an expense's amount, date and category
     }));
     if (scope === "my") {
