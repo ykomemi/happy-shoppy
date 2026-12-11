@@ -1319,3 +1319,60 @@ html:not(.booted) .page { animation: none; }
 .photo-row .row-text { display: grid; gap: 1px; flex: 1; min-width: 0; }
 .photo-row .exp-amount { flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .photo-row:not(.on) .row-text, .photo-row:not(.on) .exp-amount, .photo-row:not(.on) .exp-icon { opacity: .5; }
+
+/* ══ Lola: the voice assistant ══ */
+.lola-av { position: relative; display: inline-grid; place-items: center; border-radius: 50%; flex-shrink: 0; }
+.lola-av svg { display: block; filter: drop-shadow(0 2px 6px rgba(242,112,78,.35)); }
+.lola-av::after { /* her ring: breathes while listening, ripples while talking */
+  content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2.5px solid #FFA36C; opacity: 0;
+}
+.lola-av.s-listening::after { opacity: .7; animation: lolaBreathe 2.2s ease-in-out infinite; }
+.lola-av.s-speaking::after { opacity: .9; animation: lolaRipple 1s ease-out infinite; }
+.lola-av.s-thinking::after { opacity: .8; border-style: dashed; animation: lolaSpin 2.4s linear infinite; }
+.lola-eyes { transform-origin: 32px 30px; animation: lolaBlink 5s infinite; }
+.lola-mouth-open { opacity: 0; transform-origin: 32px 41.5px; }
+.s-speaking .lola-mouth { opacity: 0; }
+.s-speaking .lola-mouth-open { opacity: 1; animation: lolaTalk .32s ease-in-out infinite alternate; }
+@keyframes lolaBlink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes lolaBreathe { 0%, 100% { transform: scale(1); opacity: .35; } 50% { transform: scale(1.08); opacity: .8; } }
+@keyframes lolaRipple { from { transform: scale(1); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
+@keyframes lolaSpin { to { transform: rotate(360deg); } }
+@keyframes lolaTalk { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+
+.lola-fab, .lola-panel {
+  position: fixed; z-index: 120;
+  right: max(16px, calc(50% - 240px + 16px));
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px);
+}
+.lola-fab.raised, .lola-panel.raised { bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 76px); }
+.lola-fab {
+  width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; padding: 0;
+  background: var(--surface); box-shadow: 0 6px 20px rgba(242,112,78,.30), 0 0 0 .5px var(--hairline);
+  animation: popIn .35s var(--spring) both; transition: transform .15s var(--ease-out);
+}
+.lola-fab:active { transform: scale(.92); }
+.lola-panel {
+  width: min(340px, calc(100% - 32px)); padding: 12px 12px 12px 14px; border-radius: 22px;
+  background: var(--surface); box-shadow: 0 12px 36px rgba(0,0,0,.16), 0 0 0 .5px var(--hairline);
+  animation: lolaIn .3s var(--spring) both; transform-origin: bottom right;
+}
+@keyframes lolaIn { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+.lola-head { display: flex; align-items: center; gap: 12px; }
+.lola-who { flex: 1; min-width: 0; display: grid; }
+.lola-who strong { font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1.1; }
+.lola-status { font-size: 13.5px; color: var(--muted); }
+.lola-btn { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); color: var(--ink); flex-shrink: 0; }
+.lola-btn svg { width: 20px; height: 20px; }
+.lola-btn.on { background: var(--accent-soft); color: var(--accent-text); }
+.lola-btn.end { background: #FBE3E1; color: var(--danger); }
+.lola-lines { margin-top: 10px; display: grid; gap: 6px; max-height: 30vh; overflow-y: auto; }
+.lola-lines p { margin: 0; font-size: 15px; line-height: 1.4; }
+.lola-you { color: var(--muted); font-style: italic; }
+.lola-says { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .lola-av::after, .lola-eyes, .s-speaking .lola-mouth-open, .lola-panel, .lola-fab { animation: none; }
+}
+.lola-fab.low, .lola-panel.low { bottom: calc(var(--safe-bottom) + 20px); }
+.lola-cell { gap: 12px; }
+.lola-cell .cell-label { display: grid; gap: 1px; }
+.lola-cell .cell-label small { font-size: 13px; color: var(--muted); font-weight: 400; }

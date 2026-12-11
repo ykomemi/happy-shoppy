@@ -883,5 +883,35 @@
       "notes": "Recordatorio",
       "celebration": "Celebración"
     }
+  },
+  "lola": {
+    "title": "Lola",
+    "talk": "Hablar con Lola",
+    "talkSub": "Su botón aparece en tus listas y en Hoy",
+    "settingsNote": "Toca a Lola y habla: añade y marca cosas, apunta gastos, escribe notas y cumpleaños, y te resume el día. Siempre pregunta antes de borrar. Cada conversación usa tu cupo de IA y termina a los 4 minutos.",
+    "open": "Hablar con Lola",
+    "connecting": "Conectando…",
+    "listening": "Escuchando",
+    "hearing": "Te escucho…",
+    "thinking": "Pensando…",
+    "speaking": "Hablando",
+    "muted": "Micrófono apagado",
+    "mute": "Apagar el micrófono",
+    "unmute": "Encender el micrófono",
+    "end": "Terminar la conversación",
+    "err": {
+      "mic": "Lola necesita el micrófono. Permítelo en los ajustes del navegador.",
+      "quota": "Lola ya ha hablado mucho hoy. Prueba más tarde.",
+      "offline": "Lola necesita conexión a internet.",
+      "connect": "No se pudo conectar con Lola. Inténtalo de nuevo.",
+      "signin": "Vuelve a iniciar sesión para hablar con Lola.",
+      "server": "Lola no está disponible ahora.",
+      "unsupported": "Este navegador no permite llamadas de voz con Lola."
+    },
+    "ended": {
+      "idle": "Lola ha colgado tras un momento de silencio.",
+      "time": "Las conversaciones terminan a los 4 minutos. Toca a Lola para seguir.",
+      "lost": "Se cortó la conexión con Lola."
+    }
   }
 }

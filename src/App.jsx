@@ -34,6 +34,9 @@ import { TripCard, TripSheet, TripPlanSheet } from "./ui/Trips";
 import { useTrips, NO_TRIP, loadCurrentTrip, saveCurrentTrip, tripPrompt, parseTripReply, TripOfflineError, copyTrips, clearMyTrips, essentialsFor, tripWhen, tripDates, flagOf } from "./trips";
 import { tripWeather } from "./weather";
 import { sumIn } from "./rates";
+import { LolaButton, LolaPanel } from "./ui/Lola";
+import { startLola, canTalk } from "./lola/voice";
+import { makeActions } from "./lola/actions";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
 import "./styles.css";
@@ -458,6 +461,61 @@ export default function App() {
 
   const currency = settings.currency || "EUR";
   const lang = settings.language || "en";
+
+  // ── Lola: talk to the app ──
+  const lolaRef = useRef(null);
+  const [lola, setLola] = useState(null); // null | { status, hearing, lines, muted }
+  async function talkToLola() {
+    if (lola) return;
+    if (!canTalk()) { showToast(t('lola.err.unsupported')); return; }
+    if (isOffline()) { showToast(t('lola.err.offline')); return; }
+    const today = new Date().toDateString();
+    let brief = false;
+    try { brief = localStorage.getItem("lola:briefDay") !== today; } catch { /* storage blocked */ }
+    setLola({ status: "connecting", hearing: false, lines: [], muted: false });
+    const actions = makeActions({
+      scope: activeList, currency, lang: lang.slice(0, 2),
+      by: user?.user_metadata?.full_name || user?.email || "Someone",
+      open: lolaOpen, end: () => lolaRef.current?.end(),
+    });
+    try {
+      lolaRef.current = await startLola({
+        lang: lang.slice(0, 2), scope: activeList, brief, actions,
+        onState: (status, detail) => {
+          if (status === "ended") {
+            lolaRef.current = null; setLola(null);
+            if (detail === "idle") showToast(t('lola.ended.idle'));
+            else if (detail === "time") showToast(t('lola.ended.time'));
+            else if (detail === "lost") showToast(t('lola.ended.lost'));
+            return;
+          }
+          setLola((l) => l && { ...l, status, hearing: detail === "hearing" });
+        },
+        onLine: (line) => setLola((l) => l && { ...l, lines: [...l.lines, line].slice(-6) }),
+      });
+      if (brief) try { localStorage.setItem("lola:briefDay", today); } catch { /* storage blocked */ }
+    } catch (e) {
+      lolaRef.current = null; setLola(null);
+      showToast(t('lola.err.' + (e?.code || "connect")));
+    }
+  }
+  function lolaMute() {
+    setLola((l) => { if (!l) return l; lolaRef.current?.mute(!l.muted); return { ...l, muted: !l.muted }; });
+  }
+  function lolaOpen(p) {
+    if (["shopping", "travel", "notes", "ideas", "birthdays", "holidays", "expenses"].includes(p)) { openKind(p); return; }
+    if (p === "stats") { window.history.pushState({ k: "expenses", page: "stats" }, ""); setKind("expenses"); setPage("stats"); return; }
+    if (p === "settings") { openHomeSettings(); return; }
+    window.history.pushState({ k: null, page: p === "today" ? "overview" : "list" }, "");
+    setKind(null); setPage(p === "today" ? "overview" : "list");
+  }
+  // leaving the app or switching family/private ends the call
+  useEffect(() => {
+    const off = () => { if (document.hidden) lolaRef.current?.end(); };
+    document.addEventListener("visibilitychange", off);
+    return () => document.removeEventListener("visibilitychange", off);
+  }, []);
+  useEffect(() => { lolaRef.current?.end(); }, [activeList]);
 
   function rememberName(name) {
     if (!K?.memoryKey) return;
@@ -1330,6 +1388,11 @@ export default function App() {
           />
         )}
       </main>
+
+      {settings.lola && user && (lola
+        ? <LolaPanel {...lola} onMute={lolaMute} onEnd={() => lolaRef.current?.end()} raised={!!showComposer} low={!kind} />
+        : (page === "list" || page === "overview" || page === "stats") && !inputFocused &&
+          <LolaButton onClick={talkToLola} raised={!!showComposer} low={!kind} />)}
 
       {showComposer && (
         <Composer
