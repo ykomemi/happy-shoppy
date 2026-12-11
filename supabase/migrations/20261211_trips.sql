@@ -28,7 +28,7 @@ alter table public.items add column if not exists trip_id uuid references public
 create index if not exists items_trip_idx on public.items (trip_id) where trip_id is not null;
 
 -- an item can only point at a trip of its own family
-create or replace function public.items_trip_same_family() returns trigger language plpgsql as $$
+create or replace function public.items_trip_same_family() returns trigger language plpgsql set search_path = public as $$
 begin
   if new.trip_id is not null and not exists (select 1 from public.trips t where t.id = new.trip_id and t.family_id = new.family_id) then
     raise exception 'trip belongs to another family';
