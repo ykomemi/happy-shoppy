@@ -6,8 +6,9 @@ import { Swipeable } from "./ItemRow";
 import { Sheet } from "./Sheet";
 import { TopBar, NetStatus, FamilyToggle, MoreButton, SkeletonRows, firstName } from "./ListPage";
 import {
-  CATEGORIES, categoryOf, fmtMoney, spentAt, monthKey, monthTotal, toNumber, guessCategory,
+  CATEGORIES, categoryOf, fmtMoney, spentAt, monthKey, toNumber, guessCategory,
 } from "../expenses";
+import { useRates, sumIn, amountIn } from "../rates";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -48,6 +49,21 @@ function useDayLabel() {
   }, [lang, t]);
 }
 
+// A total in the main currency. "≈" when it includes other currencies at today's rate;
+// amounts that can't be converted yet (offline, first run) are shown next to it.
+export function TotalText({ sum, currency }) {
+  const money = useMoney();
+  const { t } = useTranslation();
+  const extra = Object.entries(sum.missing || {}).filter(([, v]) => v);
+  return (
+    <>
+      {sum.converted > 0 && <span className="approx" title={t("expenses.convertedHint")} aria-label={t("expenses.approx")}>≈</span>}
+      {money(sum.total, currency)}
+      {extra.map(([cur, v]) => <span key={cur} className="plus-cur"> + {money(v, cur)}</span>)}
+    </>
+  );
+}
+
 export const typeLabel = (t, type) => (type === "online" ? t("expenses.online") : type === "instore" ? t("expenses.instore") : null);
 
 // ─── summary card ────────────────────────────────────────────────────────────
@@ -59,9 +75,11 @@ function MonthSummary({ items, currency, onStats, month, onMonth, first }) {
   const money = useMoney();
   const nowKey = monthKey(new Date());
   const k = month ?? nowKey;
-  const total = monthTotal(items, currency, keyDate(k));
-  const before = monthTotal(items, currency, keyDate(k - 1));
-  const count = items.filter((it) => monthKey(spentAt(it)) === k).length;
+  const inMonth = (m) => items.filter((it) => monthKey(spentAt(it)) === m);
+  const sum = sumIn(inMonth(k), currency);
+  const total = sum.total;
+  const before = sumIn(inMonth(k - 1), currency).total;
+  const count = inMonth(k).length;
   const name = (() => { const s = new Intl.DateTimeFormat(i18n.language || "en", { month: "long", year: "numeric" }).format(keyDate(k)); return s.charAt(0).toUpperCase() + s.slice(1); })();
   const canBack = onMonth && first != null && k > first, canFwd = onMonth && k < nowKey;
   let vs = null;
@@ -91,7 +109,7 @@ function MonthSummary({ items, currency, onStats, month, onMonth, first }) {
             <button type="button" className="month-step" onClick={fwd} disabled={!canFwd} aria-label={t("expenses.nextMonth")}><Icon.Next /></button>
           </div>
         ) : <div className="spend-label">{t("expenses.spentThisMonth")}</div>}
-        <div className="spend-total">{money(total, currency)}</div>
+        <div className="spend-total"><TotalText sum={sum} currency={currency} /></div>
         <div className="spend-meta">
           <span>{t("expenses.count", { count })}</span>
           {vs && <span className={"spend-vs" + (total > before ? " up" : "")}>{vs}</span>}
@@ -129,17 +147,70 @@ function ExpenseRow({ item, onOpen, onDelete, removing, isNew, family }) {
   );
 }
 
+// ─── search & filter ─────────────────────────────────────────────────────────
+// Lower-case, no accents: "Peluquería" matches "peluqueria"
+export const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+export function matchesExpense(it, words, t) {
+  if (!words.length) return true;
+  const cat = categoryOf(it.category);
+  const hay = fold([it.name, it.note, t("cat." + cat.id), it.added_by, typeLabel(t, it.expense_type),
+    String(it.amount ?? ""), String(it.amount ?? "").replace(".", ",")].join(" "));
+  return words.every((w) => hay.includes(w));
+}
+
+function FilterBar({ query, setQuery, tag, setTag, type, setType, tags, types }) {
+  const { t } = useTranslation();
+  const chip = (on, onClick, emoji, label, key) => (
+    <button key={key} type="button" className={"filter-chip" + (on ? " on" : "")} aria-pressed={on} onClick={onClick}>
+      {emoji && <span aria-hidden>{emoji}</span>}{label}
+    </button>
+  );
+  return (
+    <div className="exp-filter">
+      <label className="exp-search">
+        <Icon.Search aria-hidden />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} enterKeyHint="search"
+          placeholder={t("expenses.searchPh")} aria-label={t("expenses.search")} />
+        {query && <button type="button" className="exp-search-x" onClick={() => setQuery("")} aria-label={t("expenses.clearSearch")}><Icon.X /></button>}
+      </label>
+      {(tags.length > 1 || types.length > 1) && (
+        <div className="filter-chips" role="group" aria-label={t("expenses.filterBy")}>
+          {tags.map((c) => chip(tag === c.id, () => setTag(tag === c.id ? null : c.id), c.emoji, t("cat." + c.id), c.id))}
+          {types.length > 1 && types.map((ty) => chip(type === ty, () => setType(type === ty ? null : ty), ty === "online" ? "🌐" : "🏪", typeLabel(t, ty), ty))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── page ────────────────────────────────────────────────────────────────────
 export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack, onMore, onOpen, onDelete, onStats, currency, removingId, newItemId }) {
   const { t, i18n } = useTranslation();
+  useRates(currency);
   const dayLabel = useDayLabel();
   const family = activeList === "family";
   const nowKey = monthKey(new Date());
   const [month, setMonth] = useState(nowKey); // the month on the card; the list shows the same month
+  const [query, setQuery] = useState("");
+  const [tag, setTag] = useState(null);
+  const [type, setType] = useState(null);
+  const words = useMemo(() => fold(query).split(/\s+/).filter(Boolean), [query]);
+  const filtering = words.length > 0 || !!tag || !!type;
   const first = useMemo(() => (items.length ? Math.min(nowKey, ...items.map((it) => monthKey(spentAt(it)))) : nowKey), [items, nowKey]);
   // a new expense (added today) brings you back to this month
   useEffect(() => { if (newItemId) setMonth(nowKey); }, [newItemId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sorted = useMemo(() => items.filter((it) => monthKey(spentAt(it)) === month).sort((a, b) => spentAt(b) - spentAt(a)), [items, month]);
+  // chips only for tags and types that are in use, most used first
+  const tags = useMemo(() => {
+    const n = new Map();
+    items.forEach((it) => { const id = categoryOf(it.category).id; n.set(id, (n.get(id) || 0) + 1); });
+    return CATEGORIES.filter((c) => n.has(c.id)).sort((a, b) => n.get(b.id) - n.get(a.id));
+  }, [items]);
+  const types = useMemo(() => ["online", "instore"].filter((ty) => items.some((it) => it.expense_type === ty)), [items]);
+  // filtering looks through every month; otherwise the list shows the card's month
+  const sorted = useMemo(() => items.filter((it) => filtering
+    ? (!tag || categoryOf(it.category).id === tag) && (!type || it.expense_type === type) && matchesExpense(it, words, t)
+    : monthKey(spentAt(it)) === month).sort((a, b) => spentAt(b) - spentAt(a)), [items, month, filtering, tag, type, words, t]);
   const groups = useMemo(() => {
     const out = [];
     for (const it of sorted) {
@@ -149,7 +220,11 @@ export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack
     }
     return out;
   }, [sorted]);
-  const money = useMoney();
+  const clearFilters = () => { setQuery(""); setTag(null); setType(null); };
+  const found = filtering ? sumIn(sorted, currency) : null;
+  const year = new Date().getFullYear();
+  const dayName = (d) => (filtering && new Date(d).getFullYear() !== year)
+    ? new Intl.DateTimeFormat(i18n.language || "en", { day: "numeric", month: "long", year: "numeric" }).format(d) : dayLabel(d);
 
   return (
     <div className="page">
@@ -174,25 +249,36 @@ export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack
         </>
       ) : (
         <>
-          <MonthSummary items={items} currency={currency} onStats={onStats} month={month} onMonth={setMonth} first={first} />
-          {groups.length === 0 && <p className="month-empty">{t("expenses.noneInMonth", { month: new Intl.DateTimeFormat(i18n.language || "en", { month: "long", year: "numeric" }).format(keyDate(month)) })}</p>}
-          {groups.map((g) => {
-            const dayTotal = g.items.filter((i) => (i.currency || "EUR") === currency).reduce((s, i) => s + (Number(i.amount) || 0), 0);
-            return (
-              <div key={g.d}>
-                <div className="section-head">
-                  <span>{dayLabel(g.d)}</span>
-                  <span className="day-total">{money(dayTotal, currency)}</span>
-                </div>
-                <div className="group">
-                  {g.items.map((it) => (
-                    <ExpenseRow key={it.id} item={it} onOpen={onOpen} onDelete={onDelete}
-                      removing={it.id === removingId} isNew={it.id === newItemId} family={family} />
-                  ))}
-                </div>
+          {filtering ? (
+            <div className="spend-card filter-card" aria-live="polite" data-testid="filter-card">
+              <div className="spend-label">{t("expenses.found")}</div>
+              <div className="spend-total"><TotalText sum={found} currency={currency} /></div>
+              <div className="spend-meta">
+                <span>{t("expenses.count", { count: sorted.length })}</span>
+                <button type="button" className="month-today" onClick={clearFilters}>{t("expenses.clearFilters")}</button>
               </div>
-            );
-          })}
+            </div>
+          ) : (
+            <MonthSummary items={items} currency={currency} onStats={onStats} month={month} onMonth={setMonth} first={first} />
+          )}
+          <FilterBar query={query} setQuery={setQuery} tag={tag} setTag={setTag} type={type} setType={setType} tags={tags} types={types} />
+          {groups.length === 0 && (filtering
+            ? <p className="month-empty">{t("expenses.noMatch")}</p>
+            : <p className="month-empty">{t("expenses.noneInMonth", { month: new Intl.DateTimeFormat(i18n.language || "en", { month: "long", year: "numeric" }).format(keyDate(month)) })}</p>)}
+          {groups.map((g) => (
+            <div key={g.d}>
+              <div className="section-head">
+                <span>{dayName(g.d)}</span>
+                <span className="day-total"><TotalText sum={sumIn(g.items, currency)} currency={currency} /></span>
+              </div>
+              <div className="group">
+                {g.items.map((it) => (
+                  <ExpenseRow key={it.id} item={it} onOpen={onOpen} onDelete={onDelete}
+                    removing={it.id === removingId} isNew={it.id === newItemId} family={family} />
+                ))}
+              </div>
+            </div>
+          ))}
         </>
       )}
     </div>
@@ -206,24 +292,29 @@ export function ExpenseStats({ items, currency, onBack, onOpen }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || "en";
   const money = useMoney();
+  const ratesDate = useRates(currency);
   const nowKey = monthKey(new Date());
-  const mine = useMemo(() => items.filter((it) => (it.currency || "EUR") === currency), [items, currency]);
+  // amounts in the main currency (others converted at the ECB rate); unconvertible ones wait for the rates
+  const val = useMemo(() => { const m = new Map(); items.forEach((it) => m.set(it.id, amountIn(it, currency))); return m; }, [items, currency, ratesDate]); // eslint-disable-line react-hooks/exhaustive-deps
+  const v = (it) => val.get(it.id) || 0;
+  const mine = useMemo(() => items.filter((it) => val.get(it.id) != null), [items, val]);
+  const [open, setOpen] = useState(null); // the tag card that is open (one at a time)
 
   // Every month from the first expense (at least the last 12) up to this month
   const months = useMemo(() => {
     const totals = new Map();
-    for (const it of mine) { const k = monthKey(spentAt(it)); totals.set(k, (totals.get(k) || 0) + (Number(it.amount) || 0)); }
+    for (const it of mine) { const k = monthKey(spentAt(it)); totals.set(k, (totals.get(k) || 0) + v(it)); }
     const first = Math.min(nowKey - 11, ...totals.keys());
     const out = [];
     for (let k = first; k <= nowKey; k++) out.push({ k, total: totals.get(k) || 0 });
     return out;
-  }, [mine, nowKey]);
+  }, [mine, nowKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const max = Math.max(1, ...months.map((m) => m.total));
 
   const [sel, setSel] = useState(nowKey);
   const selTotal = months.find((m) => m.k === sel)?.total || 0;
   const list = useMemo(() => mine.filter((it) => monthKey(spentAt(it)) === sel)
-    .sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0)), [mine, sel]);
+    .sort((a, b) => v(b) - v(a)), [mine, sel]); // eslint-disable-line react-hooks/exhaustive-deps
   // One card per tag with its sum; spendings without a tag add up under Other
   const groups = useMemo(() => {
     const byTag = new Map();
@@ -231,10 +322,13 @@ export function ExpenseStats({ items, currency, onBack, onOpen }) {
       const cat = categoryOf(it.category);
       let g = byTag.get(cat.id);
       if (!g) { g = { id: "tag:" + cat.id, cat, items: [], total: 0 }; byTag.set(cat.id, g); }
-      g.items.push(it); g.total += Number(it.amount) || 0;
+      g.items.push(it); g.total += v(it);
     }
     return [...byTag.values()].sort((a, b) => b.total - a.total);
-  }, [list]);
+  }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setOpen(null); }, [sel]);
+  const converted = list.some((it) => (it.currency || "EUR") !== currency);
+  const lineDate = useMemo(() => new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "short" }), [lang]);
 
   const fmt = useMemo(() => {
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -270,7 +364,7 @@ export function ExpenseStats({ items, currency, onBack, onOpen }) {
 
       <div className="spend-card stats-hero" aria-live="polite">
         <div className="spend-label">{sel === nowKey ? t("expenses.spentThisMonth") : t("expenses.spentIn", { month: fmt.long(sel) })}</div>
-        <div className="spend-total">{money(selTotal, currency)}</div>
+        <div className="spend-total">{converted && <span className="approx" aria-label={t("expenses.approx")}>≈</span>}{money(selTotal, currency)}</div>
         <div className="spend-meta"><span>{t("expenses.count", { count: list.length })}</span></div>
       </div>
 
@@ -306,19 +400,44 @@ export function ExpenseStats({ items, currency, onBack, onOpen }) {
           {groups.map((g) => {
             const one = g.items.length === 1;
             const names = g.items.map((it) => it.name).join(", ");
-            const Tag = one ? "button" : "div";
-            return (
-              <Tag key={g.id} {...(one ? { type: "button", onClick: () => onOpen(g.items[0]) } : {})} className={"stat-card" + (one ? "" : " tag-sum")}>
+            const isOpen = open === g.id;
+            const head = (
+              <>
                 <span className="exp-icon" style={{ background: g.cat.soft }} aria-hidden>{g.cat.emoji}</span>
                 <span className="row-text">
                   <span className="stat-tag">{t("cat." + g.cat.id)}{!one && <span className="stat-count">{g.items.length}</span>}</span>
                   <span className="stat-name">{names}</span>
                 </span>
                 <span className="stat-right">
-                  <span className="exp-amount">{money(g.total, currency)}</span>
+                  <span className="exp-amount">{converted && g.items.some((it) => (it.currency || "EUR") !== currency) ? "≈" : ""}{money(g.total, currency)}</span>
                   <span className="stat-pct" aria-label={t("expenses.pctOfMonth", { pct: pct(g.total) })}>{pct(g.total)}</span>
                 </span>
-              </Tag>
+              </>
+            );
+            if (one) return (
+              <button key={g.id} type="button" className="stat-card" onClick={() => onOpen(g.items[0])}>{head}</button>
+            );
+            return (
+              <div key={g.id} className={"stat-group" + (isOpen ? " open" : "")}>
+                <button type="button" className="stat-card" aria-expanded={isOpen} aria-controls={"lines-" + g.cat.id}
+                  onClick={() => setOpen(isOpen ? null : g.id)}>
+                  {head}
+                  <Icon.Next className="stat-chev" aria-hidden />
+                </button>
+                <div className="stat-lines" id={"lines-" + g.cat.id} role="region" aria-label={t("cat." + g.cat.id)} inert={isOpen ? undefined : ""}>
+                  <div className="stat-lines-inner">
+                    {g.items.map((it) => (
+                      <button key={it.id} type="button" className="stat-line" onClick={() => onOpen(it)}>
+                        <span className="row-text">
+                          <span className="stat-line-name">{it.name}</span>
+                          <span className="stat-line-meta">{[lineDate.format(spentAt(it)), typeLabel(t, it.expense_type)].filter(Boolean).join(", ")}</span>
+                        </span>
+                        <span className="stat-line-amount">{money(it.amount, it.currency || "EUR")}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             );
           })}
         </div>
@@ -408,7 +527,7 @@ export function BulkDeleteSheet({ items, scope, currency, onClose, onConfirm }) 
   const money = useMoney();
   const [pick, setPick] = useState(null); // { label, ids, total }
   const monthName = (k) => { const s = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(new Date(Math.floor(k / 12), k % 12, 1)); return s.charAt(0).toUpperCase() + s.slice(1); };
-  const sum = (list) => list.filter((i) => (i.currency || "EUR") === currency).reduce((a, i) => a + (Number(i.amount) || 0), 0);
+  const sum = (list) => sumIn(list, currency).total;
   const months = useMemo(() => {
     const by = new Map();
     for (const it of items) { const k = monthKey(spentAt(it)); if (!by.has(k)) by.set(k, []); by.get(k).push(it); }
