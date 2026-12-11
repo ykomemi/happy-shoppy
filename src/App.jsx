@@ -1027,6 +1027,11 @@ export default function App() {
     } catch { showToast(t('list.voiceNotSupported')); }
   }
 
+  // Camera button: take a photo now, or pick one already in the gallery
+  function choosePhoto() {
+    if (isOffline()) { showToast(t('offline.needsConnection')); return; }
+    setSheet("photo");
+  }
   function pickPhoto() {
     if (isOffline()) { showToast(t('offline.needsConnection')); return; }
     fileRef.current.click();
@@ -1310,7 +1315,7 @@ export default function App() {
           kind={kind}
           input={input} setInput={setInput} onSubmit={addManual}
           onVoice={startVoice} listening={listening}
-          onCamera={pickPhoto}
+          onCamera={choosePhoto}
           busyText={busyText}
           suggestions={suggestions} onPickSuggestion={pickSuggestion}
           onFocusChange={setInputFocused} kbOpen={inputFocused}
@@ -1394,6 +1399,20 @@ export default function App() {
           tone="danger"
           onConfirm={() => removeTrip(tripDel)}
         />
+      )}
+
+      {sheet === "photo" && (
+        <Sheet onClose={() => setSheet(null)} label={t('list.photoTitle')}>
+          {(close) => (
+            <>
+              <div className="sheet-menu">
+                <button className="menu-item" onClick={() => close(pickPhoto)}><Icon.Camera />{t('list.takePhoto')}</button>
+                <button className="menu-item" onClick={() => close(pickFromGallery)}><Icon.Image />{t('list.chooseGallery')}</button>
+              </div>
+              <button className="btn plain" onClick={() => close()}>{t('clear.cancel')}</button>
+            </>
+          )}
+        </Sheet>
       )}
 
       {sheet === "templates" && (
