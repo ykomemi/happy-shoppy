@@ -35,7 +35,7 @@ import { useTrips, NO_TRIP, loadCurrentTrip, saveCurrentTrip, tripPrompt, parseT
 import { tripWeather } from "./weather";
 import { sumIn } from "./rates";
 import { LolaButton, LolaPanel } from "./ui/Lola";
-import { startLola, canTalk } from "./lola/voice";
+import { startLola, canTalk, unlockSpeaker } from "./lola/voice";
 import { makeActions } from "./lola/actions";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
@@ -469,6 +469,7 @@ export default function App() {
     if (lola) return;
     if (!canTalk()) { showToast(t('lola.err.unsupported')); return; }
     if (isOffline()) { showToast(t('lola.err.offline')); return; }
+    const speaker = unlockSpeaker(); // now, while the tap still counts
     const today = new Date().toDateString();
     let brief = false;
     try { brief = localStorage.getItem("lola:briefDay") !== today; } catch { /* storage blocked */ }
@@ -476,11 +477,11 @@ export default function App() {
     const actions = makeActions({
       scope: activeList, currency, lang: lang.slice(0, 2),
       by: user?.user_metadata?.full_name || user?.email || "Someone",
-      open: lolaOpen, end: () => lolaRef.current?.end(),
+      open: lolaOpen, end: () => lolaRef.current?.finish(),
     });
     try {
       lolaRef.current = await startLola({
-        lang: lang.slice(0, 2), scope: activeList, brief, actions,
+        lang: lang.slice(0, 2), scope: activeList, brief, actions, audio: speaker,
         onState: (status, detail) => {
           if (status === "ended") {
             lolaRef.current = null; setLola(null);

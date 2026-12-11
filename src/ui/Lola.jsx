@@ -1,29 +1,59 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 
-// Lola's face: a warm peach orb with a simple, friendly face. Her expression follows the
-// conversation: she blinks while idle, her ring breathes while listening, her mouth moves while talking.
+// Lola's face: a drawn illustration of a warm, smiling woman. Her expression follows the
+// conversation: she blinks, her ring breathes while listening, and her mouth moves while she talks.
 export function LolaAvatar({ size = 56, state = "idle" }) {
   return (
     <span className={"lola-av s-" + state} style={{ width: size, height: size }} aria-hidden>
       <svg viewBox="0 0 64 64" width={size} height={size}>
-        <defs>
-          <radialGradient id="lolaSkin" cx="38%" cy="30%" r="78%">
-            <stop offset="0" stopColor="#FFD9A8" />
-            <stop offset=".55" stopColor="#FFA36C" />
-            <stop offset="1" stopColor="#F2704E" />
-          </radialGradient>
-        </defs>
-        <circle cx="32" cy="32" r="30" fill="url(#lolaSkin)" />
-        <ellipse cx="24" cy="17" rx="9" ry="5" fill="#fff" opacity=".35" transform="rotate(-20 24 17)" />
-        <g className="lola-eyes" fill="#3B2216">
-          <ellipse cx="23.5" cy="30" rx="2.6" ry="3.4" />
-          <ellipse cx="40.5" cy="30" rx="2.6" ry="3.4" />
-        </g>
-        <circle cx="17" cy="38" r="3.6" fill="#FF6F6F" opacity=".35" />
-        <circle cx="47" cy="38" r="3.6" fill="#FF6F6F" opacity=".35" />
-        <path className="lola-mouth" d="M25 39.5 Q32 46 39 39.5" fill="none" stroke="#3B2216" strokeWidth="2.6" strokeLinecap="round" />
-        <ellipse className="lola-mouth-open" cx="32" cy="41.5" rx="4.2" ry="3.2" fill="#3B2216" />
+  <defs>
+    <clipPath id="lolaClip"><circle cx="32" cy="32" r="32"/></clipPath>
+    <radialGradient id="lolaBg" cx="50%" cy="35%" r="75%"><stop offset="0" stopColor="#FFF1DF"/><stop offset="1" stopColor="#FFD3A8"/></radialGradient>
+    <linearGradient id="lolaHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7A4330"/><stop offset="1" stopColor="#5A2E20"/></linearGradient>
+  </defs>
+  <g clipPath="url(#lolaClip)">
+    <circle cx="32" cy="32" r="32" fill="url(#lolaBg)"/>
+    {/* hair behind: soft waves to the shoulders */}
+    <path d="M13 30 C12 14 22 7 32 7 C43 7 52 14 51 30 C51 40 54 46 56 52 L49 56 C46 50 45 44 45 38 L19 38 C19 44 18 50 15 56 L8 52 C10 46 13 40 13 30 Z" fill="url(#lolaHair)"/>
+    {/* shoulders, coral top */}
+    <path d="M10 64 C11 54 19 49 32 49 C45 49 53 54 54 64 Z" fill="#F2704E"/>
+    <path d="M25 49.5 C27 53 37 53 39 49.5" fill="#E85F3F"/>
+    {/* neck */}
+    <path d="M27 41 L27 50 C29 52.5 35 52.5 37 50 L37 41 Z" fill="#EDB48C"/>
+    {/* face */}
+    <ellipse cx="32" cy="31" rx="13" ry="15" fill="#F7CDA8"/>
+    {/* ears + earrings */}
+    <ellipse cx="19.3" cy="32.5" rx="2" ry="3" fill="#F2BF97"/>
+    <ellipse cx="44.7" cy="32.5" rx="2" ry="3" fill="#F2BF97"/>
+    <circle cx="19.4" cy="36.6" r="1.4" fill="#F4C24E"/>
+    <circle cx="44.6" cy="36.6" r="1.4" fill="#F4C24E"/>
+    {/* hair front: side-swept fringe */}
+    <path d="M18.5 27 C18 16 25 11.5 33 11.5 C41 11.5 46.5 16.5 45.5 27 C43 21 38.5 18 33 17.5 C30 21 24.5 24.5 18.5 27 Z" fill="url(#lolaHair)"/>
+    <path d="M24 19 C28 17 31 16.5 34 17" stroke="#93563F" strokeWidth="1" fill="none" strokeLinecap="round" opacity=".7"/>
+    {/* brows */}
+    <path d="M23.5 25.3 Q26.5 23.6 29 25" stroke="#5A2E20" strokeWidth="1.3" fill="none" strokeLinecap="round"/>
+    <path d="M35 25 Q37.5 23.6 40.5 25.3" stroke="#5A2E20" strokeWidth="1.3" fill="none" strokeLinecap="round"/>
+    {/* eyes */}
+    <g className="lola-eyes">
+      <ellipse cx="26.4" cy="29.6" rx="1.9" ry="2.3" fill="#3B2216"/>
+      <ellipse cx="37.6" cy="29.6" rx="1.9" ry="2.3" fill="#3B2216"/>
+      <circle cx="27" cy="28.8" r=".6" fill="#fff"/>
+      <circle cx="38.2" cy="28.8" r=".6" fill="#fff"/>
+    </g>
+    {/* nose */}
+    <path d="M31.6 31.5 Q30.6 34.4 32.4 34.8" stroke="#D99A74" strokeWidth="1.1" fill="none" strokeLinecap="round"/>
+    {/* cheeks */}
+    <ellipse cx="23.6" cy="35" rx="2.8" ry="1.7" fill="#FF8A80" opacity=".35"/>
+    <ellipse cx="40.4" cy="35" rx="2.8" ry="1.7" fill="#FF8A80" opacity=".35"/>
+    {/* smile (resting) and an open mouth for talking: the app shows one at a time */}
+    <g className="lola-mouth" transform="translate(32 38.4) scale(1.3) translate(-32 -38.4)">
+      <path d="M27.2 36.8 Q32 42.6 36.8 36.8 Q32 38.4 27.2 36.8 Z" fill="#9E3428"/>
+      <path d="M28.4 37.4 Q32 38.6 35.6 37.4 L35.1 38.4 Q32 39.3 28.9 38.4 Z" fill="#fff"/>
+      <path d="M29.6 40.2 Q32 41.6 34.4 40.2 Q32 40.6 29.6 40.2 Z" fill="#E86A5C"/>
+    </g>
+    <ellipse className="lola-mouth-open" cx="32" cy="38.8" rx="3" ry="2.2" fill="#9E3428"/>
+  </g>
       </svg>
     </span>
   );

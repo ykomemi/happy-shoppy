@@ -9,6 +9,7 @@ const SB = process.env.VITE_SUPABASE_URL;
 const ANON = process.env.VITE_SUPABASE_ANON_KEY;
 const OPENAI_KEY = process.env.OPENAI_API_KEY;
 const MODEL = process.env.REALTIME_MODEL || "gpt-realtime-2.1";
+const REASONING = process.env.REALTIME_REASONING || "minimal";
 
 export const config = { maxDuration: 20 };
 
@@ -38,26 +39,34 @@ export default async function handler(req, res) {
   if (!quota.ok) return res.status(429).json({ error: "quota" });
 
   if (!OPENAI_KEY) return res.status(503).json({ error: "not-configured" });
-  try {
-    const r = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI_KEY}`, "OpenAI-Safety-Identifier": String(user?.id || "") },
-      body: JSON.stringify({
-        expires_after: { anchor: "created_at", seconds: 60 },
-        session: {
-          type: "realtime",
-          model: MODEL,
-          instructions: lolaInstructions({ persona, lang, scope, firstName }),
-          tools: TOOL_DEFS,
-          tool_choice: "auto",
-          audio: {
-            input: { turn_detection: { type: "semantic_vad" }, transcription: { model: "gpt-4o-mini-transcribe" } },
-            output: { voice: PERSONAS[persona].voice },
-          },
+  // Lola's jobs are simple (add, tick, read a list), so she thinks as little as possible:
+  // that's what makes her answer quickly. If the model doesn't take the setting, ask again without it.
+  const mint = (withEffort) => fetch("https://api.openai.com/v1/realtime/client_secrets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI_KEY}`, "OpenAI-Safety-Identifier": String(user?.id || "") },
+    body: JSON.stringify({
+      expires_after: { anchor: "created_at", seconds: 60 },
+      session: {
+        type: "realtime",
+        model: MODEL,
+        instructions: lolaInstructions({ persona, lang, scope, firstName }),
+        tools: TOOL_DEFS,
+        tool_choice: "auto",
+        ...(withEffort ? { reasoning: { effort: REASONING } } : {}),
+        audio: {
+          input: { turn_detection: { type: "semantic_vad" }, transcription: { model: "gpt-4o-mini-transcribe" } },
+          output: { voice: PERSONAS[persona].voice },
         },
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
+      },
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  try {
+    let r = await mint(true);
+    if (r.status === 400) {
+      console.warn("voice-session: reasoning setting refused", (await r.text()).slice(0, 300));
+      r = await mint(false);
+    }
     if (!r.ok) {
       console.warn("voice-session: upstream", r.status, (await r.text()).slice(0, 300));
       return res.status(502).json({ error: "upstream", status: r.status });

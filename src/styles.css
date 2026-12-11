@@ -1322,15 +1322,15 @@ html:not(.booted) .page { animation: none; }
 
 /* ══ Lola: the voice assistant ══ */
 .lola-av { position: relative; display: inline-grid; place-items: center; border-radius: 50%; flex-shrink: 0; }
-.lola-av svg { display: block; filter: drop-shadow(0 2px 6px rgba(242,112,78,.35)); }
+.lola-av svg { display: block; border-radius: 50%; filter: drop-shadow(0 2px 6px rgba(242,112,78,.30)); }
 .lola-av::after { /* her ring: breathes while listening, ripples while talking */
   content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2.5px solid #FFA36C; opacity: 0;
 }
 .lola-av.s-listening::after { opacity: .7; animation: lolaBreathe 2.2s ease-in-out infinite; }
 .lola-av.s-speaking::after { opacity: .9; animation: lolaRipple 1s ease-out infinite; }
 .lola-av.s-thinking::after { opacity: .8; border-style: dashed; animation: lolaSpin 2.4s linear infinite; }
-.lola-eyes { transform-origin: 32px 30px; animation: lolaBlink 5s infinite; }
-.lola-mouth-open { opacity: 0; transform-origin: 32px 41.5px; }
+.lola-eyes { transform-origin: 32px 29.6px; animation: lolaBlink 5s infinite; }
+.lola-mouth-open { opacity: 0; transform-origin: 32px 38.8px; }
 .s-speaking .lola-mouth { opacity: 0; }
 .s-speaking .lola-mouth-open { opacity: 1; animation: lolaTalk .32s ease-in-out infinite alternate; }
 @keyframes lolaBlink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
@@ -1376,3 +1376,5 @@ html:not(.booted) .page { animation: none; }
 .lola-cell { gap: 12px; }
 .lola-cell .cell-label { display: grid; gap: 1px; }
 .lola-cell .cell-label small { font-size: 13px; color: var(--muted); font-weight: 400; }
+.lola-cell { padding-top: 16px; padding-bottom: 16px; align-items: center; }
+.lola-cell .cell-label { gap: 4px; line-height: 1.3; }
