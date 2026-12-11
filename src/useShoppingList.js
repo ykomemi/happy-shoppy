@@ -227,6 +227,18 @@ export function useShoppingList(scope = "family", kind = "shopping", familyId = 
 
   // opts.splitByDay: save one History entry per day the items were added
   // (used once to turn a long-accumulated pile into separate past lists)
+  // Lola (or anything outside this page) changed this list: show it now
+  useEffect(() => {
+    const on = (e) => {
+      const { scope: sc, kind: k } = e.detail || {};
+      if (sc !== scope || k !== kind) return;
+      if (scope === "my") setItems(load(itemsKey, []));
+      else setItems(readCache(itemsCacheKey(kind)) || []);
+    };
+    window.addEventListener("lists:changed", on);
+    return () => window.removeEventListener("lists:changed", on);
+  }, [scope, kind, itemsKey]);
+
   // opts.only: clear just these items (travel: one trip), not the whole list
   async function clearItems(historyLimit, opts = {}) {
     if (items.length === 0) return;
@@ -429,6 +441,13 @@ export function useListSummaries(user, scope, active, familyId = getFamilyId()) 
       .subscribe();
     return () => { alive = false; clearTimeout(timer); off(); supabase.removeChannel(channel); };
   }, [user, scope, active, familyId]);
+
+  // Lola changed a list: refresh the home cards from what's stored
+  useEffect(() => {
+    const on = (e) => { if (e.detail?.scope === scope) setSummary(summarise(scope === "my" ? readMy() : readFamilyCache())); };
+    window.addEventListener("lists:changed", on);
+    return () => window.removeEventListener("lists:changed", on);
+  }, [scope]);
 
   return summary;
 }

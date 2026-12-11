@@ -883,5 +883,35 @@
       "notes": "Recordatori",
       "celebration": "Celebració"
     }
+  },
+  "lola": {
+    "title": "Lola",
+    "talk": "Parlar amb la Lola",
+    "talkSub": "El seu botó apareix a les teves llistes i a Avui",
+    "settingsNote": "Toca la Lola i parla: afegeix i marca coses, apunta despeses, escriu notes i aniversaris, i et resumeix el dia. Sempre pregunta abans d'esborrar. Cada conversa fa servir la teva quota d'IA i s'acaba als 4 minuts.",
+    "open": "Parlar amb la Lola",
+    "connecting": "Connectant…",
+    "listening": "Escoltant",
+    "hearing": "T'escolto…",
+    "thinking": "Pensant…",
+    "speaking": "Parlant",
+    "muted": "Micròfon apagat",
+    "mute": "Apagar el micròfon",
+    "unmute": "Encendre el micròfon",
+    "end": "Acabar la conversa",
+    "err": {
+      "mic": "La Lola necessita el micròfon. Permet-ho a la configuració del navegador.",
+      "quota": "La Lola ja ha parlat molt avui. Torna-ho a provar més tard.",
+      "offline": "La Lola necessita connexió a internet.",
+      "connect": "No s'ha pogut connectar amb la Lola. Torna-ho a provar.",
+      "signin": "Torna a iniciar la sessió per parlar amb la Lola.",
+      "server": "La Lola no està disponible ara.",
+      "unsupported": "Aquest navegador no permet trucades de veu amb la Lola."
+    },
+    "ended": {
+      "idle": "La Lola ha penjat després d'una estona de silenci.",
+      "time": "Les converses s'acaben als 4 minuts. Toca la Lola per continuar.",
+      "lost": "S'ha tallat la connexió amb la Lola."
+    }
   }
 }

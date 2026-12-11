@@ -6,6 +6,7 @@ import { THEMES, THEME_ORDER } from "../theme";
 import { KINDS } from "../kinds";
 import { TopBar } from "./ListPage";
 import { FamilySection } from "./FamilyPages";
+import { LolaAvatar } from "./Lola";
 import { pushStatus, enablePush, disablePush, loadNotify, saveNotify, syncReminders, sendTest, NOTIFY_KINDS } from "../notify";
 
 const LANGUAGES = [
@@ -98,6 +99,15 @@ export function SettingsPage({ settings, setSettings, memory, onClearHistory, on
             </button>
           );
         })}
+      </Section>
+
+      <Section title={t("lola.title")} note={t("lola.settingsNote")}>
+        <label className="cell lola-cell">
+          <LolaAvatar size={36} />
+          <span className="cell-label">{t("lola.talk")}<small>{t("lola.talkSub")}</small></span>
+          <input type="checkbox" className="switch" checked={!!settings.lola} data-testid="lola-switch" aria-label={t("lola.talk")}
+            onChange={(e) => setSettings((s) => ({ ...s, lola: e.target.checked }))} />
+        </label>
       </Section>
 
       <Section title={t("settings.startWith")}>
