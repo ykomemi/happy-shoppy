@@ -13,13 +13,23 @@ export class VoiceError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
 
+// Call this inside the tap that starts the conversation: phones only let a page play sound
+// that a tap unlocked. Without it the first words come out after the speaker wakes up.
+export function unlockSpeaker() {
+  const audio = document.createElement("audio");
+  audio.autoplay = true;
+  audio.setAttribute("playsinline", "");
+  try { const p = audio.play(); if (p && p.catch) p.catch(() => {}); } catch { /* no sound yet is fine */ }
+  return audio;
+}
+
 export function canTalk() {
   return typeof window !== "undefined" && !!window.RTCPeerConnection && !!navigator.mediaDevices?.getUserMedia;
 }
 
 // onState("connecting" | "listening" | "thinking" | "speaking" | "ended", detail)
 // onLine({ who: "lola" | "you", text })
-export async function startLola({ lang, scope, persona = "lola", brief, actions, onState, onLine }) {
+export async function startLola({ lang, scope, persona = "lola", brief, actions, onState, onLine, audio = unlockSpeaker() }) {
   onState("connecting");
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.access_token) throw new VoiceError("signin");
@@ -44,39 +54,74 @@ export async function startLola({ lang, scope, persona = "lola", brief, actions,
   const { value: key } = await res.json();
 
   const pc = new RTCPeerConnection();
-  const audio = document.createElement("audio");
-  audio.autoplay = true;
-  pc.ontrack = (e) => { audio.srcObject = e.streams[0]; };
+  let gotTrack = false, dcOpen = false, opened = false;
+  pc.ontrack = (e) => {
+    audio.srcObject = e.streams[0];
+    try { const p = audio.play(); if (p && p.catch) p.catch(() => {}); } catch { /* autoplay */ }
+    gotTrack = true; greet();
+  };
   pc.addTrack(mic.getAudioTracks()[0], mic);
   const dc = pc.createDataChannel("oai-events");
 
   let ended = false, idleTimer = null, maxTimer = null;
+  let speaking = false, closing = false, closeTimer = null;
   const send = (ev) => { if (dc.readyState === "open") dc.send(JSON.stringify(ev)); };
   const end = (reason = "done") => {
     if (ended) return;
     ended = true;
-    clearTimeout(idleTimer); clearTimeout(maxTimer);
+    clearTimeout(idleTimer); clearTimeout(maxTimer); clearTimeout(closeTimer);
     try { dc.close(); } catch { /* already closed */ }
     try { pc.close(); } catch { /* already closed */ }
     mic.getTracks().forEach((t) => t.stop());
     audio.srcObject = null;
     onState("ended", reason);
   };
-  const idle = () => { clearTimeout(idleTimer); idleTimer = setTimeout(() => end("idle"), IDLE_MS); };
-  maxTimer = setTimeout(() => end("time"), MAX_SESSION_MS);
+  const idle = () => { clearTimeout(idleTimer); idleTimer = setTimeout(() => finish("idle"), IDLE_MS); };
+  maxTimer = setTimeout(() => finish("time"), MAX_SESSION_MS);
+
+  // Hang up only once she has finished speaking (plus a moment for the last syllable to play),
+  // so a goodbye is never cut off. Give up waiting after 12 s.
+  function finish(reason = "done") {
+    if (ended) return;
+    if (!closing) { closing = reason; closeTimer = setTimeout(() => end(closing), 12000); }
+    if (!speaking) { clearTimeout(closeTimer); closeTimer = setTimeout(() => end(closing), 1200); }
+  }
+
+  // Lola's first words wait until her voice can actually be heard: data channel open,
+  // her audio arriving, and a short moment for the phone to switch to call audio.
+  function greet() {
+    if (opened || !dcOpen) return;
+    if (!gotTrack) { setTimeout(() => { if (!opened) { gotTrack = true; greet(); } }, 1500); return; }
+    opened = true;
+    setTimeout(() => {
+      onState("thinking");
+      send({ type: "response.create", response: { instructions: openingPrompt({ brief }) } });
+    }, 400);
+  }
 
   // tool calls: run them all, send the results, then let Lola carry on talking
   const handled = new Set();
   async function onResponseDone(r) {
-    const calls = (r?.output || []).filter((o) => o.type === "function_call" && !handled.has(o.call_id));
-    if (!calls.length) { onState("listening"); idle(); return; }
+    const output = r?.output || [];
+    const calls = output.filter((o) => o.type === "function_call" && !handled.has(o.call_id));
+    if (!calls.length) { if (closing) finish(closing); else { onState("listening"); idle(); } return; }
     onState("thinking");
+    let hangUp = false;
     for (const c of calls) {
       handled.add(c.call_id);
+      if (c.name === "end_conversation") { hangUp = true; continue; }
       const out = await runTool(actions, c.name, c.arguments);
       send({ type: "conversation.item.create", item: { type: "function_call_output", call_id: c.call_id, output: JSON.stringify(out) } });
     }
-    if (!ended) send({ type: "response.create" });
+    if (ended) return;
+    if (hangUp) {
+      // she said goodbye in this reply: let it finish. If she didn't, ask for one short line first.
+      const saidSomething = output.some((o) => o.type === "message");
+      if (!saidSomething) send({ type: "response.create", response: { instructions: "Say one short goodbye sentence. Nothing else.", tool_choice: "none" } });
+      finish("done");
+      return;
+    }
+    send({ type: "response.create" });
   }
 
   dc.onmessage = (m) => {
@@ -84,8 +129,15 @@ export async function startLola({ lang, scope, persona = "lola", brief, actions,
     switch (ev.type) {
       case "input_audio_buffer.speech_started": onState("listening", "hearing"); clearTimeout(idleTimer); break;
       case "input_audio_buffer.speech_stopped": onState("thinking"); break;
-      case "output_audio_buffer.started": onState("speaking"); clearTimeout(idleTimer); break;
-      case "output_audio_buffer.stopped": onState("listening"); idle(); break;
+      case "output_audio_buffer.started":
+        speaking = true; onState("speaking"); clearTimeout(idleTimer);
+        // the goodbye started after we began to hang up: wait for it instead
+        if (closing) { clearTimeout(closeTimer); closeTimer = setTimeout(() => end(closing), 12000); }
+        break;
+      case "output_audio_buffer.stopped":
+        speaking = false;
+        if (closing) finish(closing); else { onState("listening"); idle(); }
+        break;
       case "conversation.item.input_audio_transcription.completed": if (ev.transcript?.trim()) onLine({ who: "you", text: ev.transcript.trim() }); break;
       case "response.output_audio_transcript.done":
       case "response.audio_transcript.done": if (ev.transcript?.trim()) onLine({ who: "lola", text: ev.transcript.trim() }); break;
@@ -94,10 +146,7 @@ export async function startLola({ lang, scope, persona = "lola", brief, actions,
       default: break;
     }
   };
-  dc.onopen = () => {
-    onState("thinking");
-    send({ type: "response.create", response: { instructions: openingPrompt({ brief }) } });
-  };
+  dc.onopen = () => { dcOpen = true; greet(); };
   pc.onconnectionstatechange = () => { if (["failed", "closed", "disconnected"].includes(pc.connectionState)) end("lost"); };
 
   try {
@@ -115,5 +164,9 @@ export async function startLola({ lang, scope, persona = "lola", brief, actions,
   }
 
   // so the conversation can be ended from the app (End button, leaving the app)
-  return { end: () => end("done"), mute: (on) => { mic.getAudioTracks().forEach((t) => { t.enabled = !on; }); } };
+  return {
+    end: () => end("done"),            // the End button: stop now
+    finish: () => finish("done"),       // after she's done talking
+    mute: (on) => { mic.getAudioTracks().forEach((t) => { t.enabled = !on; }); },
+  };
 }

@@ -205,7 +205,7 @@ export function makeActions(ctx) {
     },
 
     open_page({ page }) { ctx.open?.(page); return { shown: page }; },
-    end_conversation() { setTimeout(() => ctx.end?.(), 2500); return { ok: true }; },
+    end_conversation() { ctx.end?.(); return { ok: true }; }, // the voice module waits for the goodbye to finish
   };
 }
 

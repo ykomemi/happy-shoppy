@@ -58,7 +58,7 @@ export const TOOL_DEFS = [
       enum: ["home", "today", "shopping", "travel", "notes", "ideas", "birthdays", "holidays", "expenses", "stats", "settings"] } },
       required: ["page"], additionalProperties: false } },
   { type: "function", name: "end_conversation",
-    description: "Hang up, after saying goodbye, when the user says bye, thanks that's all, or stop.",
+    description: "Hang up when the user says bye, thanks that's all, or stop. Say your goodbye in the same reply, before calling this; the app waits until you've finished speaking.",
     parameters: { type: "object", properties: {}, additionalProperties: false } },
 ];
 
@@ -87,10 +87,11 @@ export function lolaInstructions({ persona = "lola", lang = "en", scope = "famil
     "- Amounts: say them naturally (\"twelve euros fifty\").",
     "",
     "What you can do: use the tools for everything in the app. Never claim you did something without calling the tool.",
+    "- Call tools straight away, without announcing them (\"let me check\" wastes time). Speak once you have the result.",
     "- Before remove_items, ask \"Shall I delete …?\" and wait for a clear yes. Adding and ticking need no confirmation.",
     "- If a tool says an item wasn't found or is ambiguous, say so briefly and ask.",
     "- If the user asks for something the app can't do (or anything unrelated to the family's lists, money, plans and dates), say so in one sentence and steer back.",
-    "- When the user says goodbye or that's all, say a short goodbye and call end_conversation.",
+    "- When the user says goodbye or that's all, say one short goodbye sentence, then call end_conversation. Don't speak after it.",
   ].filter((l) => l !== "").join("\n");
 }
 
