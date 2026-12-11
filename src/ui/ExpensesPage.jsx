@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSwipeNav } from "./useSwipeNav";
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 import { Swipeable } from "./ItemRow";
@@ -70,28 +71,10 @@ function MonthSummary({ items, currency, onStats, month, onMonth, first }) {
     vs = pct === 0 ? t("expenses.vsSame" + sfx) : pct > 0 ? t("expenses.vsMore" + sfx, { pct }) : t("expenses.vsLess" + sfx, { pct: -pct });
   }
   // swipe: the card follows the finger sideways; past 60px it changes month
-  const drag = useRef(null);
-  const [dx, setDx] = useState(0);
-  const [enter, setEnter] = useState("");
+  const { dx, enter, setEnter, handlers, back, fwd } = useSwipeNav({
+    enabled: !!onMonth, canBack, canFwd, onBack: () => onMonth(k - 1), onFwd: () => onMonth(k + 1),
+  });
   const go = (to, dir) => { if (!onMonth) return; setEnter(dir); onMonth(to); };
-  const handlers = onMonth ? {
-    onPointerDown: (e) => { if (e.target.closest("button")) return; drag.current = { x: e.clientX, y: e.clientY, on: false }; },
-    onPointerMove: (e) => {
-      const d = drag.current; if (!d) return;
-      const mx = e.clientX - d.x, my = e.clientY - d.y;
-      if (!d.on) { if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.3) { d.on = true; e.currentTarget.setPointerCapture?.(e.pointerId); } else if (Math.abs(my) > 10) { drag.current = null; return; } else return; }
-      const blocked = (mx > 0 && !canBack) || (mx < 0 && !canFwd);
-      setDx(blocked ? mx * 0.2 : mx * 0.7);
-    },
-    onPointerUp: (e) => {
-      const d = drag.current; drag.current = null; if (!d?.on) return;
-      const mx = e.clientX - d.x;
-      setDx(0);
-      if (mx > 60 && canBack) go(k - 1, "from-left");
-      else if (mx < -60 && canFwd) go(k + 1, "from-right");
-    },
-    onPointerCancel: () => { drag.current = null; setDx(0); },
-  } : {};
   return (
     <div className={"spend-card" + (onMonth ? " swipeable" : "") + (dx ? " dragging" : "")} aria-live="polite" {...handlers}
       style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
@@ -103,9 +86,9 @@ function MonthSummary({ items, currency, onStats, month, onMonth, first }) {
       <div key={k} className={"spend-body " + enter} onAnimationEnd={() => setEnter("")}>
         {onMonth ? (
           <div className="month-nav">
-            <button type="button" className="month-step" onClick={() => go(k - 1, "from-left")} disabled={!canBack} aria-label={t("expenses.prevMonth")}><Icon.Back /></button>
+            <button type="button" className="month-step" onClick={back} disabled={!canBack} aria-label={t("expenses.prevMonth")}><Icon.Back /></button>
             <span className="month-name">{name}</span>
-            <button type="button" className="month-step" onClick={() => go(k + 1, "from-right")} disabled={!canFwd} aria-label={t("expenses.nextMonth")}><Icon.Next /></button>
+            <button type="button" className="month-step" onClick={fwd} disabled={!canFwd} aria-label={t("expenses.nextMonth")}><Icon.Next /></button>
           </div>
         ) : <div className="spend-label">{t("expenses.spentThisMonth")}</div>}
         <div className="spend-total">{money(total, currency)}</div>

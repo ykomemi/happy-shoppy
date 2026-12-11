@@ -1211,3 +1211,53 @@ html:not(.booted) .page { animation: none; }
 @keyframes monthFromRight { from { opacity: 0; transform: translateX(24px); } }
 .month-empty { margin: 18px 24px; color: var(--muted); font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .spend-body.from-left, .spend-body.from-right { animation: none; } }
+
+/* ══ Trips: one travel list per trip, a card on top swiped like the expense months ══ */
+.trip-card {
+  position: relative; margin: 8px 16px 0; padding: 16px 18px 14px; border-radius: 18px;
+  background: var(--surface); box-shadow: 0 0 0 .5px var(--hairline);
+}
+.trip-card.swipeable { touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform .25s var(--ease-out); }
+.trip-card.dragging { transition: none; }
+.trip-edit {
+  position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--accent-text); background: none; border: 0; padding: 0;
+  transition: transform .15s var(--ease-out); z-index: 1;
+}
+.trip-edit svg { width: 20px; height: 20px; }
+.trip-edit:active { transform: scale(.88); }
+.trip-nav { margin-bottom: 4px; }
+.trip-dots { display: inline-flex; gap: 6px; padding: 0 6px; }
+.trip-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--hairline); transition: width .25s var(--ease-out), background .25s; }
+.trip-dots i.on { width: 16px; background: var(--accent-text); }
+.trip-place {
+  display: flex; align-items: center; gap: 10px; margin: 0; padding-right: 36px;
+  font-family: var(--font-display); font-weight: 500; font-size: 30px; line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.trip-flag { font-size: 26px; line-height: 1; flex-shrink: 0; }
+.trip-when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; font-size: 14.5px; color: var(--muted); font-weight: 550; }
+.trip-chip { padding: 2px 9px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); font-weight: 600; font-size: 13px; }
+.trip-chip.now, .trip-chip.today { background: var(--accent); color: var(--on-accent); }
+.trip-chip.ended { background: var(--surface2); color: var(--muted); }
+.trip-weather { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 10px; font-size: 14px; color: var(--ink); }
+.trip-wx { font-size: 20px; align-self: center; }
+.trip-temp { font-weight: 650; font-variant-numeric: tabular-nums; }
+.trip-src { color: var(--muted); font-size: 12.5px; }
+.trip-add-dest { margin-top: 8px; padding: 6px 13px; font-size: 14px; }
+.trip-card .track { margin-top: 14px; }
+.trip-progress { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 14px; color: var(--muted); font-weight: 500; }
+.trip-progress .num { font-family: var(--font-display); font-size: 20px; color: var(--ink); margin-right: -4px; }
+.trip-done { color: var(--accent-text); font-weight: 650; }
+.trip-card .basket-new { background: var(--accent-soft); }
+.trip-empty { padding-top: 32px; }
+.trip-suggest { margin: 4px auto 22px; width: auto; padding: 0 22px; }
+.trip-dates { display: flex; gap: 10px; }
+.trip-dates .f-input { width: 100%; box-sizing: border-box; min-width: 0; }
+.trip-hits { display: grid; gap: 2px; margin-top: -4px; background: var(--surface2); border-radius: 14px; padding: 4px; }
+.trip-hit { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border: 0; border-radius: 10px; background: none; text-align: left; font: inherit; color: var(--ink); }
+.trip-hit:active { background: var(--accent-soft); }
+.trip-hit > span:first-child { font-size: 20px; }
+.trip-hit .row-text { display: grid; min-width: 0; }
+.trip-hit-sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trip-group-head { margin: 14px 4px -6px; font-size: 13px; font-weight: 650; color: var(--muted); }

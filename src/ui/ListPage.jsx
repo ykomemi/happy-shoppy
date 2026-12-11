@@ -133,6 +133,7 @@ export function ListPage({
   kind, activeList, onToggleScope, items, todo, done, booting,
   toggle, deleteItem, newItemId, removingId,
   onMore, onBack, onTemplate, onNewList,
+  tripHeader, onNewTrip, onSuggest,
 }) {
   const { t } = useTranslation();
   const isFamily = activeList === "family";
@@ -147,6 +148,7 @@ export function ListPage({
         title={k("name")}
         onBack={onBack}
         actions={<>
+          {onNewTrip && <button className="nav-btn" onClick={onNewTrip} aria-label={t("trips.newTrip")} data-testid="new-trip"><Icon.Plus /></button>}
           <FamilyToggle scope={activeList} onToggle={onToggleScope} />
           <MoreButton onClick={onMore} />
         </>}
@@ -155,33 +157,51 @@ export function ListPage({
 
       {booting ? (
         <SkeletonRows />
-      ) : items.length === 0 ? (
-        <div className="empty">
-          <div className="big">{kind === "travel" ? "🧳" : isFamily ? "🧺" : "📝"}</div>
-          <h2>{isFamily ? k("emptyFamilyTitle") : k("emptyMyTitle")}</h2>
-          <p>{isFamily ? k("emptyFamilySub") : k("emptyMySub")}</p>
-          {kind === "travel" && (
-            <>
-              <div className="templates-label">{t("travel.templates")}</div>
-              <TemplateChips onPick={onTemplate} />
-            </>
-          )}
-        </div>
       ) : (
         <>
-          <Basket kind={kind} items={items} done={done} onNewList={onNewList} />
+          {tripHeader}
+          {items.length === 0 ? (
+            tripHeader && onSuggest ? (
+              <div className="empty trip-empty">
+                <h2>{t("trips.emptyTitle")}</h2>
+                <p>{t("trips.emptySub")}</p>
+                <button className="btn primary trip-suggest" onClick={onSuggest}>✨ {t("trips.suggest")}</button>
+                <div className="templates-label">{t("travel.templates")}</div>
+                <TemplateChips onPick={onTemplate} />
+              </div>
+            ) : (
+              <div className="empty">
+                <div className="big">{kind === "travel" ? "🧳" : isFamily ? "🧺" : "📝"}</div>
+                <h2>{isFamily ? k("emptyFamilyTitle") : k("emptyMyTitle")}</h2>
+                <p>{isFamily ? k("emptyFamilySub") : k("emptyMySub")}</p>
+                {kind === "travel" && onNewTrip && (
+                  <button className="btn primary trip-suggest" onClick={onNewTrip}>{t("trips.planTrip")}</button>
+                )}
+                {kind === "travel" && (
+                  <>
+                    <div className="templates-label">{t("travel.templates")}</div>
+                    <TemplateChips onPick={onTemplate} />
+                  </>
+                )}
+              </div>
+            )
+          ) : (
+            <>
+              {!tripHeader && <Basket kind={kind} items={items} done={done} onNewList={onNewList} />}
 
-          {/* One list: ticked items stay where they are, struck through */}
-          <div className="section-head">
-            {todo.length > 0
-              ? <span>{k("toDo")}<span className="count">{todo.length}</span></span>
-              : <span>{k("doneSection")}<span className="count">{done.length}</span></span>}
-          </div>
-          <div className="group">
-            {items.map((item) => (
-              <ItemRow key={item.id} item={item} meta={meta(item)} isNew={item.id === newItemId} removing={item.id === removingId} {...rowProps} />
-            ))}
-          </div>
+              {/* One list: ticked items stay where they are, struck through */}
+              <div className="section-head">
+                {todo.length > 0
+                  ? <span>{k("toDo")}<span className="count">{todo.length}</span></span>
+                  : <span>{k("doneSection")}<span className="count">{done.length}</span></span>}
+              </div>
+              <div className="group">
+                {items.map((item) => (
+                  <ItemRow key={item.id} item={item} meta={meta(item)} isNew={item.id === newItemId} removing={item.id === removingId} {...rowProps} />
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
     </div>
