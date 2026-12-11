@@ -158,7 +158,7 @@ export function IdeaDetail({ idea, votes, members, family, onClose, onStage, onE
   );
 }
 
-// ─── form: new, edit, or review what Luna made of a voice note / photo ──────
+// ─── form: new, edit, or review what Lola made of a voice note / photo ──────
 export function IdeaEditor({ draft, onClose, onSave, onDelete }) {
   const { t } = useTranslation();
   const [title, setTitle] = useState(draft.name || draft.title || "");
@@ -203,7 +203,7 @@ export function IdeaEditor({ draft, onClose, onSave, onDelete }) {
   );
 }
 
-// ─── Make it happen: Luna turns the idea into steps for another list ────────
+// ─── Make it happen: Lola turns the idea into steps for another list ────────
 export function PlanSheet({ idea, onClose, onAsk, onAdd }) {
   const { t } = useTranslation();
   const [target, setTarget] = useState(null);

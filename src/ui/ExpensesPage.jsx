@@ -616,8 +616,14 @@ export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain, onP
     sk.overLimit > 0 && t("expenses.importSkipLimit", { count: sk.overLimit }),
   ].filter(Boolean);
   const SHOW = 8;
+  // from a photo: every line shown with a tick; ones already in the list start unticked
+  const photo = state.source === "photo";
+  const [off, setOff] = useState(() => new Set(rows.map((r, i) => (r.dup ? i : -1)).filter((i) => i >= 0)));
+  const picked = photo ? rows.filter((_, i) => !off.has(i)) : rows;
+  const flip = (i) => setOff((s) => { const n = new Set(s); n.has(i) ? n.delete(i) : n.add(i); return n; });
+  const dups = rows.filter((r) => r.dup).length;
   return (
-    <Sheet onClose={onClose} label={t("expenses.importTitle")}>
+    <Sheet onClose={onClose} label={photo ? t("expenses.photoFoundTitle") : t("expenses.importTitle")}>
       {(close) => (
         <div className="import-sheet" aria-live="polite">
           {(state.step === "reading" || state.step === "sorting" || state.step === "adding") && (
@@ -663,7 +669,35 @@ export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain, onP
               </div>
             </div>
           )}
-          {state.step === "preview" && (
+          {state.step === "preview" && photo && (
+            <>
+              <h2 className="import-title">{t("expenses.photoFound", { count: rows.length })}</h2>
+              <p className="import-sub">{dups > 0 ? t("expenses.photoDupHint", { count: dups }) : t("expenses.photoSub")}</p>
+              <div className="plan-steps photo-rows" data-testid="photo-rows">
+                {rows.map((r, i) => {
+                  const cat = categoryOf(r.category);
+                  const on = !off.has(i);
+                  return (
+                    <button key={i} type="button" role="checkbox" aria-checked={on} className={"plan-step photo-row" + (on ? " on" : "")} onClick={() => flip(i)}>
+                      <span className={"check" + (on ? " on" : "")} aria-hidden><Icon.Check /></span>
+                      <span className="exp-icon" style={{ background: cat.soft }} aria-hidden>{cat.emoji}</span>
+                      <span className="row-text">
+                        <span className="import-name">{r.name}</span>
+                        <span className="import-meta">{r.dup ? t("expenses.alreadyAdded") : `${short.format(new Date(r.spent_at))}, ${t("cat." + cat.id)}`}</span>
+                      </span>
+                      <span className="exp-amount">{money(r.amount, r.currency)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="import-where">{scope === "family" ? t("expenses.importToFamily") : t("expenses.importToMine")}</p>
+              <div className="sheet-actions">
+                <button className="btn primary" disabled={!picked.length} onClick={() => close(() => onConfirm(picked))}>{t("expenses.importAdd", { count: picked.length })}</button>
+                <button className="btn plain" onClick={() => close()}>{t("clear.cancel")}</button>
+              </div>
+            </>
+          )}
+          {state.step === "preview" && !photo && (
             <>
               <h2 className="import-title">{t("expenses.importFound", { count: rows.length })}</h2>
               <p className="import-sub">
@@ -687,7 +721,7 @@ export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain, onP
               </div>
               <p className="import-where">{scope === "family" ? t("expenses.importToFamily") : t("expenses.importToMine")}</p>
               <div className="sheet-actions">
-                <button className="btn primary" onClick={() => close(onConfirm)}>{t("expenses.importAdd", { count: rows.length })}</button>
+                <button className="btn primary" onClick={() => close(() => onConfirm())}>{t("expenses.importAdd", { count: rows.length })}</button>
                 <button className="btn plain" onClick={() => close()}>{t("clear.cancel")}</button>
               </div>
             </>

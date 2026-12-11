@@ -1311,3 +1311,11 @@ html:not(.booted) .page { animation: none; }
 .stat-line-meta { font-size: 13px; color: var(--muted); }
 .stat-line-amount { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) { .stat-lines, .stat-chev { transition: none; } }
+
+/* Expenses read from one photo: tick the ones to add */
+.photo-rows { margin-top: 4px; max-height: 52vh; overflow-y: auto; }
+.photo-row { align-items: center; }
+.photo-row .exp-icon { width: 36px; height: 36px; font-size: 18px; flex-shrink: 0; }
+.photo-row .row-text { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.photo-row .exp-amount { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.photo-row:not(.on) .row-text, .photo-row:not(.on) .exp-amount, .photo-row:not(.on) .exp-icon { opacity: .5; }

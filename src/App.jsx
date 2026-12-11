@@ -12,7 +12,7 @@ import { canRecord, startRecorder, blobToBase64, transcribePrompt } from "./voic
 import { OverviewPage, LAST_LIST_KEY } from "./ui/OverviewPage";
 import { NotesPage, NoteEditor, NotesHistory, splitNote, loadNotesView, saveNotesView } from "./ui/NotesPage";
 import { ExpensesPage, ExpenseDetail, ExpenseEditor, ExpenseStats, ImportSheet, BulkDeleteSheet } from "./ui/ExpensesPage";
-import { readSheets, toExpenses, categoryPrompt, parseCategoryReply, SORT_BATCH, SORT_MAX } from "./importExpenses";
+import { readSheets, toExpenses, categoryPrompt, parseCategoryReply, alreadyAdded, SORT_BATCH, SORT_MAX } from "./importExpenses";
 import {
   guessCategory, guessType, categoryOf, parseTypedExpense, toNumber, fmtMoney, spentAt, monthKey,
   expenseVoicePrompt, receiptPrompt, CATEGORY_BY_ID, EXPENSE_TYPES,
@@ -186,7 +186,7 @@ export default function App() {
   const [tripSel, setTripSel] = useState(() => loadCurrentTrip(activeList));
   useEffect(() => { setTripSel(loadCurrentTrip(activeList)); }, [activeList]);
   const [tripEdit, setTripEdit] = useState(null);   // {} new trip | trip to edit | { assign: true } name the untitled one
-  const [tripPlan, setTripPlan] = useState(null);   // trip Luna is suggesting for
+  const [tripPlan, setTripPlan] = useState(null);   // trip Lola is suggesting for
   const [tripDel, setTripDel] = useState(null);     // trip waiting for "delete" confirmation
   const tripIds = new Set(trips.map((tr) => tr.id));
   const unassigned = isTravel ? items.filter((i) => !i.trip_id || !tripIds.has(i.trip_id)) : [];
@@ -670,7 +670,7 @@ export default function App() {
   async function tripAsk(trip) {
     const l = lang.slice(0, 2);
     let w = null;
-    try { w = await tripWeather(trip); } catch { /* no weather: Luna goes by the dates */ }
+    try { w = await tripWeather(trip); } catch { /* no weather: Lola goes by the dates */ }
     const home = loadPlaces()[0]?.country || "ES";
     const text = await askOpenAI(tripPrompt(trip, w, l, essentialsFor(l), home), 900, "low");
     return parseTripReply(text);
@@ -908,7 +908,7 @@ export default function App() {
         return;
       }
       if (kind === "notes") {
-        // Luna picks a title and cleans up the text; the form opens for a check
+        // Lola picks a title and cleans up the text; the form opens for a check
         let note = null;
         try { note = parseNote(await askOpenAI(noteVoicePrompt(transcript), 1000, transcript.length > 140 ? "medium" : "low")); }
         catch (e) { console.warn("AI unavailable, using what was heard", e); }
@@ -1077,7 +1077,7 @@ export default function App() {
     const mapping = { raw: rows, columns: res.columns || [], cols: res.cols || {} };
     if (res.error) { setImportState({ step: "error", code: res.error, ...mapping }); return; }
     if (!res.rows.length) { setImportState({ step: "error", code: res.skipped.duplicates ? "allThere" : "empty", ...mapping }); return; }
-    // Spendings we couldn't place: Luna, in batches of SORT_BATCH names
+    // Spendings we couldn't place: Lola, in batches of SORT_BATCH names
     const unknown = [...new Set(res.rows.filter((r) => !r.category).map((r) => r.name))].slice(0, SORT_MAX);
     if (unknown.length && !isOffline()) {
       const batches = [];
@@ -1096,12 +1096,24 @@ export default function App() {
     res.rows.forEach((r) => { if (!r.category) r.category = "other"; });
     setImportState({ step: "preview", rows: res.rows, skipped: res.skipped, ...mapping });
   }
-  async function confirmImport() {
-    const rows = importState?.rows || [];
+  // Several expenses read from one photo: the import list, ticked, already-added ones unticked
+  function reviewPhotoExpenses(drafts) {
+    const now = new Date().toISOString();
+    const rows = drafts.map((d) => ({
+      name: d.name, amount: d.amount, currency: d.currency, spent_at: d.spent_at || now,
+      category: d.category || guessCategory(d.name), expense_type: d.expense_type,
+    })).sort((a, b) => new Date(b.spent_at) - new Date(a.spent_at));
+    const known = alreadyAdded(items);
+    rows.forEach((r) => { r.dup = known(r); });
+    setImportState({ step: "preview", source: "photo", rows, skipped: {} });
+  }
+  async function confirmImport(picked) {
+    const rows = picked || importState?.rows || [];
     setImportState(null);
+    if (!rows.length) return;
     await addMany(rows.map((r) => ({
       name: r.name, emoji: categoryOf(r.category).emoji,
-      fields: { amount: r.amount, currency: r.currency, spent_at: r.spent_at, category: r.category, expense_type: guessType(r.name, r.category), note: null },
+      fields: { amount: r.amount, currency: r.currency, spent_at: r.spent_at, category: r.category, expense_type: r.expense_type || guessType(r.name, r.category), note: null },
     })));
     playPop("add");
     showToast(t('expenses.imported', { count: rows.length }));
@@ -1124,9 +1136,17 @@ export default function App() {
         { type: "text", text: kind === "expenses" ? receiptPrompt(currency) : kind === "notes" ? notePhotoPrompt() : kind === "ideas" ? ideaPhotoPrompt() : photoPrompt(kind) },
       ], 1000);
       if (kind === "expenses") {
-        let obj = null;
-        try { const m = (text || "").replace(/```json|```/g, "").match(/\{.*\}/s); obj = m ? JSON.parse(m[0]) : null; } catch {}
-        const draft = toDraft(obj, { kind: "photo" });
+        // one receipt → the form; a screenshot with several lines → the list to tick and add
+        let list = [];
+        try {
+          const clean = (text || "").replace(/```json|```/g, "");
+          const arr = clean.match(/\[.*\]/s), obj = clean.match(/\{.*\}/s);
+          list = arr ? JSON.parse(arr[0]) : obj ? [JSON.parse(obj[0])] : [];
+          if (!Array.isArray(list)) list = [];
+        } catch { list = []; }
+        const drafts = list.map((x) => toDraft(x, { kind: "photo" })).filter((d) => d && d.amount > 0 && d.name);
+        if (drafts.length > 1) { reviewPhotoExpenses(drafts); return; }
+        const draft = drafts[0] || toDraft(list[0], { kind: "photo" });
         if (draft) setExpenseDraft(draft);
         else { showToast(t('expenses.photoNoAmount')); setExpenseDraft({ source: { kind: "photo" } }); }
         return;

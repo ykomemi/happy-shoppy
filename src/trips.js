@@ -138,8 +138,8 @@ export function tripWhen(trip, now = new Date()) {
   return { key: "ended" };
 }
 
-// ─── Luna: things to bring for this trip ────────────────────────────────────
-// Always on the list; Luna adds what this destination and these dates call for.
+// ─── Lola: things to bring for this trip ────────────────────────────────────
+// Always on the list; Lola adds what this destination and these dates call for.
 export const TRIP_ESSENTIALS = {
   en: ["Passport or ID", "Phone charger", "Power bank", "Toothbrush", "Toiletries", "Pyjamas", "Underwear and socks", "Bookings and tickets"],
   es: ["Pasaporte o DNI", "Cargador del móvil", "Batería externa", "Cepillo de dientes", "Neceser", "Pijama", "Ropa interior y calcetines", "Reservas y billetes"],
