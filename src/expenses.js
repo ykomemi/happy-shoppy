@@ -144,14 +144,20 @@ export function expenseVoicePrompt(transcript, defaultCurrency) {
   );
 }
 
-export function receiptPrompt(defaultCurrency) {
+// A receipt (one expense) or a screenshot of a bank / payments app (several lines)
+export function receiptPrompt(defaultCurrency, today = new Date()) {
+  const d = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const y = new Date(today); y.setDate(y.getDate() - 1);
   return (
-    "This is a photo of a receipt, invoice, bill or payment screen. Extract the single expense it represents.\n" +
-    "- name: the merchant or company (short, e.g. \"Mercadona\", \"Endesa\").\n" +
-    "- amount: the TOTAL actually paid (not subtotal, not VAT). Number with 2 decimals.\n" +
-    "- currency: EUR or USD (default " + defaultCurrency + ").\n" +
-    "- date: the purchase/issue date as YYYY-MM-DD if visible, else null.\n" +
-    "- category: best match. type: online for web/app orders or e-invoices, instore for till receipts, else null.\n\n" +
-    "Return ONLY a JSON object, no markdown: " + SHAPE + ". If it is not an expense document, return {}."
+    "This image is a receipt, invoice or bill, OR a screenshot of a bank / payments app listing several transactions.\n" +
+    "Return EVERY expense it shows:\n" +
+    "- A single receipt, invoice or bill: ONE expense, its TOTAL actually paid (not subtotal, not VAT, not single lines).\n" +
+    "- A list of transactions: one expense per payment line. Include pending ones. Skip incomes, refunds, top-ups, transfers received, and lines you can't read.\n" +
+    "- name: the merchant or company as written, short (e.g. \"Mercadona\", \"Taxi Llic. 4051\"). Never words like Pending or Completed.\n" +
+    "- amount: positive number with 2 decimals.\n" +
+    "- currency: as shown (EUR or USD), default " + defaultCurrency + ".\n" +
+    "- date: YYYY-MM-DD. Today is " + d(today) + "; lines under \"Today\" are today, under \"Yesterday\" are " + d(y) + "; day headers apply to the lines below them. null if unknown.\n" +
+    "- category: best match. type: online for web/app payments, subscriptions and e-invoices, instore for shops, taxis, cafés and till receipts, else null.\n\n" +
+    "Return ONLY a JSON array, no markdown: [" + SHAPE + "]. If it shows no expense, return []."
   );
 }

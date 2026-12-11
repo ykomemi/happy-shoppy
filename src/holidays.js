@@ -163,7 +163,7 @@ export function useHolidayEntries(places, custom, lang, enabled, opts = loadHoli
 }
 
 // ─── a short note about each holiday ─────────────────────────────────────────
-// Written by Luna the first time a holiday is opened, then kept on the phone:
+// Written by Lola the first time a holiday is opened, then kept on the phone:
 // one small request per holiday and language, ever.
 const BRIEF_KEY = "holidayBriefs";
 const BRIEF_MAX = 300;

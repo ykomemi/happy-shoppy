@@ -283,7 +283,16 @@ const dupKey = (name, amount, date) => [
   date instanceof Date && !Number.isNaN(date.getTime()) ? `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}` : "",
 ].join("|");
 
-// The spendings we couldn't place go to Luna in small batches, so a long reply can't get cut off
+// For expenses read from a photo: is this one already in the list? Same day and amount,
+// and the same name (or names that start with the same word, as apps shorten them).
+export function alreadyAdded(existing) {
+  const keys = new Set(existing.map((it) => dupKey(it.name, it.amount, new Date(it.spent_at || it.created_at))));
+  const firstWord = (n) => String(n || "").toLowerCase().trim().split(/[^\p{L}\p{N}]+/u)[0] || "";
+  const loose = new Set(existing.map((it) => dupKey(firstWord(it.name), it.amount, new Date(it.spent_at || it.created_at))));
+  return (r) => keys.has(dupKey(r.name, r.amount, new Date(r.spent_at))) || loose.has(dupKey(firstWord(r.name), r.amount, new Date(r.spent_at)));
+}
+
+// The spendings we couldn't place go to Lola in small batches, so a long reply can't get cut off
 // and one failed batch doesn't lose the rest. Names → category ids.
 export const SORT_BATCH = 40;
 export const SORT_MAX = 400;

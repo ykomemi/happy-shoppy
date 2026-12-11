@@ -181,14 +181,14 @@ export function TripSheet({ trip, onClose, onSave, onDelete }) {
   );
 }
 
-// ─── Luna's packing list for a trip ─────────────────────────────────────────
-// Essentials are ready at once; Luna's destination-specific picks follow.
+// ─── Lola's packing list for a trip ─────────────────────────────────────────
+// Essentials are ready at once; Lola's destination-specific picks follow.
 export function TripPlanSheet({ trip, have, onClose, onAsk, onAdd }) {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language || "en").slice(0, 2);
   const has = new Set(have.map((n) => n.toLowerCase()));
   const [essentials] = useState(() => essentialsFor(lang).filter((n) => !has.has(n.toLowerCase())).map((name) => ({ name })));
-  const [extra, setExtra] = useState(null);   // null = Luna still thinking
+  const [extra, setExtra] = useState(null);   // null = Lola still thinking
   const [err, setErr] = useState(false);
   const [off, setOff] = useState(() => new Set()); // unticked names
 
@@ -222,7 +222,7 @@ export function TripPlanSheet({ trip, have, onClose, onAsk, onAdd }) {
           <div className="form-head"><h3>✨ {t("trips.suggestTitle")}</h3></div>
           <p className="plan-sub">{t("trips.suggestSub", { place: trip.destination })}</p>
           {extra === null && <div className="plan-busy" role="status"><span className="spinner" aria-hidden />{t("trips.thinking")}</div>}
-          {err && <div className="form-hint" role="alert">{t("trips.lunaFailed")}</div>}
+          {err && <div className="form-hint" role="alert">{t("trips.aiFailed")}</div>}
           {extra && extra.length > 0 && (
             <>
               <div className="trip-group-head">{t("trips.forThisTrip")}</div>
