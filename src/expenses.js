@@ -1,5 +1,6 @@
 // ─── EXPENSES ────────────────────────────────────────────────────────────────
 // Tags (categories), expense types, input parsing, money formatting, AI prompts.
+import { amountIn, sumIn } from "./rates";
 
 export const CURRENCIES = ["EUR", "USD"];
 export const EXPENSE_TYPES = ["online", "instore"];
@@ -27,7 +28,9 @@ const CATEGORY_WORDS = {
   takeaway: ["glovo", "uber eats", "ubereats", "just eat", "justeat", "deliveroo", "telepizza", "domino", "kebab", "take away", "takeaway", "para llevar", "per emportar", "burger king", "mcdonald", "kfc"],
   restaurants: ["restaurante", "restaurant", "bar", "cafe", "café", "cafés", "cafes", "coffee", "starbucks", "esmorzar", "desayuno", "cafetería", "cafeteria", "menú", "menu del dia", "tapas", "brunch", "cena", "sopar", "dinner", "lunch", "comida"],
   clothes: ["zara", "h&m", "primark", "mango", "pull&bear", "pull and bear", "bershka", "decathlon", "uniqlo", "massimo dutti", "ropa", "roba", "clothes", "zapatos", "sabates", "shoes"],
-  flights: ["vueling", "ryanair", "iberia", "easyjet", "el al", "lufthansa", "air europa", "flight", "vuelo", "vol ", "avión", "avio", "billete de avión"],
+  // shown as "Travel": flights, stays and trips
+  flights: ["vueling", "ryanair", "iberia", "easyjet", "el al", "lufthansa", "air europa", "flight", "vuelo", "vol ", "avión", "avio", "billete de avión",
+    "hotel", "hostal", "airbnb", "booking.com", "trip", "travel", "viaje", "viatge", "vacaciones", "vacances", "holiday"],
   transport: ["taxi", "uber", "cabify", "bolt", "free now", "metro", "bus", "renfe", "tmb", "fgc", "rodalies", "gasolina", "gasolinera", "repsol", "cepsa", "parking", "aparcamiento", "peaje", "train", "tren"],
   subscriptions: ["netflix", "spotify", "hbo", "max", "disney", "prime video", "amazon prime", "apple", "icloud", "youtube", "chatgpt", "openai", "claude", "gym", "gimnasio", "gimnàs", "subscription", "suscripción", "subscripció", "dazn", "movistar+"],
   bills: ["luz", "llum", "agua", "aigua", "gas", "endesa", "naturgy", "iberdrola", "movistar", "vodafone", "orange", "digi", "yoigo", "fibra", "internet", "alquiler", "lloguer", "rent", "factura", "seguro", "assegurança", "insurance", "comunidad", "hipoteca", "electricity"],
@@ -95,13 +98,14 @@ export const spentAt = (it) => new Date(it.spent_at || it.created_at || Date.now
 
 export function monthKey(d) { const x = new Date(d); return x.getFullYear() * 12 + x.getMonth(); }
 
-// Spending per month (key = year*12 + month) in one currency
+// Spending per month (key = year*12 + month) in `currency`; other currencies converted at the ECB rate
 export function monthTotals(items, currency) {
   const totals = new Map();
   for (const it of items) {
-    if ((it.currency || "EUR") !== currency) continue;
+    const v = amountIn(it, currency);
+    if (v == null) continue;
     const k = monthKey(spentAt(it));
-    totals.set(k, (totals.get(k) || 0) + (Number(it.amount) || 0));
+    totals.set(k, (totals.get(k) || 0) + v);
   }
   return totals;
 }
@@ -119,13 +123,12 @@ export function averageBefore(totals, key) {
 
 export function monthTotal(items, currency, ref = new Date()) {
   const k = monthKey(ref);
-  return items
-    .filter((it) => (it.currency || "EUR") === currency && monthKey(spentAt(it)) === k)
-    .reduce((s, it) => s + (Number(it.amount) || 0), 0);
+  return sumIn(items.filter((it) => monthKey(spentAt(it)) === k), currency).total;
 }
 
 // ─── AI prompts ──────────────────────────────────────────────────────────────
-const CATS = CATEGORIES.map((c) => c.id).join(", ");
+// "flights" is shown as Travel: any trip cost (flights, hotels, holiday bookings)
+const CATS = CATEGORIES.map((c) => c.id === "flights" ? "flights (any travel: flights, hotels, trips)" : c.id).join(", ");
 const SHAPE = '{"name":"short merchant or description","amount":12.5,"currency":"EUR or USD","category":"one of: ' + CATS + '","type":"online, instore or null","date":"YYYY-MM-DD or null"}';
 
 export function expenseVoicePrompt(transcript, defaultCurrency) {

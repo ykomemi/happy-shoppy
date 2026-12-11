@@ -33,6 +33,7 @@ import { HistoryPage } from "./ui/HistoryPage";
 import { TripCard, TripSheet, TripPlanSheet } from "./ui/Trips";
 import { useTrips, NO_TRIP, loadCurrentTrip, saveCurrentTrip, tripPrompt, parseTripReply, TripOfflineError, copyTrips, clearMyTrips, essentialsFor, tripWhen, tripDates, flagOf } from "./trips";
 import { tripWeather } from "./weather";
+import { sumIn } from "./rates";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
 import "./styles.css";
@@ -839,7 +840,7 @@ export default function App() {
     } else if (kind === "expenses") {
       const now = monthKey(new Date());
       const month = items.filter(i => monthKey(spentAt(i)) === now).sort((a, b) => spentAt(b) - spentAt(a));
-      const total = month.filter(i => (i.currency || "EUR") === currency).reduce((s, i) => s + Number(i.amount || 0), 0);
+      const total = sumIn(month, currency).total;
       text = "💳 " + title + ", " + new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(new Date()) + "\n\n" +
         month.map(i => categoryOf(i.category).emoji + " " + i.name + " – " + fmtMoney(i.amount, i.currency || "EUR", lang)).join("\n") +
         "\n\n" + t('expenses.total') + ": " + fmtMoney(total, currency, lang);

@@ -288,7 +288,7 @@ const dupKey = (name, amount, date) => [
 export const SORT_BATCH = 40;
 export const SORT_MAX = 400;
 export function categoryPrompt(names) {
-  const ids = Object.keys(CATEGORY_BY_ID).join(", ");
+  const ids = Object.keys(CATEGORY_BY_ID).map((id) => id === "flights" ? "flights (any travel: flights, hotels, trips)" : id).join(", ");
   return `Sort these spendings from a bank statement into categories. Categories: ${ids}. Reply with JSON only: {"<name>": "<category>"}. Use "other" when unsure.\n` +
     names.map((n) => "- " + n).join("\n");
 }

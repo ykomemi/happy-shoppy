@@ -229,6 +229,12 @@ export const Icon = {
       <path d="M12 5v14M5 12h14" />
     </svg>
   ),
+  Search: (p) => (
+    <svg {...base} {...p}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4 4" />
+    </svg>
+  ),
   X: (p) => (
     <svg {...base} {...p}>
       <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />

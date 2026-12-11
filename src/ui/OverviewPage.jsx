@@ -5,6 +5,7 @@ import { PageHeader, NetStatus, FamilyToggle } from "./ListPage";
 import { KIND_ICON, kindInfo, useHolidayCache } from "./HomePage";
 import { KINDS } from "../kinds";
 import { monthKey, monthTotals, averageBefore, fmtMoney } from "../expenses";
+import { useRates } from "../rates";
 import { sortUpcoming } from "../birthdays";
 import { daysFrom } from "../holidays";
 
@@ -39,6 +40,7 @@ function comingUp(summary, hdays, now = new Date()) {
 }
 
 export function OverviewPage({ scope, onToggleScope, summary, onOpen, onLists, onStats, currency = "EUR" }) {
+  const ratesDate = useRates(currency); // other currencies are converted once the rates arrive
   const { t, i18n } = useTranslation();
   const lang = i18n.language || "en";
   const hdays = useHolidayCache();
@@ -62,7 +64,7 @@ export function OverviewPage({ scope, onToggleScope, summary, onOpen, onLists, o
     const avg = averageBefore(totals, key);
     const months = Array.from({ length: 6 }, (_, i) => ({ k: key - 5 + i, total: totals.get(key - 5 + i) || 0 }));
     return { total, avg, months, max: Math.max(1, ...months.map((m) => m.total)) };
-  }, [summary, currency]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [summary, currency, ratesDate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   let last = null;
   try { last = JSON.parse(localStorage.getItem(LAST_LIST_KEY)); } catch { /* none yet */ }

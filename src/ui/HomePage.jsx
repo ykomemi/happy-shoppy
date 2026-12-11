@@ -4,6 +4,7 @@ import { Icon } from "./icons";
 import { PageHeader, NetStatus, FamilyToggle } from "./ListPage";
 import { KINDS, KIND_ORDER } from "../kinds";
 import { monthTotal, fmtMoney } from "../expenses";
+import { useRates } from "../rates";
 import { sortUpcoming } from "../birthdays";
 import { cachedUpcoming, cacheIsStale, refreshCache, daysFrom } from "../holidays";
 
@@ -218,6 +219,7 @@ function useCardReorder() {
 }
 
 export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, onOverview, currency = "EUR" }) {
+  useRates(currency);
   const { t, i18n } = useTranslation();
   const { order, listRef, bind, settled, moved } = useCardReorder();
   const hdays = useHolidayCache();
