@@ -1,12 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 
-// Lola's face: a drawn illustration of a warm, smiling woman. Her expression follows the
-// conversation: she blinks, her ring breathes while listening, and her mouth moves while she talks.
-export function LolaAvatar({ size = 56, state = "idle" }) {
-  return (
-    <span className={"lola-av s-" + state} style={{ width: size, height: size }} aria-hidden>
-      <svg viewBox="0 0 64 64" width={size} height={size}>
+// The assistants' faces: drawn illustrations. Their expression follows the conversation:
+// they blink, the ring breathes while listening, and the mouth moves while they talk.
+const FACES = {
+  lola: <>
   <defs>
     <clipPath id="lolaClip"><circle cx="32" cy="32" r="32"/></clipPath>
     <radialGradient id="lolaBg" cx="50%" cy="35%" r="75%"><stop offset="0" stopColor="#FFF1DF"/><stop offset="1" stopColor="#FFD3A8"/></radialGradient>
@@ -54,24 +52,84 @@ export function LolaAvatar({ size = 56, state = "idle" }) {
     </g>
     <ellipse className="lola-mouth-open" cx="32" cy="38.8" rx="3" ry="2.2" fill="#9E3428"/>
   </g>
-      </svg>
+</>,
+  butler: <>
+  <defs>
+    <clipPath id="hgClip"><circle cx="32" cy="32" r="32"/></clipPath>
+    <radialGradient id="hgBg" cx="50%" cy="35%" r="75%"><stop offset="0" stopColor="#EEF0F5"/><stop offset="1" stopColor="#C9D0DE"/></radialGradient>
+    <linearGradient id="hgHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#E4E4E2"/><stop offset="1" stopColor="#B9B9B6"/></linearGradient>
+  </defs>
+  <g clipPath="url(#hgClip)">
+    <circle cx="32" cy="32" r="32" fill="url(#hgBg)"/>
+    {/* tailcoat, waistcoat, wing collar, bow tie */}
+    <path d="M8 64 C9 54 18 49 32 49 C46 49 55 54 56 64 Z" fill="#23242B"/>
+    <path d="M24 49.6 L32 64 L40 49.6 C37 49 27 49 24 49.6 Z" fill="#F7F7F5"/>
+    <path d="M28.6 55 L32 64 L35.4 55 Z" fill="#5C2433"/>
+    <path d="M27 49.2 L32 52.4 L37 49.2 L36 53.6 L32 52.8 L28 53.6 Z" fill="#fff" stroke="#D9D9D6" strokeWidth=".5"/>
+    <path d="M28.6 52 L32 53.4 L35.4 52 L35.4 55.2 L32 53.9 L28.6 55.2 Z" fill="#111216"/>
+    <circle cx="32" cy="53.6" r=".9" fill="#2C2D33"/>
+    {/* neck */}
+    <path d="M27.5 42 L27.5 50 C29 51.4 35 51.4 36.5 50 L36.5 42 Z" fill="#E6AE8C"/>
+    {/* head */}
+    <ellipse cx="32" cy="31" rx="12.6" ry="14.6" fill="#F2C4A2"/>
+    {/* ears */}
+    <ellipse cx="19.4" cy="32" rx="2.3" ry="3.4" fill="#EAB592"/>
+    <ellipse cx="44.6" cy="32" rx="2.3" ry="3.4" fill="#EAB592"/>
+    {/* grey hair: neat, receding, short at the sides */}
+    <path d="M19.4 29 C18.6 21 21 16.2 25.5 14.6 C28.5 13.5 35.5 13.4 38.6 14.6 C43 16.2 45.4 21 44.6 29 C43.8 25.6 43 23.6 41.6 22.6 C41.4 19.6 39.4 18 36.6 17.8 C33.4 17.6 30.6 17.6 27.4 17.8 C24.6 18 22.6 19.6 22.4 22.6 C21 23.6 20.2 25.6 19.4 29 Z" fill="url(#hgHair)"/>
+    <path d="M27 17.9 C30 16.8 34 16.8 37 17.9" stroke="#CFCFCC" strokeWidth=".9" fill="none" strokeLinecap="round"/>
+    {/* forehead lines */}
+    <path d="M27 21.6 Q32 20.6 37 21.6" stroke="#E0A988" strokeWidth=".7" fill="none" strokeLinecap="round"/>
+    {/* brows: full, grey */}
+    <path d="M22.6 25.4 Q26.2 23.2 29.4 24.8" stroke="#A9A9A5" strokeWidth="1.9" fill="none" strokeLinecap="round"/>
+    <path d="M34.6 24.8 Q37.8 23.2 41.4 25.4" stroke="#A9A9A5" strokeWidth="1.9" fill="none" strokeLinecap="round"/>
+    {/* eyes, kind, with smile lines */}
+    <g className="lola-eyes">
+      <ellipse cx="26.4" cy="29.4" rx="1.7" ry="1.9" fill="#2F2A26"/>
+      <ellipse cx="37.6" cy="29.4" rx="1.7" ry="1.9" fill="#2F2A26"/>
+      <circle cx="26.9" cy="28.8" r=".5" fill="#fff"/>
+      <circle cx="38.1" cy="28.8" r=".5" fill="#fff"/>
+    </g>
+    <path d="M23.6 30.2 L22.4 30.9 M23.8 31.3 L22.7 32.3" stroke="#D99B7B" strokeWidth=".7" strokeLinecap="round"/>
+    <path d="M40.4 30.2 L41.6 30.9 M40.2 31.3 L41.3 32.3" stroke="#D99B7B" strokeWidth=".7" strokeLinecap="round"/>
+    {/* nose */}
+    <path d="M31.4 30.6 Q30 35 32.6 35.4" stroke="#D18D6A" strokeWidth="1.2" fill="none" strokeLinecap="round"/>
+    {/* neat grey moustache */}
+    <path d="M27.4 37.6 C29 36 31 36.2 32 37 C33 36.2 35 36 36.6 37.6 C35 38 33.4 38.2 32 37.8 C30.6 38.2 29 38 27.4 37.6 Z" fill="#C4C4C0"/>
+    {/* smile / talking */}
+    <g className="lola-mouth"><path d="M29.2 39.6 Q32 41.6 34.8 39.6" stroke="#9E4A3A" strokeWidth="1.3" fill="none" strokeLinecap="round"/></g>
+    <ellipse className="lola-mouth-open" cx="32" cy="40.2" rx="2.4" ry="1.6" fill="#7E3326"/>
+    {/* cheeks */}
+    <ellipse cx="23.4" cy="35" rx="2.6" ry="1.5" fill="#F08F7E" opacity=".28"/>
+    <ellipse cx="40.6" cy="35" rx="2.6" ry="1.5" fill="#F08F7E" opacity=".28"/>
+  </g>
+</>,
+};
+export const ASSISTANTS = { lola: "Lola", butler: "Arthur" }; // ids are fixed; names are what people see
+export const assistantName = (who) => ASSISTANTS[who] || ASSISTANTS.lola;
+
+export function LolaAvatar({ size = 56, state = "idle", who = "lola" }) {
+  return (
+    <span className={"lola-av s-" + state + " who-" + (FACES[who] ? who : "lola")} style={{ width: size, height: size }} aria-hidden>
+      <svg viewBox="0 0 64 64" width={size} height={size}>{FACES[who] || FACES.lola}</svg>
     </span>
   );
 }
 
 // The floating button that starts a conversation
-export function LolaButton({ onClick, raised, low }) {
+export function LolaButton({ onClick, raised, low, who = "lola" }) {
   const { t } = useTranslation();
   return (
-    <button type="button" className={"lola-fab" + (raised ? " raised" : "") + (low ? " low" : "")} onClick={onClick} aria-label={t("lola.open")} data-testid="lola-fab">
-      <LolaAvatar size={56} />
+    <button type="button" className={"lola-fab" + (raised ? " raised" : "") + (low ? " low" : "")} onClick={onClick}
+      aria-label={t("lola.open", { name: assistantName(who) })} data-testid="lola-fab">
+      <LolaAvatar size={56} who={who} />
     </button>
   );
 }
 
 // While talking: a small card above the button. Not a sheet, so the list stays in view and
-// you can watch Lola's changes land.
-export function LolaPanel({ status, hearing, lines, muted, onMute, onEnd, raised, low }) {
+// you can watch the changes land.
+export function LolaPanel({ status, hearing, lines, muted, onMute, onEnd, raised, low, who = "lola" }) {
   const { t } = useTranslation();
   const face = status === "speaking" ? "speaking" : status === "thinking" || status === "connecting" ? "thinking" : "listening";
   const label = status === "connecting" ? t("lola.connecting") : status === "thinking" ? t("lola.thinking")
@@ -79,11 +137,11 @@ export function LolaPanel({ status, hearing, lines, muted, onMute, onEnd, raised
   const lola = [...lines].reverse().find((l) => l.who === "lola");
   const you = [...lines].reverse().find((l) => l.who === "you");
   return (
-    <div className={"lola-panel" + (raised ? " raised" : "") + (low ? " low" : "")} role="dialog" aria-label={t("lola.title")} data-testid="lola-panel">
+    <div className={"lola-panel" + (raised ? " raised" : "") + (low ? " low" : "")} role="dialog" aria-label={assistantName(who)} data-testid="lola-panel">
       <div className="lola-head">
-        <LolaAvatar size={44} state={face} />
+        <LolaAvatar size={44} state={face} who={who} />
         <div className="lola-who">
-          <strong>Lola</strong>
+          <strong>{assistantName(who)}</strong>
           <span className="lola-status" aria-live="polite">{muted ? t("lola.muted") : label}</span>
         </div>
         <button type="button" className={"lola-btn" + (muted ? " on" : "")} onClick={onMute} aria-pressed={muted}

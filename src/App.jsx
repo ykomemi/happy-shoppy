@@ -34,7 +34,7 @@ import { TripCard, TripSheet, TripPlanSheet } from "./ui/Trips";
 import { useTrips, NO_TRIP, loadCurrentTrip, saveCurrentTrip, tripPrompt, parseTripReply, TripOfflineError, copyTrips, clearMyTrips, essentialsFor, tripWhen, tripDates, flagOf } from "./trips";
 import { tripWeather } from "./weather";
 import { sumIn } from "./rates";
-import { LolaButton, LolaPanel } from "./ui/Lola";
+import { LolaButton, LolaPanel, assistantName } from "./ui/Lola";
 import { startLola, canTalk, unlockSpeaker } from "./lola/voice";
 import { makeActions } from "./lola/actions";
 import { SettingsPage } from "./ui/SettingsPage";
@@ -464,11 +464,13 @@ export default function App() {
 
   // ── Lola: talk to the app ──
   const lolaRef = useRef(null);
+  const assistant = settings.assistant === "butler" ? "butler" : "lola";
+  const aiName = assistantName(assistant);
   const [lola, setLola] = useState(null); // null | { status, hearing, lines, muted }
   async function talkToLola() {
     if (lola) return;
-    if (!canTalk()) { showToast(t('lola.err.unsupported')); return; }
-    if (isOffline()) { showToast(t('lola.err.offline')); return; }
+    if (!canTalk()) { showToast(t('lola.err.unsupported', { name: aiName })); return; }
+    if (isOffline()) { showToast(t('lola.err.offline', { name: aiName })); return; }
     const speaker = unlockSpeaker(); // now, while the tap still counts
     const today = new Date().toDateString();
     let brief = false;
@@ -481,13 +483,11 @@ export default function App() {
     });
     try {
       lolaRef.current = await startLola({
-        lang: lang.slice(0, 2), scope: activeList, brief, actions, audio: speaker,
+        lang: lang.slice(0, 2), scope: activeList, persona: assistant, brief, actions, audio: speaker,
         onState: (status, detail) => {
           if (status === "ended") {
             lolaRef.current = null; setLola(null);
-            if (detail === "idle") showToast(t('lola.ended.idle'));
-            else if (detail === "time") showToast(t('lola.ended.time'));
-            else if (detail === "lost") showToast(t('lola.ended.lost'));
+            if (["idle", "time", "lost"].includes(detail)) showToast(t('lola.ended.' + detail, { name: aiName }));
             return;
           }
           setLola((l) => l && { ...l, status, hearing: detail === "hearing" });
@@ -497,7 +497,7 @@ export default function App() {
       if (brief) try { localStorage.setItem("lola:briefDay", today); } catch { /* storage blocked */ }
     } catch (e) {
       lolaRef.current = null; setLola(null);
-      showToast(t('lola.err.' + (e?.code || "connect")));
+      showToast(t('lola.err.' + (e?.code || "connect"), { name: aiName }));
     }
   }
   function lolaMute() {
@@ -1391,9 +1391,9 @@ export default function App() {
       </main>
 
       {settings.lola && user && (lola
-        ? <LolaPanel {...lola} onMute={lolaMute} onEnd={() => lolaRef.current?.end()} raised={!!showComposer} low={!kind} />
+        ? <LolaPanel {...lola} who={assistant} onMute={lolaMute} onEnd={() => lolaRef.current?.end()} raised={!!showComposer} low={!kind} />
         : (page === "list" || page === "overview" || page === "stats") && !inputFocused &&
-          <LolaButton onClick={talkToLola} raised={!!showComposer} low={!kind} />)}
+          <LolaButton onClick={talkToLola} who={assistant} raised={!!showComposer} low={!kind} />)}
 
       {showComposer && (
         <Composer

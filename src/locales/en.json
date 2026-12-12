@@ -885,11 +885,11 @@
     }
   },
   "lola": {
-    "title": "Lola",
-    "talk": "Talk with Lola",
-    "talkSub": "Her button appears on your lists and Today",
-    "settingsNote": "Tap Lola and talk: she adds and ticks items, records expenses, writes notes and birthdays, and gives you a brief of the day. She asks before deleting anything. Each conversation uses your AI allowance and ends after 4 minutes.",
-    "open": "Talk to Lola",
+    "title": "Voice assistant",
+    "talk": "Talk with an assistant",
+    "talkSub": "A button appears on your lists and Today",
+    "settingsNote": "Tap the button and talk: your assistant adds and ticks items, records expenses, writes notes and birthdays, and gives you a brief of the day, and always asks before deleting anything. Each conversation uses your AI allowance and ends after 4 minutes.",
+    "open": "Talk to {{name}}",
     "connecting": "Connecting…",
     "listening": "Listening",
     "hearing": "I'm listening…",
@@ -900,18 +900,22 @@
     "unmute": "Turn microphone on",
     "end": "End conversation",
     "err": {
-      "mic": "Lola needs the microphone. Allow it in your browser settings.",
-      "quota": "Lola has talked a lot today. Try again later.",
-      "offline": "Lola needs an internet connection.",
-      "connect": "Couldn't reach Lola. Try again.",
-      "signin": "Sign in again to talk to Lola.",
-      "server": "Lola isn't available right now.",
-      "unsupported": "This browser can't do voice calls with Lola."
+      "mic": "{{name}} needs the microphone. Allow it in your browser settings.",
+      "quota": "{{name}} has talked a lot today. Try again later.",
+      "offline": "{{name}} needs an internet connection.",
+      "connect": "Couldn't reach {{name}}. Try again.",
+      "signin": "Sign in again to talk to {{name}}.",
+      "server": "{{name}} isn't available right now.",
+      "unsupported": "This browser can't do voice calls."
     },
     "ended": {
-      "idle": "Lola hung up after a quiet moment.",
-      "time": "Conversations end after 4 minutes. Tap Lola to carry on.",
-      "lost": "The connection to Lola dropped."
+      "idle": "{{name}} hung up after a quiet moment.",
+      "time": "Conversations end after 4 minutes. Tap {{name}} to carry on.",
+      "lost": "The connection to {{name}} dropped."
+    },
+    "pick": {
+      "lola": "Warm and cheerful",
+      "butler": "A proper English butler"
     }
   }
 }
