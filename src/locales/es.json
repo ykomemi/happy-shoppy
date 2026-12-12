@@ -885,11 +885,11 @@
     }
   },
   "lola": {
-    "title": "Lola",
-    "talk": "Hablar con Lola",
-    "talkSub": "Su botón aparece en tus listas y en Hoy",
-    "settingsNote": "Toca a Lola y habla: añade y marca cosas, apunta gastos, escribe notas y cumpleaños, y te resume el día. Siempre pregunta antes de borrar. Cada conversación usa tu cupo de IA y termina a los 4 minutos.",
-    "open": "Hablar con Lola",
+    "title": "Asistente de voz",
+    "talk": "Hablar con un asistente",
+    "talkSub": "Aparece un botón en tus listas y en Hoy",
+    "settingsNote": "Toca el botón y habla: tu asistente añade y marca cosas, apunta gastos, escribe notas y cumpleaños, te resume el día y siempre pregunta antes de borrar. Cada conversación usa tu cupo de IA y termina a los 4 minutos.",
+    "open": "Hablar con {{name}}",
     "connecting": "Conectando…",
     "listening": "Escuchando",
     "hearing": "Te escucho…",
@@ -900,18 +900,22 @@
     "unmute": "Encender el micrófono",
     "end": "Terminar la conversación",
     "err": {
-      "mic": "Lola necesita el micrófono. Permítelo en los ajustes del navegador.",
-      "quota": "Lola ya ha hablado mucho hoy. Prueba más tarde.",
-      "offline": "Lola necesita conexión a internet.",
-      "connect": "No se pudo conectar con Lola. Inténtalo de nuevo.",
-      "signin": "Vuelve a iniciar sesión para hablar con Lola.",
-      "server": "Lola no está disponible ahora.",
-      "unsupported": "Este navegador no permite llamadas de voz con Lola."
+      "mic": "{{name}} necesita el micrófono. Permítelo en los ajustes del navegador.",
+      "quota": "{{name}} ya ha hablado mucho hoy. Prueba más tarde.",
+      "offline": "{{name}} necesita conexión a internet.",
+      "connect": "No se pudo conectar con {{name}}. Inténtalo de nuevo.",
+      "signin": "Vuelve a iniciar sesión para hablar con {{name}}.",
+      "server": "{{name}} no está disponible ahora.",
+      "unsupported": "Este navegador no permite llamadas de voz."
     },
     "ended": {
-      "idle": "Lola ha colgado tras un momento de silencio.",
-      "time": "Las conversaciones terminan a los 4 minutos. Toca a Lola para seguir.",
-      "lost": "Se cortó la conexión con Lola."
+      "idle": "{{name}} ha colgado tras un momento de silencio.",
+      "time": "Las conversaciones terminan a los 4 minutos. Toca a {{name}} para seguir.",
+      "lost": "Se cortó la conexión con {{name}}."
+    },
+    "pick": {
+      "lola": "Cálida y alegre",
+      "hargreaves": "Un mayordomo inglés de los de antes"
     }
   }
 }
