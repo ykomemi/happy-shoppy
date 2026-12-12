@@ -57,10 +57,11 @@ const FACES = {
   <defs>
     <clipPath id="hgClip"><circle cx="32" cy="32" r="32"/></clipPath>
     <radialGradient id="hgBg" cx="50%" cy="35%" r="75%"><stop offset="0" stopColor="#EEF0F5"/><stop offset="1" stopColor="#C9D0DE"/></radialGradient>
-    <linearGradient id="hgHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#E4E4E2"/><stop offset="1" stopColor="#B9B9B6"/></linearGradient>
+    <linearGradient id="hgHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8E8C88"/><stop offset="1" stopColor="#5F5D59"/></linearGradient>
   </defs>
   <g clipPath="url(#hgClip)">
     <circle cx="32" cy="32" r="32" fill="url(#hgBg)"/>
+    <g transform="translate(32 31) scale(1.22) translate(-32 -31)">
     {/* tailcoat, waistcoat, wing collar, bow tie */}
     <path d="M8 64 C9 54 18 49 32 49 C46 49 55 54 56 64 Z" fill="#23242B"/>
     <path d="M24 49.6 L32 64 L40 49.6 C37 49 27 49 24 49.6 Z" fill="#F7F7F5"/>
@@ -76,13 +77,13 @@ const FACES = {
     <ellipse cx="19.4" cy="32" rx="2.3" ry="3.4" fill="#EAB592"/>
     <ellipse cx="44.6" cy="32" rx="2.3" ry="3.4" fill="#EAB592"/>
     {/* grey hair: neat, receding, short at the sides */}
-    <path d="M19.4 29 C18.6 21 21 16.2 25.5 14.6 C28.5 13.5 35.5 13.4 38.6 14.6 C43 16.2 45.4 21 44.6 29 C43.8 25.6 43 23.6 41.6 22.6 C41.4 19.6 39.4 18 36.6 17.8 C33.4 17.6 30.6 17.6 27.4 17.8 C24.6 18 22.6 19.6 22.4 22.6 C21 23.6 20.2 25.6 19.4 29 Z" fill="url(#hgHair)"/>
-    <path d="M27 17.9 C30 16.8 34 16.8 37 17.9" stroke="#CFCFCC" strokeWidth=".9" fill="none" strokeLinecap="round"/>
+    <path d="M19.2 30 C18 20.5 20.8 15 25.4 13.2 C28.8 11.9 35.2 11.9 38.6 13.2 C43.2 15 46 20.5 44.8 30 C44 26 43.2 23.8 41.8 22.6 C41.6 19.2 39.4 17.4 36.6 17.2 C33.4 17 30.6 17 27.4 17.2 C24.6 17.4 22.4 19.2 22.2 22.6 C20.8 23.8 20 26 19.2 30 Z" fill="url(#hgHair)"/>
+    <path d="M27 17.9 C30 16.8 34 16.8 37 17.9" stroke="#B8B6B1" strokeWidth=".9" fill="none" strokeLinecap="round"/>
     {/* forehead lines */}
     <path d="M27 21.6 Q32 20.6 37 21.6" stroke="#E0A988" strokeWidth=".7" fill="none" strokeLinecap="round"/>
     {/* brows: full, grey */}
-    <path d="M22.6 25.4 Q26.2 23.2 29.4 24.8" stroke="#A9A9A5" strokeWidth="1.9" fill="none" strokeLinecap="round"/>
-    <path d="M34.6 24.8 Q37.8 23.2 41.4 25.4" stroke="#A9A9A5" strokeWidth="1.9" fill="none" strokeLinecap="round"/>
+    <path d="M22.6 25.4 Q26.2 23.2 29.4 24.8" stroke="#6E6B66" strokeWidth="1.9" fill="none" strokeLinecap="round"/>
+    <path d="M34.6 24.8 Q37.8 23.2 41.4 25.4" stroke="#6E6B66" strokeWidth="1.9" fill="none" strokeLinecap="round"/>
     {/* eyes, kind, with smile lines */}
     <g className="lola-eyes">
       <ellipse cx="26.4" cy="29.4" rx="1.7" ry="1.9" fill="#2F2A26"/>
@@ -95,13 +96,14 @@ const FACES = {
     {/* nose */}
     <path d="M31.4 30.6 Q30 35 32.6 35.4" stroke="#D18D6A" strokeWidth="1.2" fill="none" strokeLinecap="round"/>
     {/* neat grey moustache */}
-    <path d="M27.4 37.6 C29 36 31 36.2 32 37 C33 36.2 35 36 36.6 37.6 C35 38 33.4 38.2 32 37.8 C30.6 38.2 29 38 27.4 37.6 Z" fill="#C4C4C0"/>
+    <path d="M27.4 37.6 C29 36 31 36.2 32 37 C33 36.2 35 36 36.6 37.6 C35 38 33.4 38.2 32 37.8 C30.6 38.2 29 38 27.4 37.6 Z" fill="#8A8782"/>
     {/* smile / talking */}
-    <g className="lola-mouth"><path d="M29.2 39.6 Q32 41.6 34.8 39.6" stroke="#9E4A3A" strokeWidth="1.3" fill="none" strokeLinecap="round"/></g>
+    <g className="lola-mouth"><path d="M28.8 39.5 Q32 42.2 35.2 39.5" stroke="#9E4A3A" strokeWidth="1.3" fill="none" strokeLinecap="round"/></g>
     <ellipse className="lola-mouth-open" cx="32" cy="40.2" rx="2.4" ry="1.6" fill="#7E3326"/>
     {/* cheeks */}
     <ellipse cx="23.4" cy="35" rx="2.6" ry="1.5" fill="#F08F7E" opacity=".28"/>
     <ellipse cx="40.6" cy="35" rx="2.6" ry="1.5" fill="#F08F7E" opacity=".28"/>
+    </g>
   </g>
 </>,
 };
