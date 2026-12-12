@@ -108,7 +108,7 @@ export function SettingsPage({ settings, setSettings, memory, onClearHistory, on
           <input type="checkbox" className="switch" checked={!!settings.lola} data-testid="lola-switch" aria-label={t("lola.talk")}
             onChange={(e) => setSettings((s) => ({ ...s, lola: e.target.checked }))} />
         </label>
-        {settings.lola && ["lola", "hargreaves"].map((who) => {
+        {settings.lola && ["lola", "butler"].map((who) => {
           const on = (settings.assistant || "lola") === who;
           return (
             <button key={who} className="cell lola-cell lola-pick" aria-pressed={on} data-testid={"pick-" + who}

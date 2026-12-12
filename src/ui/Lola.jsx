@@ -53,7 +53,7 @@ const FACES = {
     <ellipse className="lola-mouth-open" cx="32" cy="38.8" rx="3" ry="2.2" fill="#9E3428"/>
   </g>
 </>,
-  hargreaves: <>
+  butler: <>
   <defs>
     <clipPath id="hgClip"><circle cx="32" cy="32" r="32"/></clipPath>
     <radialGradient id="hgBg" cx="50%" cy="35%" r="75%"><stop offset="0" stopColor="#EEF0F5"/><stop offset="1" stopColor="#C9D0DE"/></radialGradient>
@@ -105,7 +105,7 @@ const FACES = {
   </g>
 </>,
 };
-export const ASSISTANTS = { lola: "Lola", hargreaves: "Hargreaves" };
+export const ASSISTANTS = { lola: "Lola", butler: "Arthur" }; // ids are fixed; names are what people see
 export const assistantName = (who) => ASSISTANTS[who] || ASSISTANTS.lola;
 
 export function LolaAvatar({ size = 56, state = "idle", who = "lola" }) {

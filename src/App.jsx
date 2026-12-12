@@ -464,7 +464,7 @@ export default function App() {
 
   // ── Lola: talk to the app ──
   const lolaRef = useRef(null);
-  const assistant = settings.assistant === "hargreaves" ? "hargreaves" : "lola";
+  const assistant = settings.assistant === "butler" ? "butler" : "lola";
   const aiName = assistantName(assistant);
   const [lola, setLola] = useState(null); // null | { status, hearing, lines, muted }
   async function talkToLola() {
