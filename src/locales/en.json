@@ -2,8 +2,8 @@
   "appTitle": "Listas",
   "themes": {
     "default": "Classic",
+    "cream": "Classic",
     "princess": "My Royal List",
-    "soccer": "Match Day Shop",
     "nature": "Fresh & Natural",
     "space": "Space Supplies",
     "barcelona": "Barça Shop 🔵🔴"
@@ -126,9 +126,9 @@
   },
   "completion": "🎉 All done! Everything's in the cart",
   "themeNames": {
-    "default": "Cream",
+    "default": "Clean",
+    "cream": "Cream",
     "princess": "Princess",
-    "soccer": "Football",
     "nature": "Nature",
     "space": "Space",
     "barcelona": "Barça"

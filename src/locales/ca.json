@@ -2,8 +2,8 @@
   "appTitle": "Listas",
   "themes": {
     "default": "Clàssic",
+    "cream": "Clàssic",
     "princess": "La Meva Llista Reial",
-    "soccer": "Dia de Partit",
     "nature": "Fresc i Natural",
     "space": "Subministraments Espacials",
     "barcelona": "Botiga del Barça 🔵🔴"
@@ -126,9 +126,9 @@
   },
   "completion": "🎉 Fet! Tot és al carro",
   "themeNames": {
-    "default": "Crema",
+    "default": "Net",
+    "cream": "Crema",
     "princess": "Princesa",
-    "soccer": "Futbol",
     "nature": "Natura",
     "space": "Espai",
     "barcelona": "Barça"

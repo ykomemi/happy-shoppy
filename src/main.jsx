@@ -4,6 +4,7 @@ import App from './App.jsx'
 import { Intro } from './ui/Intro.jsx'
 import { THEMES, applyTheme } from './theme.js'
 import '@fontsource-variable/fredoka'
+import '@fontsource-variable/figtree'
 import './i18n.js'
 
 // The animated intro (dots growing into the three bars) is kept but switched off:

@@ -1382,3 +1382,7 @@ html:not(.booted) .page { animation: none; }
 .who-butler svg { filter: drop-shadow(0 2px 6px rgba(35,36,43,.28)); }
 .who-butler::after { border-color: #8E9AB5; }
 .lola-av.who-butler .lola-mouth-open { transform-origin: 32px 40.2px; }
+
+/* Clean theme: soft tinted icon tiles with the list's colour on the icon */
+html.soft-tiles .kind-tile, html.soft-tiles .ov-todo-icon { background: var(--k-soft); color: var(--k); box-shadow: none; }
+html.soft-tiles .kind-tile svg { stroke-width: 2.1; }

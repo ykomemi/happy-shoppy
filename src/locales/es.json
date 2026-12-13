@@ -2,8 +2,8 @@
   "appTitle": "Listas",
   "themes": {
     "default": "Clásico",
+    "cream": "Clásico",
     "princess": "Mi Lista Real",
-    "soccer": "Día de Partido",
     "nature": "Fresco y Natural",
     "space": "Suministros Espaciales",
     "barcelona": "Tienda del Barça 🔵🔴"
@@ -126,9 +126,9 @@
   },
   "completion": "🎉 ¡Listo! Todo está en el carro",
   "themeNames": {
-    "default": "Crema",
+    "default": "Limpio",
+    "cream": "Crema",
     "princess": "Princesa",
-    "soccer": "Fútbol",
     "nature": "Naturaleza",
     "space": "Espacio",
     "barcelona": "Barça"
