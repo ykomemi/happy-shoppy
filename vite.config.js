@@ -17,6 +17,10 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
+        // icon-512/192 ("any") are what Chrome draws on its splash screen on Android. Their bars sit
+        // 12 px (of 512) above centre on purpose: Chrome centres its splash icon below the status bar,
+        // so the logo would otherwise drop when Chrome takes over from Android's launch animation.
+        // The maskable icon (home screen) and the iPhone/tab icons stay centred.
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
