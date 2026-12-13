@@ -34,7 +34,7 @@ export const estimateNutrition = async (r) =>
   (await call({ action: "nutrition", recipe: { title: r.title, servings: r.servings, ingredients: r.ingredients } })).nutrition || null;
 // estimate again when the things the numbers came from have changed
 export const nutritionStale = (before, after) =>
-  !after.nutrition || (after.nutrition.estimated && (before?.servings !== after.servings || (before?.ingredients || []).join("\n") !== (after.ingredients || []).join("\n")));
+  !after.nutrition || (!!before && after.nutrition.estimated && (before.servings !== after.servings || (before.ingredients || []).join("\n") !== (after.ingredients || []).join("\n")));
 
 // ─── Lola: recipe from a photo (cookbook page, handwritten card) or from speech ─
 const SHAPE = '{"title":"","servings":4,"prepMin":10,"cookMin":20,"totalMin":30,"ingredients":["200 g flour","…"],"steps":["…"],"tags":["dinner"],' +

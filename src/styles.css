@@ -1485,10 +1485,6 @@ html.soft-tiles .kind-tile svg { stroke-width: 2.1; }
 .recipe-nutri-cell dt { font-size: 12.5px; color: var(--muted); font-weight: 500; }
 .recipe-nutri-skel { display: block; width: 38px; height: 18px; border-radius: 6px; background: var(--surface2); animation: shimmer 1.2s ease-in-out infinite; }
 .recipe-nutri-note { margin: 8px 4px 0; font-size: 12.5px; color: var(--muted); text-align: center; }
-.recipe-nutri-ask {
-  width: 100%; height: 44px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 .5px var(--hairline);
-  color: var(--accent-text); font-weight: 600; font-size: 14.5px;
-}
 .recipe-nutri-edit { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; }
 .recipe-nutri-edit legend { padding: 0; margin-bottom: 6px; }
 .recipe-nutri-edit .f-opt { font-size: 12.5px; font-weight: 500; color: var(--muted); }
@@ -1497,5 +1493,3 @@ html.soft-tiles .kind-tile svg { stroke-width: 2.1; }
 .recipe-nutri-inputs .f-sub { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recipe-nutri-inputs .f-input { width: 100%; box-sizing: border-box; min-width: 0; text-align: center; padding-left: 4px; padding-right: 4px; }
 .recipe-nutri-help { margin: 0; font-size: 12.5px; color: var(--muted); }
-.recipe-move { margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-.recipe-move svg { width: 19px; height: 19px; }
