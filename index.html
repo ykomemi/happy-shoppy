@@ -6,10 +6,10 @@
          Before any script or stylesheet loads, paint the page in the saved theme's background, so the first
          frame after Android's screen is already the app's colour. (Keep the colours in step with src/theme.js.)
          The app's stylesheet then uses the same --bg; main.jsx applies the full theme before the first render. -->
-    <style>html { background: var(--bg, #FFFBEC); }</style>
+    <style>html { background: var(--bg, #F4F4F5); }</style>
     <script>
       (function () {
-        var BG = { default: "#FFFBEC", princess: "#FBF1F5", soccer: "#EAF2EA", nature: "#F1F0E6", space: "#0F1117", barcelona: "#EDF0F7" };
+        var BG = { default: "#F4F4F5", cream: "#FFFBEC", princess: "#FBF1F5", nature: "#F1F0E6", space: "#0F1117", barcelona: "#EDF0F7" };
         var theme = "default";
         try { theme = (JSON.parse(localStorage.getItem("shopSettings")) || {}).theme || "default"; } catch (e) {}
         var bg = BG[theme] || BG.default;

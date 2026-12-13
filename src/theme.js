@@ -1,8 +1,19 @@
 // ─── THEMES ──────────────────────────────────────────────────────────────────
-// Keys are unchanged from the previous design so saved settings keep working.
-// Each theme is a palette of design tokens applied as CSS variables.
+// Each theme is a palette of design tokens applied as CSS variables (fonts optional).
+// "default" is the neutral Clean theme; the former default lives on as "cream".
 export const THEMES = {
   default: {
+    // Clean: light grey page, white cards, black type, one bright blue accent, geometric sans
+    icon: "◻️", dark: false,
+    bg: "#F4F4F5", surface: "#FFFFFF", surface2: "#F0F1F3",
+    ink: "#141518", muted: "#6B6F78", hairline: "rgba(20,21,24,0.08)",
+    accent: "#0A7CFF", accent2: "#0062D1", accentSoft: "#E6F0FF", onAccent: "#FFFFFF",
+    tag: "#FFE7C2", tagInk: "#7A4600", danger: "#EE3A4C",
+    bar: "rgba(244,244,245,0.82)", softTiles: true,
+    fontUi: '"Figtree Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif',
+    fontDisplay: '"Figtree Variable", -apple-system, BlinkMacSystemFont, system-ui, sans-serif',
+  },
+  cream: {
     // Cream: accent follows the open list type (see KINDS)
     icon: "🛒", dark: false, followsKind: true,
     bg: "#FFFBEC", surface: "#FFFFFF", surface2: "#FBF6E6",
@@ -16,13 +27,6 @@ export const THEMES = {
     ink: "#2A1520", muted: "#86707B", hairline: "rgba(42,21,32,0.09)",
     accent: "#C2185B", accent2: "#8E24AA", accentSoft: "#F9DDE8", onAccent: "#FFFFFF",
     tag: "#FFD6E7", tagInk: "#7A0F3A", danger: "#D32F2F",
-  },
-  soccer: {
-    icon: "⚽", dark: false,
-    bg: "#EAF2EA", surface: "#FFFFFF", surface2: "#F2F6F1",
-    ink: "#142018", muted: "#67756B", hairline: "rgba(20,32,24,0.09)",
-    accent: "#1F8A3B", accent2: "#0F5E26", accentSoft: "#DCEEDF", onAccent: "#FFFFFF",
-    tag: "#FFB020", tagInk: "#3B2500", danger: "#E5383B",
   },
   nature: {
     icon: "🌿", dark: false,
@@ -47,9 +51,12 @@ export const THEMES = {
   },
 };
 
-export const THEME_ORDER = ["default", "barcelona", "princess", "soccer", "nature", "space"];
+export const THEME_ORDER = ["default", "cream", "barcelona", "princess", "nature", "space"];
 
 import { KINDS } from "./kinds";
+
+const FONT_UI = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif';
+const FONT_DISPLAY = '"Fredoka Variable", "Fredoka", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
 
 export function applyTheme(T, kind) {
   const K = T.followsKind && kind ? KINDS[kind] : null;
@@ -67,11 +74,14 @@ export function applyTheme(T, kind) {
     "btn-bg": T.followsKind ? T.ink : T.accent, "btn-ink": T.followsKind ? T.bg : T.onAccent,
     "login-bg": loginBg,
     "on-accent": T.onAccent, tag: K ? K.soft : T.tag, "tag-ink": K ? K.text : T.tagInk, danger: T.danger,
-    "bar-bg": T.dark ? "rgba(26,29,39,0.72)" : (T.followsKind ? "rgba(255,251,236,0.78)" : "rgba(255,255,255,0.72)"),
+    "bar-bg": T.bar || (T.dark ? "rgba(26,29,39,0.72)" : (T.followsKind ? "rgba(255,251,236,0.78)" : "rgba(255,255,255,0.72)")),
+    "font-ui": T.fontUi || FONT_UI, "font-display": T.fontDisplay || FONT_DISPLAY,
     "sheet-shadow": T.dark ? "0 -10px 40px rgba(0,0,0,0.6)" : "0 -10px 40px rgba(22,24,29,0.14)",
   };
   Object.entries(map).forEach(([k, v]) => r.setProperty("--" + k, v));
   document.documentElement.style.colorScheme = T.dark ? "dark" : "light";
+  // Clean: list icons sit on soft tinted squares instead of solid colour blocks
+  document.documentElement.classList.toggle("soft-tiles", !!T.softTiles);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", T.bg);
 }
