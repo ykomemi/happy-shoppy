@@ -66,7 +66,9 @@
     "showingFamily": "Mostrando la lista familiar",
     "showingMine": "Mostrando mi lista, solo en este móvil",
     "fromGallery": "Escanear una foto de la galería",
-    "aiLimit": "Has usado mucho la lectura por voz y foto. Vuelve a probar en una hora."
+    "aiLimit": "Has usado mucho la lectura por voz y foto. Vuelve a probar en una hora.",
+    "movedOne": "{{name}} movido a la lista familiar",
+    "copiedOne": "{{name}} copiado a tu lista"
   },
   "clear": {
     "title": "¿Guardar y limpiar lista?",
