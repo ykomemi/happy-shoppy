@@ -30,10 +30,17 @@ async function call(body) {
 
 export const searchRecipes = async (q, lang) => (await call({ action: "search", q, lang })).results || [];
 export const importRecipe = async (url, lang) => (await call({ action: "import", url, lang })).recipe;
+export const estimateNutrition = async (r) =>
+  (await call({ action: "nutrition", recipe: { title: r.title, servings: r.servings, ingredients: r.ingredients } })).nutrition || null;
+// estimate again when the things the numbers came from have changed
+export const nutritionStale = (before, after) =>
+  !after.nutrition || (after.nutrition.estimated && (before?.servings !== after.servings || (before?.ingredients || []).join("\n") !== (after.ingredients || []).join("\n")));
 
 // ─── Lola: recipe from a photo (cookbook page, handwritten card) or from speech ─
-const SHAPE = '{"title":"","servings":4,"prepMin":10,"cookMin":20,"totalMin":30,"ingredients":["200 g flour","…"],"steps":["…"],"tags":["dinner"]}';
+const SHAPE = '{"title":"","servings":4,"prepMin":10,"cookMin":20,"totalMin":30,"ingredients":["200 g flour","…"],"steps":["…"],"tags":["dinner"],' +
+  '"nutrition":{"kcal":450,"protein":20,"carbs":50,"fat":15,"stated":false}}';
 const RULES = "Ingredients one per item with amounts as written. Steps in order, one per item, short and clear. " +
+  "nutrition is per serving (grams for protein, carbs, fat): stated true only if the numbers are written in the source, otherwise estimate them from the ingredients. " +
   'Section headings (e.g. "For the sauce") as items starting with "§ ". Times in minutes, null if unknown. ' +
   "tags: up to 3 of breakfast, lunch, dinner, dessert, snack, vegetarian, vegan, quick, baking, soup, salad, pasta, meat, fish.";
 export const recipePhotoPrompt = () =>
@@ -81,5 +88,6 @@ export function missingForShopping(recipe, factor, shoppingOpen) {
 }
 
 export const minutesLabel = (m) => (m == null ? null : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) + " min" : ""}`);
+export const kcalLabel = (r) => (r.nutrition?.kcal != null ? `${r.nutrition.kcal} kcal` : null);
 export const isQuick = (r) => r.totalMin != null && r.totalMin <= 30;
 export { parseIngredient };

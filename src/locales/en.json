@@ -982,7 +982,21 @@
       "norecipe": "No recipe found on that page.",
       "blocked": "That link can't be opened.",
       "unreachable": "That site didn't answer. Try again later.",
-      "import": "Couldn't read that recipe."
+      "import": "Couldn't read that recipe.",
+      "estimate": "Couldn't estimate the nutrition. Try again in a moment."
+    },
+    "nutrition": "Nutrition",
+    "nutritionPer": "Nutrition per serving",
+    "perServing": "Per serving",
+    "estimated": "estimated",
+    "estimating": "Working out the nutrition…",
+    "estimate": "Estimate calories and nutrition",
+    "nutritionHelp": "Leave it empty and Lola estimates it from the ingredients.",
+    "macro": {
+      "kcal": "kcal",
+      "protein": "Protein",
+      "carbs": "Carbs",
+      "fat": "Fat"
     }
   }
 }

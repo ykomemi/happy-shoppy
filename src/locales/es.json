@@ -982,7 +982,21 @@
       "norecipe": "No hay ninguna receta en esa página.",
       "blocked": "Ese enlace no se puede abrir.",
       "unreachable": "Esa web no ha respondido. Prueba más tarde.",
-      "import": "No se pudo leer esa receta."
+      "import": "No se pudo leer esa receta.",
+      "estimate": "No se ha podido calcular la nutrición. Inténtalo de nuevo en un momento."
+    },
+    "nutrition": "Nutrición",
+    "nutritionPer": "Nutrición por ración",
+    "perServing": "Por ración",
+    "estimated": "estimado",
+    "estimating": "Calculando la nutrición…",
+    "estimate": "Calcular calorías y nutrición",
+    "nutritionHelp": "Déjalo vacío y Lola lo calcula a partir de los ingredientes.",
+    "macro": {
+      "kcal": "kcal",
+      "protein": "Proteínas",
+      "carbs": "Hidratos",
+      "fat": "Grasas"
     }
   }
 }

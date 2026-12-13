@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 import { Sheet } from "./Sheet";
 import { TopBar, FamilyToggle, MoreButton, SkeletonRows, NetStatus } from "./ListPage";
-import { scaleLine } from "../recipeParse";
-import { recipeOf, minutesLabel, isQuick, searchRecipes, RECIPE_EMOJI } from "../recipes";
+import { scaleLine, cleanNutrition } from "../recipeParse";
+import { recipeOf, minutesLabel, kcalLabel, isQuick, searchRecipes, RECIPE_EMOJI } from "../recipes";
 
 const fold = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -77,7 +77,7 @@ export function RecipesPage({ activeList, onToggleScope, items, booting, onBack,
                 <Photo src={r.image} />
                 <span className="recipe-card-text">
                   <span className="recipe-card-title">{r.title}</span>
-                  <span className="recipe-card-meta">{[minutesLabel(r.totalMin), r.source?.site].filter(Boolean).join(" · ")}</span>
+                  <span className="recipe-card-meta">{[minutesLabel(r.totalMin), kcalLabel(r), r.source?.site].filter(Boolean).slice(0, 2).join(" · ")}</span>
                 </span>
               </button>
             ))}
@@ -141,7 +141,7 @@ export function RecipeSearch({ initial, lang, onClose, onPick, onWriteOwn, onImp
             <Photo src={r.image} />
             <span className="recipe-result-text">
               <span className="recipe-card-title">{r.title}</span>
-              <span className="recipe-card-meta">{[r.site, minutesLabel(r.minutes)].filter(Boolean).join(" · ")}</span>
+              <span className="recipe-card-meta">{[r.site, minutesLabel(r.minutes), r.recipe && kcalLabel(r.recipe)].filter(Boolean).join(" · ")}</span>
               {r.recipe && <span className="recipe-ready">{t("recipes.ready", { count: r.recipe.ingredients.length })}</span>}
             </span>
           </button>
@@ -153,7 +153,35 @@ export function RecipeSearch({ initial, lang, onClose, onPick, onWriteOwn, onImp
 }
 
 // ─── one recipe: a preview from the web, or a saved one ──────────────────────
-export function RecipeView({ recipe, saved, busy, onClose, onSave, onEdit, onDelete, onShopping }) {
+// Calories and the three macros, per serving. Four numbers, nothing more.
+const MACROS = [["kcal", ""], ["protein", " g"], ["carbs", " g"], ["fat", " g"]];
+function Nutrition({ n, estimating, onEstimate }) {
+  const { t } = useTranslation();
+  if (!n && !estimating && !onEstimate) return null;
+  return (
+    <section className="recipe-nutri" aria-label={t("recipes.nutrition")} data-testid="recipe-nutrition">
+      {n || estimating ? (
+        <>
+          <dl className={"recipe-nutri-grid" + (estimating ? " is-busy" : "")} aria-busy={estimating || undefined}>
+            {MACROS.map(([k, unit]) => (
+              <div key={k} className={"recipe-nutri-cell " + k}>
+                <dt>{t("recipes.macro." + k)}</dt>
+                <dd>{estimating ? <span className="recipe-nutri-skel" aria-hidden /> : n[k] != null ? n[k] + unit : "–"}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="recipe-nutri-note">
+            {estimating ? t("recipes.estimating") : t("recipes.perServing") + (n.estimated ? " · " + t("recipes.estimated") : "")}
+          </p>
+        </>
+      ) : (
+        <button className="recipe-nutri-ask" onClick={onEstimate}>{t("recipes.estimate")}</button>
+      )}
+    </section>
+  );
+}
+
+export function RecipeView({ recipe, saved, busy, estimating, onClose, onSave, onEdit, onDelete, onShopping, onEstimate }) {
   const { t } = useTranslation();
   const r = recipe;
   const base = r.servings || null;
@@ -191,6 +219,7 @@ export function RecipeView({ recipe, saved, busy, onClose, onSave, onEdit, onDel
             ? <button className="btn primary" onClick={() => onShopping(r, factor)} disabled={busy}><Icon.Cart />{t("recipes.toShopping")}</button>
             : <button className="btn primary" onClick={() => onSave(r)} disabled={busy} data-testid="recipe-save"><Icon.Check />{t("recipes.save")}</button>}
         </div>
+        <Nutrition n={r.nutrition} estimating={estimating} onEstimate={saved && r.ingredients.length ? onEstimate : null} />
 
         {r.ingredients.length > 0 && (
           <section>
@@ -230,6 +259,9 @@ export function RecipeEditor({ draft, onClose, onSave }) {
   const [minutes, setMinutes] = useState(draft.totalMin || "");
   const [ings, setIngs] = useState((draft.ingredients || []).join("\n"));
   const [steps, setSteps] = useState((draft.steps || []).join("\n"));
+  const n0 = draft.nutrition || {};
+  const [nutri, setNutri] = useState({ kcal: n0.kcal ?? "", protein: n0.protein ?? "", carbs: n0.carbs ?? "", fat: n0.fat ?? "" });
+  const [nutriTouched, setNutriTouched] = useState(false);
   const valid = title.trim() && (ings.trim() || steps.trim());
   const lines = (s) => s.split("\n").map((x) => x.trim()).filter(Boolean);
   return (
@@ -237,7 +269,9 @@ export function RecipeEditor({ draft, onClose, onSave }) {
       {(close) => (
         <form className="exp-form" onSubmit={(e) => { e.preventDefault(); if (!valid) return;
           close(() => onSave({ ...draft, title: title.trim().slice(0, 140), servings: parseInt(servings, 10) || null, totalMin: parseInt(minutes, 10) || null,
-            ingredients: lines(ings).slice(0, 80), steps: lines(steps).slice(0, 60) })); }}>
+            ingredients: lines(ings).slice(0, 80), steps: lines(steps).slice(0, 60),
+            // numbers typed here are the family's own; untouched ones keep where they came from
+            nutrition: nutriTouched ? cleanNutrition({ ...nutri, estimated: false }) : draft.nutrition || null })); }}>
           <div className="form-head"><h3>{draft.id ? t("recipes.edit") : t("recipes.new")}</h3></div>
           {draft.from && <div className="form-hint">{t("recipes.checkLola")}</div>}
           <label className="f-label"><span className="f-head">{t("recipes.title")} <span className="req">*</span></span>
@@ -257,6 +291,20 @@ export function RecipeEditor({ draft, onClose, onSave }) {
           <label className="f-label"><span className="f-head">{t("recipes.steps")}</span>
             <textarea className="f-input f-area recipe-area" rows={6} value={steps} onChange={(e) => setSteps(e.target.value)} placeholder={t("recipes.stepsPh")} />
           </label>
+          <fieldset className="recipe-nutri-edit">
+            <legend className="f-head">{t("recipes.nutritionPer")}{!nutriTouched && n0.estimated && <span className="f-opt">{t("recipes.estimated")}</span>}</legend>
+            <div className="recipe-nutri-inputs">
+              {MACROS.map(([k, unit]) => (
+                <label key={k} className="f-label">
+                  <span className="f-sub">{t("recipes.macro." + k)}{unit && <span aria-hidden> (g)</span>}</span>
+                  <input className="f-input" type="number" inputMode="numeric" min="0" max={k === "kcal" ? 5000 : 1000} value={nutri[k]}
+                    placeholder="–" aria-label={t("recipes.macro." + k)} data-testid={"nutri-" + k}
+                    onChange={(e) => { setNutri((x) => ({ ...x, [k]: e.target.value })); setNutriTouched(true); }} />
+                </label>
+              ))}
+            </div>
+            <p className="recipe-nutri-help">{t("recipes.nutritionHelp")}</p>
+          </fieldset>
           <div className="sheet-actions">
             <button type="submit" className="btn primary" disabled={!valid}>{t("expenses.save")}</button>
             <button type="button" className="btn plain" onClick={() => close()}>{t("settings.cancel")}</button>

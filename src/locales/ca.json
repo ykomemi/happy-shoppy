@@ -982,7 +982,21 @@
       "norecipe": "No hi ha cap recepta en aquesta pàgina.",
       "blocked": "Aquest enllaç no es pot obrir.",
       "unreachable": "Aquest web no ha respost. Prova-ho més tard.",
-      "import": "No s'ha pogut llegir aquesta recepta."
+      "import": "No s'ha pogut llegir aquesta recepta.",
+      "estimate": "No s'ha pogut calcular la nutrició. Torna-ho a provar d'aquí a un moment."
+    },
+    "nutrition": "Nutrició",
+    "nutritionPer": "Nutrició per ració",
+    "perServing": "Per ració",
+    "estimated": "estimat",
+    "estimating": "Calculant la nutrició…",
+    "estimate": "Calcular calories i nutrició",
+    "nutritionHelp": "Deixa-ho buit i la Lola ho calcula a partir dels ingredients.",
+    "macro": {
+      "kcal": "kcal",
+      "protein": "Proteïnes",
+      "carbs": "Hidrats",
+      "fat": "Greixos"
     }
   }
 }

@@ -1,11 +1,12 @@
 // Recipes from the web, read on the server so the app never leaves Listas.
 //   POST { action: "search", q, lang }  → { results: [{ url, title, site, image, minutes, recipe? }] }
 //   POST { action: "import", url, lang } → { recipe }
+//   POST { action: "nutrition", recipe: { title, servings, ingredients } } → { nutrition }  (estimate per serving)
 // Sign-in required. A search counts as one AI use; an import only when Lola has to read the page
 // (sites that publish schema.org recipe data are read directly).
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { parseRecipeHtml, metaOf, pageText, normaliseRecipe } from "../src/recipeParse.js";
+import { parseRecipeHtml, metaOf, pageText, normaliseRecipe, cleanNutrition } from "../src/recipeParse.js";
 
 const SB = process.env.VITE_SUPABASE_URL;
 const ANON = process.env.VITE_SUPABASE_ANON_KEY;
@@ -99,8 +100,10 @@ export async function structureWithAI(text, url, lang) {
   const body = {
     input: `This is the text of a web page (${url}). If it contains a recipe, extract it. Write in the page's language. ` +
       'Return ONLY JSON, no markdown: {"title":"","description":"","servings":4,"prepMin":10,"cookMin":20,"totalMin":30,' +
-      '"ingredients":["200 g flour", "…"],"steps":["…"],"tags":["dinner"]}. Ingredients one per line with amounts as written; ' +
-      'steps in order, one per item; section headings as items starting with "§ ". If there is no recipe, return {"none":true}.\n\n' + text,
+      '"ingredients":["200 g flour", "…"],"steps":["…"],"tags":["dinner"],"nutrition":{"kcal":450,"protein":20,"carbs":50,"fat":15,"stated":false}}. ' +
+      'Ingredients one per line with amounts as written; steps in order, one per item; section headings as items starting with "§ ". ' +
+      "nutrition is per serving (grams for protein, carbs, fat): copy it if the page states it (stated true), otherwise estimate it from the ingredients (stated false). " +
+      'If there is no recipe, return {"none":true}.\n\n' + text,
     reasoning: { effort: "low" },
   };
   let r = await responses(body, SEARCH_MODEL);
@@ -110,6 +113,29 @@ export async function structureWithAI(text, url, lang) {
   try { obj = JSON.parse((outputText(await r.json()).match(/\{[\s\S]*\}/) || ["null"])[0]); } catch { obj = null; }
   if (!obj || obj.none) return null;
   return normaliseRecipe({ ...obj, source: { url } }, url);
+}
+
+// Calories and macros per serving, estimated from the ingredient list
+export function nutritionPrompt(recipe) {
+  const ings = (Array.isArray(recipe?.ingredients) ? recipe.ingredients : []).map((x) => String(x).slice(0, 200)).filter((x) => !x.startsWith("§ ")).slice(0, 80);
+  const servings = Number(recipe?.servings) > 0 && Number(recipe.servings) < 100 ? Math.round(recipe.servings) : null;
+  return `Estimate the nutrition of ONE serving of this recipe. ${servings ? `The recipe makes ${servings} servings.` : "The number of servings is unknown: assume a typical portion."} ` +
+    "Use standard food composition values; count oil and butter; ignore 'to taste' amounts. " +
+    'Return ONLY JSON, no markdown: {"kcal":450,"protein":20,"carbs":50,"fat":15} (protein, carbs and fat in grams).\n\n' +
+    `Recipe: ${String(recipe?.title || "").slice(0, 140)}\nIngredients:\n${ings.join("\n")}`;
+}
+export function parseNutritionReply(text) {
+  try {
+    const obj = JSON.parse((String(text || "").match(/\{[\s\S]*\}/) || ["null"])[0]);
+    return cleanNutrition(obj && { ...obj, estimated: true });
+  } catch { return null; }
+}
+export async function estimateNutrition(recipe) {
+  const body = { input: nutritionPrompt(recipe), reasoning: { effort: "low" } };
+  let r = await responses(body, SEARCH_MODEL);
+  if (r.status === 400 || r.status === 404) r = await responses({ ...body, reasoning: undefined }, SEARCH_FALLBACK);
+  if (!r.ok) throw Object.assign(new Error("nutrition " + r.status), { code: "upstream" });
+  return parseNutritionReply(outputText(await r.json()));
 }
 
 // ─── handler ─────────────────────────────────────────────────────────────────
@@ -172,6 +198,15 @@ export default async function handler(req, res) {
       if (!out.recipe) return res.status(422).json({ error: "norecipe" });
       console.log(JSON.stringify({ recipe: "import", via: out.via }));
       return res.status(200).json({ recipe: out.recipe });
+    }
+    if (body.action === "nutrition") {
+      const ings = body.recipe?.ingredients;
+      if (!Array.isArray(ings) || !ings.some((x) => typeof x === "string" && x.trim() && !x.startsWith("§ "))) return res.status(400).json({ error: "recipe" });
+      const quota = await takeQuota(token);
+      if (quota !== "ok") return res.status(quota === "quota" ? 429 : 503).json({ error: quota });
+      const nutrition = await estimateNutrition(body.recipe);
+      if (!nutrition) return res.status(422).json({ error: "estimate" });
+      return res.status(200).json({ nutrition });
     }
     return res.status(400).json({ error: "action" });
   } catch (e) {
