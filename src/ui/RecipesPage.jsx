@@ -181,7 +181,7 @@ function Nutrition({ n, estimating, onEstimate }) {
   );
 }
 
-export function RecipeView({ recipe, saved, busy, estimating, onClose, onSave, onEdit, onDelete, onShopping, onEstimate }) {
+export function RecipeView({ recipe, saved, busy, estimating, scope, onClose, onSave, onEdit, onDelete, onShopping, onEstimate, onMove }) {
   const { t } = useTranslation();
   const r = recipe;
   const base = r.servings || null;
@@ -245,6 +245,12 @@ export function RecipeView({ recipe, saved, busy, estimating, onClose, onSave, o
           <a className="recipe-source" href={r.source.url} target="_blank" rel="noopener noreferrer">
             {t("recipes.original", { site: r.source.site || r.source.url })}{r.source.author ? ` · ${r.source.author}` : ""}
           </a>
+        )}
+        {saved && onMove && (
+          <button className="btn plain recipe-move" onClick={onMove}>
+            {scope === "my" ? <Icon.People /> : <Icon.Person />}
+            {scope === "my" ? t("list.moveToFamily") : t("list.copyToMine")}
+          </button>
         )}
       </div>
     </div>

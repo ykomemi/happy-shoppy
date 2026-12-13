@@ -240,7 +240,7 @@ const pad2 = (n) => String(n).padStart(2, "0");
 const toLocalInput = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 const tomorrowNine = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; };
 
-export function NoteEditor({ note, onClose, onSave, onDelete }) {
+export function NoteEditor({ note, onClose, onSave, onDelete, onMove, scope }) {
   const { t } = useTranslation();
   const fmt = useFmt();
   const init = note.id ? splitNote(note) : { title: note.title || "", description: note.description || "" };
@@ -302,6 +302,12 @@ export function NoteEditor({ note, onClose, onSave, onDelete }) {
           {!title.trim() && <div className="form-hint">{t("expenses.required", { fields: t("notes.titleLabel") })}</div>}
           <div className="sheet-actions">
             <button type="submit" className="btn primary" disabled={!title.trim()}>{isNew ? t("notes.add") : t("notes.save")}</button>
+            {!isNew && onMove && (
+              <button type="button" className="btn plain" onClick={() => close(() => onMove(note))}>
+                {scope === "my" ? <Icon.People style={{ width: 19, height: 19 }} /> : <Icon.Person style={{ width: 19, height: 19 }} />}
+                {scope === "my" ? t("list.moveToFamily") : t("list.copyToMine")}
+              </button>
+            )}
             {isNew
               ? <button type="button" className="btn plain" onClick={() => close()}>{note.source ? t("expenses.discard") : t("settings.cancel")}</button>
               : <button type="button" className="btn plain" style={{ color: "var(--danger)" }} onClick={() => close(() => onDelete(note.id))}>

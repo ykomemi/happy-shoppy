@@ -796,12 +796,7 @@ export default function App() {
     await addManyToFamily(snapshot.map(item => ({
       name: item.name, qty: item.qty || '', emoji: item.emoji || K.emoji,
       fields: {
-        ...(kind === "notes" && item.created_at ? { created_at: item.created_at } : {}),
-        ...(kind === "expenses" ? pickExpense(item) : {}),
-        ...(kind === "birthdays" ? pickBirthday(item) : {}),
-        ...(kind === "ideas" ? pickIdea(item) : {}),
-      ...(kind === "recipes" ? { data: item.data ?? null } : {}),
-        ...(kind === "recipes" ? { data: item.data ?? null } : {}),
+        ...fieldsOf(item),
         ...(tripMap[item.trip_id] ? { trip_id: tripMap[item.trip_id] } : {}),
       },
     })));
@@ -821,10 +816,8 @@ export default function App() {
       done: false,
       list_type: kind,
       added_by: item.added_by || 'Someone',
-      created_at: kind === "notes" ? item.created_at : new Date().toISOString(),
-      ...(kind === "expenses" ? pickExpense(item) : {}),
-      ...(kind === "birthdays" ? pickBirthday(item) : {}),
-      ...(kind === "ideas" ? pickIdea(item) : {}),
+      created_at: new Date().toISOString(),
+      ...fieldsOf(item),
       ...(tripMap[item.trip_id] ? { trip_id: tripMap[item.trip_id] } : {}),
     }));
     persist(myItemsKey(kind), copy);
@@ -836,6 +829,36 @@ export default function App() {
     amount: it.amount, currency: it.currency, spent_at: it.spent_at || it.created_at,
     category: it.category, expense_type: it.expense_type, note: it.note,
   });
+  // a note's text, reminder, urgent flag, and whether it's done (in History)
+  const pickNote = (it) => ({
+    note: it.note ?? null, remind_at: it.remind_at ?? null, category: it.category ?? null,
+    done: !!it.done, done_by: it.done ? it.done_by ?? null : null, ...(it.created_at ? { created_at: it.created_at } : {}),
+  });
+  // everything an item of this kind carries besides name/qty/emoji, for moving or copying it
+  const fieldsOf = (item) => ({
+    ...(kind === "expenses" ? pickExpense(item) : {}),
+    ...(kind === "notes" ? pickNote(item) : {}),
+    ...(kind === "birthdays" ? pickBirthday(item) : {}),
+    ...(kind === "ideas" ? pickIdea(item) : {}),
+    ...(kind === "recipes" ? { data: item.data ?? null } : {}),
+  });
+
+  // One item: from my list to the family's (moved), or from the family's to mine (copied)
+  function moveOne(item, emoji = item.emoji || K.emoji) {
+    const fields = fieldsOf(item);
+    if (activeList === "my") {
+      addItemToFamily(item.name, item.qty || "", emoji, fields);
+      dbDeleteItem(item.id);
+      showToast(t(kind === "expenses" ? 'expenses.movedOne' : 'list.movedOne', { name: item.name }));
+    } else {
+      const mine = load(myItemsKey(kind), []);
+      persist(myItemsKey(kind), [{
+        id: `my-${Date.now()}-0`, name: item.name, qty: item.qty || "", emoji, done: false,
+        list_type: kind, added_by: item.added_by || "Someone", created_at: new Date().toISOString(), ...fields,
+      }, ...mine]);
+      showToast(t(kind === "expenses" ? 'expenses.copiedOne' : 'list.copiedOne', { name: item.name }));
+    }
+  }
 
   // ── holidays ───────────────────────────────────────────────────────────────
   function setPlaces(places, opts = hdayOpts) {
@@ -1191,21 +1214,7 @@ export default function App() {
     fileRef.current.click();
   }
   // ── expenses: one to the other list; import from a spreadsheet ────────────
-  function moveExpense(item) {
-    const fields = pickExpense(item);
-    if (activeList === "my") {
-      addItemToFamily(item.name, "", item.emoji || categoryOf(item.category).emoji, fields);
-      dbDeleteItem(item.id);
-      showToast(t('expenses.movedOne', { name: item.name }));
-    } else {
-      const mine = load(myItemsKey("expenses"), []);
-      persist(myItemsKey("expenses"), [{
-        id: `my-${Date.now()}-0`, name: item.name, qty: "", emoji: item.emoji || categoryOf(item.category).emoji, done: false,
-        list_type: "expenses", added_by: item.added_by || "Someone", created_at: new Date().toISOString(), ...fields,
-      }, ...mine]);
-      showToast(t('expenses.copiedOne', { name: item.name }));
-    }
-  }
+  const moveExpense = (item) => moveOne(item, item.emoji || categoryOf(item.category).emoji);
 
   function pickSpreadsheet() { sheetFileRef.current.value = ""; sheetFileRef.current.click(); }
   async function handleSpreadsheet(e) {
@@ -1762,6 +1771,8 @@ export default function App() {
           onSave={async (r) => { const row = await saveRecipe(r); if (row) { setRecipeView({ recipe: recipeOf(row), item: row }); setRecipeSearch(null); } }}
           onEdit={() => setRecipeDraft({ ...recipeView.recipe, id: recipeView.item.id, item: recipeView.item })}
           onDelete={() => { const id = recipeView.item.id; setRecipeView(null); deleteItem(id); }}
+          scope={activeList}
+          onMove={recipeView.item && !K?.privateOnly ? () => { const it = items.find((i) => i.id === recipeView.item.id) || recipeView.item; if (activeList === "my") setRecipeView(null); moveOne(it); } : null}
           onShopping={recipeToShopping} />
       )}
       {recipeDraft && (
@@ -1795,6 +1806,8 @@ export default function App() {
           onClose={() => setEditingNote(null)}
           onSave={saveNote}
           onDelete={deleteItem}
+          onMove={editingNote.id && !K?.privateOnly ? moveOne : null}
+          scope={activeList}
         />
       )}
     </div>
