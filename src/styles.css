@@ -1471,3 +1471,29 @@ html.soft-tiles .kind-tile svg { stroke-width: 2.1; }
   background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14.5px; box-shadow: 0 8px 24px rgba(0,0,0,.2);
 }
 @media (prefers-reduced-motion: reduce) { .recipe-layer, .recipe-card.is-new { animation: none; } }
+
+/* nutrition per serving: four numbers in one quiet card */
+.recipe-nutri { margin: 16px 0 0; }
+.recipe-nutri-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 12px 4px;
+  border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 .5px var(--hairline);
+}
+.recipe-nutri-cell { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; min-width: 0; }
+.recipe-nutri-cell + .recipe-nutri-cell { border-left: .5px solid var(--hairline); }
+.recipe-nutri-cell dd { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.2; }
+.recipe-nutri-cell.kcal dd { color: var(--accent-text); }
+.recipe-nutri-cell dt { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.recipe-nutri-skel { display: block; width: 38px; height: 18px; border-radius: 6px; background: var(--surface2); animation: shimmer 1.2s ease-in-out infinite; }
+.recipe-nutri-note { margin: 8px 4px 0; font-size: 12.5px; color: var(--muted); text-align: center; }
+.recipe-nutri-ask {
+  width: 100%; height: 44px; border-radius: 14px; background: var(--surface); box-shadow: 0 0 0 .5px var(--hairline);
+  color: var(--accent-text); font-weight: 600; font-size: 14.5px;
+}
+.recipe-nutri-edit { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; }
+.recipe-nutri-edit legend { padding: 0; margin-bottom: 6px; }
+.recipe-nutri-edit .f-opt { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.recipe-nutri-inputs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.recipe-nutri-inputs .f-label { gap: 4px; min-width: 0; }
+.recipe-nutri-inputs .f-sub { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recipe-nutri-inputs .f-input { width: 100%; box-sizing: border-box; min-width: 0; text-align: center; padding-left: 4px; padding-right: 4px; }
+.recipe-nutri-help { margin: 0; font-size: 12.5px; color: var(--muted); }

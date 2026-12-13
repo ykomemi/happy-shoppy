@@ -38,7 +38,7 @@ import { LolaButton, LolaPanel, assistantName } from "./ui/Lola";
 import { startLola, canTalk, unlockSpeaker } from "./lola/voice";
 import { makeActions, readList } from "./lola/actions";
 import { RecipesPage, RecipeSearch, RecipeView, RecipeEditor } from "./ui/RecipesPage";
-import { findUrl, importRecipe, recipeOf, dataOf, missingForShopping, recipePhotoPrompt, recipeVoicePrompt, parseRecipeReply, RECIPE_EMOJI } from "./recipes";
+import { findUrl, importRecipe, recipeOf, dataOf, missingForShopping, recipePhotoPrompt, recipeVoicePrompt, parseRecipeReply, RECIPE_EMOJI, estimateNutrition, nutritionStale } from "./recipes";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
 import "./styles.css";
@@ -228,6 +228,7 @@ export default function App() {
   const [recipeSearch, setRecipeSearch] = useState(null);   // null | the query
   const [recipeView, setRecipeView] = useState(null);       // null | { recipe, item? }
   const [recipeDraft, setRecipeDraft] = useState(null);
+  const [estimating, setEstimating] = useState(null);       // id of the recipe whose nutrition Lola is working out
   const [recipeReading, setRecipeReading] = useState(false);
   const [planIdea, setPlanIdea] = useState(null);
   const [members, setMembers] = useState([]);
@@ -883,18 +884,39 @@ export default function App() {
       showToast(t('recipes.err.' + (["quota", "offline", "norecipe", "blocked", "unreachable"].includes(e?.code) ? e.code : "import")));
     } finally { setRecipeReading(false); }
   }
+  // Calories and macros per serving, worked out in the background after a save
+  async function fillNutrition(id, r, { manual } = {}) {
+    if (!(r.ingredients || []).some((l) => !l.startsWith("§ "))) return;
+    if (isOffline()) { if (manual) showToast(t('offline.needsConnection')); return; }
+    setEstimating(id);
+    try {
+      const nutrition = await estimateNutrition(r);
+      if (!nutrition) throw new Error("estimate");
+      const data = dataOf({ ...r, nutrition });
+      await updateItem(id, { data });
+      setRecipeView((v) => (v?.item?.id === id ? { recipe: { ...v.recipe, nutrition }, item: { ...v.item, data } } : v));
+    } catch (e) {
+      if (manual && e?.code !== "quota") showToast(t('recipes.err.estimate'));
+    } finally { setEstimating((x) => (x === id ? null : x)); }
+  }
   async function saveRecipe(r, item) {
     const title = String(r.title || "").trim();
     if (!title) return null;
+    const before = item ? recipeOf(item) : null;
+    const stale = nutritionStale(before, r);
+    // estimates for old ingredients would be wrong: drop them until the new ones arrive
+    if (stale && r.nutrition?.estimated) r = { ...r, nutrition: null };
     if (item?.id) {
       await updateItem(item.id, { name: title, data: dataOf(r) });
       showToast(t('recipes.saved'));
+      if (stale) fillNutrition(item.id, r);
       return { ...item, name: title, data: dataOf(r) };
     }
     const row = await dbAddItem(title, "", RECIPE_EMOJI, { data: dataOf(r) });
     if (row?.id) { setNewItemId(row.id); setTimeout(() => setNewItemId(null), 600); }
     playPop("add");
     showToast(t('recipes.added'));
+    if (row?.id && stale) fillNutrition(row.id, r);
     return row;
   }
   async function recipeToShopping(r, factor) {
@@ -1735,7 +1757,9 @@ export default function App() {
         <RecipeView key={"view-" + (recipeView.item?.id || recipeView.recipe.source?.url || recipeView.recipe.title)}
           recipe={recipeView.recipe} saved={!!recipeView.item}
           onClose={() => setRecipeView(null)}
-          onSave={async (r) => { const row = await saveRecipe(r); if (row) { setRecipeView({ recipe: r, item: row }); setRecipeSearch(null); } }}
+          estimating={!!recipeView.item && estimating === recipeView.item.id}
+          onEstimate={() => fillNutrition(recipeView.item.id, recipeView.recipe, { manual: true })}
+          onSave={async (r) => { const row = await saveRecipe(r); if (row) { setRecipeView({ recipe: recipeOf(row), item: row }); setRecipeSearch(null); } }}
           onEdit={() => setRecipeDraft({ ...recipeView.recipe, id: recipeView.item.id, item: recipeView.item })}
           onDelete={() => { const id = recipeView.item.id; setRecipeView(null); deleteItem(id); }}
           onShopping={recipeToShopping} />
@@ -1746,7 +1770,7 @@ export default function App() {
             const { item, from, id, ...rest } = r; // eslint-disable-line no-unused-vars
             const merged = { ...(item ? recipeOf(item) : {}), ...rest };
             const row = await saveRecipe(merged, item);
-            if (row) setRecipeView({ recipe: merged, item: row });
+            if (row) setRecipeView({ recipe: recipeOf(row), item: row });
             setRecipeSearch(null);
           }} />
       )}

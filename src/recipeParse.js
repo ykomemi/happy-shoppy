@@ -6,7 +6,8 @@
 
 // ─── recipe shape ────────────────────────────────────────────────────────────
 // { title, description, image, servings, yieldText, prepMin, cookMin, totalMin,
-//   ingredients: [string], steps: [string], tags: [string], source: { url, site, author } }
+//   ingredients: [string], steps: [string], tags: [string], source: { url, site, author },
+//   nutrition: { kcal, protein, carbs, fat, estimated } | null }   ← per serving; grams for the macros
 // A line that starts with "§ " is a section heading ("§ For the sauce").
 
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", hellip: "…", ndash: "–", mdash: "—", deg: "°", frac12: "½", frac14: "¼", frac34: "¾", eacute: "é", aacute: "á", iacute: "í", oacute: "ó", uacute: "ú", ntilde: "ñ", ccedil: "ç", egrave: "è", agrave: "à", ograve: "ò", iuml: "ï", uuml: "ü", middot: "·" };
@@ -83,6 +84,28 @@ function tagsOf(r) {
   return raw.map((t) => clean(t).toLowerCase()).filter((t) => t && t.length <= 24 && !seen.has(t) && seen.add(t)).slice(0, 6);
 }
 
+// schema.org NutritionInformation ("320 kcal", "1340 kJ", "12,5 g") → numbers per serving
+const amount = (v) => { const m = String(v ?? "").replace(",", ".").match(/\d+(?:\.\d+)?/); return m ? Number(m[0]) : null; };
+export function nutritionOf(n) {
+  if (!n || typeof n !== "object") return null;
+  if (Array.isArray(n)) n = n[0];
+  let kcal = amount(n?.calories);
+  if (kcal != null && /kj/i.test(String(n.calories)) && !/kcal/i.test(String(n.calories))) kcal = kcal / 4.184;
+  return cleanNutrition({ kcal, protein: amount(n?.proteinContent), carbs: amount(n?.carbohydrateContent), fat: amount(n?.fatContent), estimated: false });
+}
+// keep only believable values; needs calories or at least two of the macros
+export function cleanNutrition(n) {
+  if (!n || typeof n !== "object") return null;
+  const val = (v, max) => { const x = Number(v); return v !== null && v !== "" && Number.isFinite(x) && x >= 0 && x <= max ? Math.round(x) : null; };
+  const out = { kcal: val(n.kcal ?? n.calories, 5000), protein: val(n.protein, 1000), carbs: val(n.carbs, 1000), fat: val(n.fat, 1000) };
+  if (out.kcal === 0) out.kcal = null;
+  const macros = [out.protein, out.carbs, out.fat].filter((x) => x != null).length;
+  if (out.kcal == null && macros < 2) return null;
+  // the AI says whether the numbers were printed in the source ("stated"); otherwise they're estimates
+  out.estimated = typeof n.estimated === "boolean" ? n.estimated : n.stated !== true;
+  return out;
+}
+
 const siteOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
 export function recipeFromNode(r, url) {
@@ -100,6 +123,7 @@ export function recipeFromNode(r, url) {
     ingredients, steps,
     tags: tagsOf(r),
     source: { url: url || null, site: siteOf(url), author },
+    nutrition: nutritionOf(r.nutrition),
   };
 }
 
@@ -163,6 +187,7 @@ export function normaliseRecipe(r, url) {
     steps: lines(r.steps, 60),
     tags: asArray(r.tags).map((t) => str(t, 24)).filter(Boolean).map((t) => t.toLowerCase()).slice(0, 6),
     source: { url: str(r.source?.url || url, 1000), site: str(r.source?.site, 80) || siteOf(r.source?.url || url) || null, author: str(r.source?.author, 80) },
+    nutrition: cleanNutrition(r.nutrition),
   };
   if (out.servings && out.servings > 99) out.servings = null;
   return out.title && (out.ingredients.length || out.steps.length) ? out : null;
