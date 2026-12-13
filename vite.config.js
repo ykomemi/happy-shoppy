@@ -17,6 +17,8 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
+        // Share → Listas: a link shared from Chrome, Instagram, a blog… opens Listas and is read as a recipe
+        share_target: { action: '/', method: 'GET', params: { title: 'share_title', text: 'share_text', url: 'share_url' } },
         // icon-512/192 ("any") are what Chrome draws on its splash screen on Android. Their bars sit
         // 12 px (of 512) above centre on purpose: Chrome centres its splash icon below the status bar,
         // so the logo would otherwise drop when Chrome takes over from Android's launch animation.

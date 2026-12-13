@@ -262,6 +262,22 @@
       "clearAction": "",
       "clearTitle": "",
       "completion": ""
+    },
+    "recipes": {
+      "name": "Recipes",
+      "homeEmpty": "No recipes yet",
+      "placeholder": "Search recipes or paste a link",
+      "emptyTitle": "Your recipe box is empty",
+      "emptyMySub": "Find recipes on the web without leaving Listas, paste a link, snap a cookbook page or dictate your own.",
+      "emptyFamilySub": "Recipes the whole family can cook from. Find them on the web, paste a link, snap a cookbook page or dictate one.",
+      "homeCount_one": "{{count}} recipe",
+      "homeCount_other": "{{count}} recipes",
+      "historyTitle": "",
+      "historyEmpty": "",
+      "historyEmptySub": "",
+      "clearAction": "",
+      "clearTitle": "",
+      "completion": ""
     }
   },
   "travel": {
@@ -916,6 +932,57 @@
     "pick": {
       "lola": "Warm and cheerful",
       "butler": "A proper English butler"
+    }
+  },
+  "recipes": {
+    "findOnWeb": "Find recipes on the web",
+    "searchMine": "Search your recipes",
+    "filter": "Filter recipes",
+    "quick": "Quick",
+    "noneMine": "No saved recipe matches.",
+    "searchWebFor": "Search the web for “{{q}}”",
+    "close": "Close",
+    "searchWebPh": "Dish or ingredient, or paste a link",
+    "searchHint": "Type a dish or an ingredient. Results open right here, ready to save.",
+    "searching": "Lola is looking on the web…",
+    "noResults": "Nothing found. Try other words.",
+    "ready_one": "Ready to save · {{count}} ingredient",
+    "ready_other": "Ready to save · {{count}} ingredients",
+    "writeOwn": "Write my own recipe",
+    "edit": "Edit recipe",
+    "delete": "Delete recipe",
+    "new": "New recipe",
+    "fewer": "Fewer servings",
+    "more": "More servings",
+    "servings_one": "{{count}} serving",
+    "servings_other": "{{count}} servings",
+    "toShopping": "Add to shopping list",
+    "save": "Save recipe",
+    "ingredients": "Ingredients",
+    "steps": "Steps",
+    "original": "Original recipe on {{site}}",
+    "checkLola": "Lola filled this in. Check it and save.",
+    "title": "Recipe name",
+    "titlePh": "Lasagna, gazpacho…",
+    "servingsLabel": "Servings",
+    "minutesLabel": "Minutes in total",
+    "ingredientsPh": "One per line: 200 g flour",
+    "stepsPh": "One step per line",
+    "noneInPhoto": "No recipe found in the photo.",
+    "reading": "Reading the recipe…",
+    "saved": "Recipe saved",
+    "added": "Recipe saved to your list",
+    "allOnList": "Everything is already on the shopping list",
+    "addedToShopping_one": "Added {{count}} ingredient to shopping",
+    "addedToShopping_other": "Added {{count}} ingredients to shopping",
+    "err": {
+      "quota": "Lola has done a lot today. Try again later.",
+      "offline": "Searching needs an internet connection.",
+      "search": "The search didn't work. Try again.",
+      "norecipe": "No recipe found on that page.",
+      "blocked": "That link can't be opened.",
+      "unreachable": "That site didn't answer. Try again later.",
+      "import": "Couldn't read that recipe."
     }
   }
 }

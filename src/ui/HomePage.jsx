@@ -8,7 +8,7 @@ import { useRates } from "../rates";
 import { sortUpcoming } from "../birthdays";
 import { cachedUpcoming, cacheIsStale, refreshCache, daysFrom } from "../holidays";
 
-export const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag, ideas: Icon.Bulb };
+export const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag, ideas: Icon.Bulb, recipes: Icon.Pot };
 
 // What a list's card says: the count chip and the one-line preview
 export function kindInfo(kind, s, { t, lang, currency, hdays }) {
@@ -25,7 +25,7 @@ export function kindInfo(kind, s, { t, lang, currency, hdays }) {
   const countText = count > 0 ? (isExp ? t("kinds.expenses.homeCount", { amount: fmtMoney(spent, currency, lang) }) : t(`kinds.${kind}.homeCount`, { count })) : null;
   let preview = kind === "notes"
     ? String(s.preview[0]?.name || "").split("\n")[0]
-    : kind === "ideas" ? String(s.preview[0]?.name || "")
+    : kind === "ideas" || kind === "recipes" ? String(s.preview[0]?.name || "")
     : s.preview.map((p) => p.name).join(", ");
   if (isBday) {
     const first = upcoming[0];
