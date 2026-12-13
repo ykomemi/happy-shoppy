@@ -155,33 +155,25 @@ export function RecipeSearch({ initial, lang, onClose, onPick, onWriteOwn, onImp
 // ─── one recipe: a preview from the web, or a saved one ──────────────────────
 // Calories and the three macros, per serving. Four numbers, nothing more.
 const MACROS = [["kcal", ""], ["protein", " g"], ["carbs", " g"], ["fat", " g"]];
-function Nutrition({ n, estimating, onEstimate }) {
+function Nutrition({ n, estimating }) {
   const { t } = useTranslation();
-  if (!n && !estimating && !onEstimate) return null;
+  if (!n && !estimating) return null;
   return (
     <section className="recipe-nutri" aria-label={t("recipes.nutrition")} data-testid="recipe-nutrition">
-      {n || estimating ? (
-        <>
-          <dl className={"recipe-nutri-grid" + (estimating ? " is-busy" : "")} aria-busy={estimating || undefined}>
-            {MACROS.map(([k, unit]) => (
-              <div key={k} className={"recipe-nutri-cell " + k}>
-                <dt>{t("recipes.macro." + k)}</dt>
-                <dd>{estimating ? <span className="recipe-nutri-skel" aria-hidden /> : n[k] != null ? n[k] + unit : "–"}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="recipe-nutri-note">
-            {estimating ? t("recipes.estimating") : t("recipes.perServing") + (n.estimated ? " · " + t("recipes.estimated") : "")}
-          </p>
-        </>
-      ) : (
-        <button className="recipe-nutri-ask" onClick={onEstimate}>{t("recipes.estimate")}</button>
-      )}
+      <dl className={"recipe-nutri-grid" + (estimating && !n ? " is-busy" : "")} aria-busy={(estimating && !n) || undefined}>
+        {MACROS.map(([k, unit]) => (
+          <div key={k} className={"recipe-nutri-cell " + k}>
+            <dt>{t("recipes.macro." + k)}</dt>
+            <dd>{!n ? <span className="recipe-nutri-skel" aria-hidden /> : n[k] != null ? n[k] + unit : "–"}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="recipe-nutri-note">{t("recipes.perServing") + (!n || n.estimated ? " · " + t("recipes.estimated") : "")}</p>
     </section>
   );
 }
 
-export function RecipeView({ recipe, saved, busy, estimating, scope, onClose, onSave, onEdit, onDelete, onShopping, onEstimate, onMove }) {
+export function RecipeView({ recipe, saved, busy, estimating, onClose, onSave, onEdit, onDelete, onShopping }) {
   const { t } = useTranslation();
   const r = recipe;
   const base = r.servings || null;
@@ -219,7 +211,7 @@ export function RecipeView({ recipe, saved, busy, estimating, scope, onClose, on
             ? <button className="btn primary" onClick={() => onShopping(r, factor)} disabled={busy}><Icon.Cart />{t("recipes.toShopping")}</button>
             : <button className="btn primary" onClick={() => onSave(r)} disabled={busy} data-testid="recipe-save"><Icon.Check />{t("recipes.save")}</button>}
         </div>
-        <Nutrition n={r.nutrition} estimating={estimating} onEstimate={saved && r.ingredients.length ? onEstimate : null} />
+        <Nutrition n={r.nutrition} estimating={estimating} />
 
         {r.ingredients.length > 0 && (
           <section>
@@ -246,19 +238,13 @@ export function RecipeView({ recipe, saved, busy, estimating, scope, onClose, on
             {t("recipes.original", { site: r.source.site || r.source.url })}{r.source.author ? ` · ${r.source.author}` : ""}
           </a>
         )}
-        {saved && onMove && (
-          <button className="btn plain recipe-move" onClick={onMove}>
-            {scope === "my" ? <Icon.People /> : <Icon.Person />}
-            {scope === "my" ? t("list.moveToFamily") : t("list.copyToMine")}
-          </button>
-        )}
       </div>
     </div>
   );
 }
 
 // ─── write or edit a recipe ──────────────────────────────────────────────────
-export function RecipeEditor({ draft, onClose, onSave }) {
+export function RecipeEditor({ draft, scope, onClose, onSave, onMove }) {
   const { t } = useTranslation();
   const [title, setTitle] = useState(draft.title || "");
   const [servings, setServings] = useState(draft.servings || "");
@@ -313,6 +299,12 @@ export function RecipeEditor({ draft, onClose, onSave }) {
           </fieldset>
           <div className="sheet-actions">
             <button type="submit" className="btn primary" disabled={!valid}>{t("expenses.save")}</button>
+            {draft.id && onMove && (
+              <button type="button" className="btn plain" onClick={() => close(onMove)}>
+                {scope === "my" ? <Icon.People style={{ width: 19, height: 19 }} /> : <Icon.Person style={{ width: 19, height: 19 }} />}
+                {scope === "my" ? t("list.moveToFamily") : t("list.copyToMine")}
+              </button>
+            )}
             <button type="button" className="btn plain" onClick={() => close()}>{t("settings.cancel")}</button>
           </div>
         </form>

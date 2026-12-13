@@ -35,6 +35,7 @@ import { useTrips, NO_TRIP, loadCurrentTrip, saveCurrentTrip, tripPrompt, parseT
 import { tripWeather } from "./weather";
 import { sumIn } from "./rates";
 import { LolaButton, LolaPanel, assistantName } from "./ui/Lola";
+import { setAssistantName } from "./i18n";
 import { startLola, canTalk, unlockSpeaker } from "./lola/voice";
 import { makeActions, readList } from "./lola/actions";
 import { RecipesPage, RecipeSearch, RecipeView, RecipeEditor } from "./ui/RecipesPage";
@@ -473,6 +474,7 @@ export default function App() {
   const lolaRef = useRef(null);
   const assistant = settings.assistant === "butler" ? "butler" : "lola";
   const aiName = assistantName(assistant);
+  setAssistantName(aiName); // "Arthur is thinking…" when Arthur is the one picked
   const [lola, setLola] = useState(null); // null | { status, hearing, lines, muted }
   async function talkToLola() {
     if (lola) return;
@@ -907,21 +909,38 @@ export default function App() {
       showToast(t('recipes.err.' + (["quota", "offline", "norecipe", "blocked", "unreachable"].includes(e?.code) ? e.code : "import")));
     } finally { setRecipeReading(false); }
   }
-  // Calories and macros per serving, worked out in the background after a save
-  async function fillNutrition(id, r, { manual } = {}) {
-    if (!(r.ingredients || []).some((l) => !l.startsWith("§ "))) return;
-    if (isOffline()) { if (manual) showToast(t('offline.needsConnection')); return; }
+  // Calories and macros per serving. Sites that publish them are read as they are; for the rest Lola
+  // estimates them (that's what recipe sites do too) as soon as the recipe is shown or saved.
+  const nutriTried = useRef(new Set());
+  const viewKey = (v) => v.item?.id || v.recipe.source?.url || v.recipe.title;
+  const hasIngredients = (r) => (r.ingredients || []).some((l) => !l.startsWith("§ "));
+  async function fillNutrition(id, r) {
+    if (!hasIngredients(r) || isOffline()) return;
+    nutriTried.current.add(id);
     setEstimating(id);
     try {
       const nutrition = await estimateNutrition(r);
-      if (!nutrition) throw new Error("estimate");
+      if (!nutrition) return;
       const data = dataOf({ ...r, nutrition });
       await updateItem(id, { data });
       setRecipeView((v) => (v?.item?.id === id ? { recipe: { ...v.recipe, nutrition }, item: { ...v.item, data } } : v));
-    } catch (e) {
-      if (manual && e?.code !== "quota") showToast(t('recipes.err.estimate'));
-    } finally { setEstimating((x) => (x === id ? null : x)); }
+    } catch { /* no numbers this time; tried again next time it's opened */ nutriTried.current.delete(id); }
+    finally { setEstimating((x) => (x === id ? null : x)); }
   }
+  useEffect(() => {
+    const v = recipeView;
+    if (!v || v.recipe.nutrition || !hasIngredients(v.recipe) || isOffline()) return;
+    const key = viewKey(v);
+    if (nutriTried.current.has(key)) return;
+    if (v.item) { fillNutrition(v.item.id, v.recipe); return; }
+    // a recipe from the web, not saved yet: estimate it for the view; saving keeps the numbers
+    nutriTried.current.add(key);
+    setEstimating(key);
+    estimateNutrition(v.recipe)
+      .then((nutrition) => nutrition && setRecipeView((x) => (x && !x.item && viewKey(x) === key ? { ...x, recipe: { ...x.recipe, nutrition } } : x)))
+      .catch(() => nutriTried.current.delete(key))
+      .finally(() => setEstimating((x) => (x === key ? null : x)));
+  }, [recipeView]); // eslint-disable-line react-hooks/exhaustive-deps
   async function saveRecipe(r, item) {
     const title = String(r.title || "").trim();
     if (!title) return null;
@@ -1567,13 +1586,14 @@ export default function App() {
                   {activeList === "my" ? <Icon.People /> : <Icon.Person />}
                   {activeList === "my" ? t('list.moveToFamily') : t('list.copyToMine')}
                 </button>}
-                {!["expenses", "birthdays", "holidays", "notes", "ideas"].includes(kind) && listItems.length > 0 && !curTripObj && (
+                {!["expenses", "birthdays", "holidays", "notes", "ideas", "recipes"].includes(kind) && listItems.length > 0 && !curTripObj && (
                   <button className="menu-item destructive" onClick={() => close(() => setSheet("clear"))}>
                     {kind === "notes" ? <Icon.Archive /> : <Icon.Broom />}{t(`kinds.${kind}.clearAction`)}
                   </button>
                 )}
                 {/* destructive, so always the last item */}
                 {kind === "expenses" && items.length > 0 && <button className="menu-item danger" onClick={() => close(() => setSheet("bulkDelete"))}><Icon.Trash />{t('expenses.bulkMenu')}</button>}
+                {kind === "recipes" && items.length > 0 && <button className="menu-item danger" onClick={() => close(() => setSheet("deleteRecipes"))}><Icon.Trash />{t('recipes.deleteAll')}</button>}
                 {curTripObj && <button className="menu-item danger" onClick={() => close(() => setTripDel(curTripObj))}><Icon.Trash />{t('trips.deleteTrip')}</button>}
               </div>
               <button className="btn plain" onClick={() => close()}>{t('clear.cancel')}</button>
@@ -1677,6 +1697,13 @@ export default function App() {
           scope={activeList}
         />
       )}
+      {sheet === "deleteRecipes" && (
+        <ConfirmSheet onClose={() => setSheet(null)} emoji="🗑️" tone="danger"
+          title={t('recipes.deleteAllTitle', { count: items.length })}
+          body={activeList === "family" ? t('recipes.deleteAllFamily') : t('recipes.deleteAllMine')}
+          confirmLabel={t('recipes.deleteAll')} cancelLabel={t('settings.cancel')}
+          onConfirm={() => { const ids = items.map((i) => i.id); deleteMany(ids); showToast(t('recipes.deletedAll', { count: ids.length })); }} />
+      )}
       {sheet === "bulkDelete" && (
         <BulkDeleteSheet items={items} scope={activeList} currency={currency} onClose={() => setSheet(null)}
           onConfirm={(ids) => { deleteMany(ids); showToast(t('expenses.bulkDone', { count: ids.length })); }} />
@@ -1766,17 +1793,21 @@ export default function App() {
         <RecipeView key={"view-" + (recipeView.item?.id || recipeView.recipe.source?.url || recipeView.recipe.title)}
           recipe={recipeView.recipe} saved={!!recipeView.item}
           onClose={() => setRecipeView(null)}
-          estimating={!!recipeView.item && estimating === recipeView.item.id}
-          onEstimate={() => fillNutrition(recipeView.item.id, recipeView.recipe, { manual: true })}
+          estimating={estimating === viewKey(recipeView)}
           onSave={async (r) => { const row = await saveRecipe(r); if (row) { setRecipeView({ recipe: recipeOf(row), item: row }); setRecipeSearch(null); } }}
           onEdit={() => setRecipeDraft({ ...recipeView.recipe, id: recipeView.item.id, item: recipeView.item })}
           onDelete={() => { const id = recipeView.item.id; setRecipeView(null); deleteItem(id); }}
-          scope={activeList}
-          onMove={recipeView.item && !K?.privateOnly ? () => { const it = items.find((i) => i.id === recipeView.item.id) || recipeView.item; if (activeList === "my") setRecipeView(null); moveOne(it); } : null}
+
           onShopping={recipeToShopping} />
       )}
       {recipeDraft && (
         <RecipeEditor key={"edit-" + (recipeDraft.id || "new")} draft={recipeDraft} onClose={() => setRecipeDraft(null)}
+          scope={activeList}
+          onMove={recipeDraft.id && !K?.privateOnly ? () => {
+            const it = items.find((i) => i.id === recipeDraft.id) || recipeDraft.item;
+            if (activeList === "my") setRecipeView(null);
+            moveOne(it);
+          } : null}
           onSave={async (r) => {
             const { item, from, id, ...rest } = r; // eslint-disable-line no-unused-vars
             const merged = { ...(item ? recipeOf(item) : {}), ...rest };
