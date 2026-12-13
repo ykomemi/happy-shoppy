@@ -7,7 +7,7 @@ import { getEmojiFor } from "./emoji";
 import { KINDS, myItemsKey, voicePrompt, photoPrompt, noteVoicePrompt, notePhotoPrompt, parseNote, localNote } from "./kinds";
 import { Icon, LogoMark } from "./ui/icons";
 import { ListPage, Composer, TemplateChips } from "./ui/ListPage";
-import { HomePage } from "./ui/HomePage";
+import { HomePage, KIND_ICON } from "./ui/HomePage"; // KIND_ICON: one icon per list, shared with Home and Today
 import { canRecord, startRecorder, blobToBase64, transcribePrompt } from "./voice";
 import { OverviewPage, LAST_LIST_KEY } from "./ui/OverviewPage";
 import { NotesPage, NoteEditor, NotesHistory, splitNote, loadNotesView, saveNotesView } from "./ui/NotesPage";
@@ -36,7 +36,9 @@ import { tripWeather } from "./weather";
 import { sumIn } from "./rates";
 import { LolaButton, LolaPanel, assistantName } from "./ui/Lola";
 import { startLola, canTalk, unlockSpeaker } from "./lola/voice";
-import { makeActions } from "./lola/actions";
+import { makeActions, readList } from "./lola/actions";
+import { RecipesPage, RecipeSearch, RecipeView, RecipeEditor } from "./ui/RecipesPage";
+import { findUrl, importRecipe, recipeOf, dataOf, missingForShopping, recipePhotoPrompt, recipeVoicePrompt, parseRecipeReply, RECIPE_EMOJI } from "./recipes";
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
 import "./styles.css";
@@ -137,7 +139,6 @@ const LOGIN_PRODUCE = [
   { e: "🥖", top: "38%", left: "54%", d: 0.55, r: -14 },
 ];
 
-const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag, ideas: Icon.Bulb };
 
 // ─── APP ─────────────────────────────────────────────────────────────────────
 export default function App() {
@@ -223,6 +224,11 @@ export default function App() {
   const [dayDraft, setDayDraft] = useState(null);              // your own day (new / edit)
   const [ideaDetail, setIdeaDetail] = useState(null);
   const [ideaDraft, setIdeaDraft] = useState(null);
+  // recipes: web search layer, the recipe on screen (preview or saved), the form, a page being read
+  const [recipeSearch, setRecipeSearch] = useState(null);   // null | the query
+  const [recipeView, setRecipeView] = useState(null);       // null | { recipe, item? }
+  const [recipeDraft, setRecipeDraft] = useState(null);
+  const [recipeReading, setRecipeReading] = useState(false);
   const [planIdea, setPlanIdea] = useState(null);
   const [members, setMembers] = useState([]);
   const ideaVotes = useIdeaVotes(kind === "ideas" && activeList === "family" && !!user, user?.id);
@@ -601,6 +607,13 @@ export default function App() {
 
   function addManual() {
     if (!input.trim()) return;
+    if (kind === "recipes") {
+      // a link → read that recipe; anything else → search the web for it
+      const text = input.trim(); setInput("");
+      const url = findUrl(text);
+      if (url) importFromUrl(url); else setRecipeSearch(text);
+      return;
+    }
     if (kind === "expenses") {
       const { name, amount } = parseTypedExpense(input);
       setInput("");
@@ -786,6 +799,8 @@ export default function App() {
         ...(kind === "expenses" ? pickExpense(item) : {}),
         ...(kind === "birthdays" ? pickBirthday(item) : {}),
         ...(kind === "ideas" ? pickIdea(item) : {}),
+      ...(kind === "recipes" ? { data: item.data ?? null } : {}),
+        ...(kind === "recipes" ? { data: item.data ?? null } : {}),
         ...(tripMap[item.trip_id] ? { trip_id: tripMap[item.trip_id] } : {}),
       },
     })));
@@ -842,6 +857,56 @@ export default function App() {
   }
 
   // ── ideas ──────────────────────────────────────────────────────────────────
+  // ── recipes ──
+  // Share → Listas from another app: the link arrives in the address; open Recipes and read it
+  const sharedRef = useRef((() => {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const url = findUrl(q.get("share_url")) || findUrl(q.get("share_text")) || findUrl(q.get("share_title"));
+      if (q.has("share_url") || q.has("share_text") || q.has("share_title")) window.history.replaceState(window.history.state, "", "/");
+      return url;
+    } catch { return null; }
+  })());
+  useEffect(() => {
+    if (!user || !sharedRef.current) return;
+    const url = sharedRef.current; sharedRef.current = null;
+    openKind("recipes");
+    importFromUrl(url);
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function importFromUrl(url) {
+    if (isOffline()) { showToast(t('offline.needsConnection')); return; }
+    setRecipeReading(true);
+    try {
+      const recipe = await importRecipe(url, lang.slice(0, 2));
+      setRecipeView({ recipe });
+    } catch (e) {
+      showToast(t('recipes.err.' + (["quota", "offline", "norecipe", "blocked", "unreachable"].includes(e?.code) ? e.code : "import")));
+    } finally { setRecipeReading(false); }
+  }
+  async function saveRecipe(r, item) {
+    const title = String(r.title || "").trim();
+    if (!title) return null;
+    if (item?.id) {
+      await updateItem(item.id, { name: title, data: dataOf(r) });
+      showToast(t('recipes.saved'));
+      return { ...item, name: title, data: dataOf(r) };
+    }
+    const row = await dbAddItem(title, "", RECIPE_EMOJI, { data: dataOf(r) });
+    if (row?.id) { setNewItemId(row.id); setTimeout(() => setNewItemId(null), 600); }
+    playPop("add");
+    showToast(t('recipes.added'));
+    return row;
+  }
+  async function recipeToShopping(r, factor) {
+    const shopping = readList(activeList, "shopping").filter((i) => !i.done);
+    const rows = missingForShopping(r, factor, shopping);
+    if (!rows.length) { showToast(t('recipes.allOnList')); return; }
+    addToList(activeList, "shopping", rows.map((x) => ({ ...x, emoji: getEmojiFor(x.name, "shopping") })), user?.user_metadata?.full_name || "Someone");
+    window.dispatchEvent(new CustomEvent("lists:changed", { detail: { scope: activeList, kind: "shopping" } }));
+    playPop("add");
+    showToast(t('recipes.addedToShopping', { count: rows.length }));
+  }
+
   async function saveIdea(f) {
     const fields = { note: f.note || null, category: f.category || null };
     if (f.id) { await updateItem(f.id, { name: f.name, ...fields }); showToast(t('ideas.saved')); return; }
@@ -959,6 +1024,13 @@ export default function App() {
         else { setQueueTotal(drafts.length); setBdayQueue(drafts); }
         return;
       }
+      if (kind === "recipes") {
+        let r = null;
+        try { r = parseRecipeReply(await askOpenAI(recipeVoicePrompt(transcript, lang.slice(0, 2)), 1600, "medium")); }
+        catch (e) { console.warn("AI unavailable, using what was heard", e); }
+        setRecipeDraft({ ...(r || { title: transcript.slice(0, 60), steps: [transcript] }), from: "voice" });
+        return;
+      }
       if (kind === "ideas") {
         let idea = null;
         try { idea = parseIdea(await askOpenAI(ideaVoicePrompt(transcript), 600, transcript.length > 140 ? "medium" : "low")); }
@@ -1000,7 +1072,7 @@ export default function App() {
   }
 
   async function recordVoice() {
-    const long = kind === "notes" || kind === "ideas";
+    const long = kind === "notes" || kind === "ideas" || kind === "recipes";
     const ctl = startRecorder({
       maxMs: long ? 60000 : 15000,
       silenceMs: long ? 2500 : 1500,
@@ -1192,8 +1264,14 @@ export default function App() {
       const url = await imageToDataUrl(file);
       const text = await askOpenAI([
         { type: "image_url", image_url: { url } },
-        { type: "text", text: kind === "expenses" ? receiptPrompt(currency) : kind === "notes" ? notePhotoPrompt() : kind === "ideas" ? ideaPhotoPrompt() : photoPrompt(kind) },
-      ], 1000);
+        { type: "text", text: kind === "expenses" ? receiptPrompt(currency) : kind === "notes" ? notePhotoPrompt() : kind === "ideas" ? ideaPhotoPrompt() : kind === "recipes" ? recipePhotoPrompt() : photoPrompt(kind) },
+      ], kind === "recipes" ? 2400 : 1000);
+      if (kind === "recipes") {
+        const r = parseRecipeReply(text);
+        if (r) setRecipeDraft({ ...r, from: "photo" });
+        else showToast(t('recipes.noneInPhoto'));
+        return;
+      }
       if (kind === "expenses") {
         // one receipt → the form; a screenshot with several lines → the list to tick and add
         let list = [];
@@ -1300,7 +1378,7 @@ export default function App() {
           <HomePage scope={activeList} onToggleScope={toggleScope} summary={summary} onOpen={openKind} onSettings={openHomeSettings}
             onOverview={() => switchHome("overview")} currency={currency} />
         )}
-        {kind && page === "list" && !["notes", "expenses", "birthdays", "holidays", "ideas"].includes(kind) && (
+        {kind && page === "list" && !["notes", "expenses", "birthdays", "holidays", "ideas", "recipes"].includes(kind) && (
           <ListPage
             kind={kind}
             activeList={activeList} onToggleScope={toggleScope}
@@ -1359,6 +1437,15 @@ export default function App() {
             onOpen={setHdayDetail} onSetup={setPlaces}
           />
         )}
+        {kind === "recipes" && page === "list" && (
+          <RecipesPage
+            activeList={activeList} onToggleScope={toggleScope}
+            items={items} booting={booting}
+            onBack={goBack} onMore={() => setSheet("more")}
+            onOpen={(it) => setRecipeView({ recipe: recipeOf(it), item: it })}
+            onFind={(q) => setRecipeSearch(q || "")} newItemId={newItemId}
+          />
+        )}
         {kind === "ideas" && page === "list" && (
           <IdeasPage
             activeList={activeList} onToggleScope={toggleScope}
@@ -1413,7 +1500,7 @@ export default function App() {
           {[
             { id: "list", icon: <KindGlyph />, label: t(`kinds.${kind}.name`) },
             // Expenses gets a Stats tab in the next milestone instead of History
-            !["expenses", "birthdays", "holidays"].includes(kind) && { id: "history", icon: kind === "notes" || kind === "ideas" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
+            !["expenses", "birthdays", "holidays", "recipes"].includes(kind) && { id: "history", icon: kind === "notes" || kind === "ideas" ? <Icon.Archive /> : <Icon.Clock />, label: t(`kinds.${kind}.historyTitle`) },
             { id: "settings", icon: <Icon.Sliders />, label: t('nav.settings') },
           ].filter(Boolean).map(tab => (
             <button key={tab.id} onClick={() => goTab(tab.id)} aria-current={page === tab.id || (page === "stats" && tab.id === "list") ? "page" : undefined}>
@@ -1638,6 +1725,32 @@ export default function App() {
           onPlan={(it) => setPlanIdea(it)}
         />
       )}
+      {recipeSearch !== null && (
+        <RecipeSearch initial={recipeSearch} lang={lang.slice(0, 2)} onClose={() => setRecipeSearch(null)}
+          onPick={(r) => (r.recipe ? setRecipeView({ recipe: r.recipe }) : importFromUrl(r.url))}
+          onImportUrl={importFromUrl}
+          onWriteOwn={(q) => setRecipeDraft({ title: q && !findUrl(q) ? q.charAt(0).toUpperCase() + q.slice(1) : "" })} />
+      )}
+      {recipeView && (
+        <RecipeView key={"view-" + (recipeView.item?.id || recipeView.recipe.source?.url || recipeView.recipe.title)}
+          recipe={recipeView.recipe} saved={!!recipeView.item}
+          onClose={() => setRecipeView(null)}
+          onSave={async (r) => { const row = await saveRecipe(r); if (row) { setRecipeView({ recipe: r, item: row }); setRecipeSearch(null); } }}
+          onEdit={() => setRecipeDraft({ ...recipeView.recipe, id: recipeView.item.id, item: recipeView.item })}
+          onDelete={() => { const id = recipeView.item.id; setRecipeView(null); deleteItem(id); }}
+          onShopping={recipeToShopping} />
+      )}
+      {recipeDraft && (
+        <RecipeEditor key={"edit-" + (recipeDraft.id || "new")} draft={recipeDraft} onClose={() => setRecipeDraft(null)}
+          onSave={async (r) => {
+            const { item, from, id, ...rest } = r; // eslint-disable-line no-unused-vars
+            const merged = { ...(item ? recipeOf(item) : {}), ...rest };
+            const row = await saveRecipe(merged, item);
+            if (row) setRecipeView({ recipe: merged, item: row });
+            setRecipeSearch(null);
+          }} />
+      )}
+      {recipeReading && <div className="recipe-reading" role="status"><span className="spinner" aria-hidden />{t('recipes.reading')}</div>}
       {ideaDraft && (
         <IdeaEditor key={ideaDraft.id || JSON.stringify(ideaDraft)} draft={ideaDraft}
           onClose={() => setIdeaDraft(null)} onSave={saveIdea} onDelete={deleteItem} />

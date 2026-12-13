@@ -262,6 +262,22 @@
       "clearAction": "",
       "clearTitle": "",
       "completion": ""
+    },
+    "recipes": {
+      "name": "Receptes",
+      "homeEmpty": "Encara no hi ha receptes",
+      "placeholder": "Cerca receptes o enganxa un enllaç",
+      "emptyTitle": "El teu receptari és buit",
+      "emptyMySub": "Cerca receptes al web sense sortir de Listas, enganxa un enllaç, fotografia la pàgina d'un llibre o dicta la teva.",
+      "emptyFamilySub": "Receptes perquè cuini tota la família. Cerca-les al web, enganxa un enllaç, fotografia un llibre o dicta'n una.",
+      "homeCount_one": "{{count}} recepta",
+      "homeCount_other": "{{count}} receptes",
+      "historyTitle": "",
+      "historyEmpty": "",
+      "historyEmptySub": "",
+      "clearAction": "",
+      "clearTitle": "",
+      "completion": ""
     }
   },
   "travel": {
@@ -916,6 +932,57 @@
     "pick": {
       "lola": "Càlida i alegre",
       "butler": "Un majordom anglès de debò"
+    }
+  },
+  "recipes": {
+    "findOnWeb": "Cercar receptes al web",
+    "searchMine": "Cerca a les teves receptes",
+    "filter": "Filtrar receptes",
+    "quick": "Ràpides",
+    "noneMine": "Cap recepta desada coincideix.",
+    "searchWebFor": "Cercar «{{q}}» al web",
+    "close": "Tancar",
+    "searchWebPh": "Plat o ingredient, o enganxa un enllaç",
+    "searchHint": "Escriu un plat o un ingredient. Els resultats s'obren aquí mateix, a punt per desar.",
+    "searching": "La Lola està cercant al web…",
+    "noResults": "No s'ha trobat res. Prova amb altres paraules.",
+    "ready_one": "A punt per desar · {{count}} ingredient",
+    "ready_other": "A punt per desar · {{count}} ingredients",
+    "writeOwn": "Escriure la meva recepta",
+    "edit": "Editar la recepta",
+    "delete": "Eliminar la recepta",
+    "new": "Nova recepta",
+    "fewer": "Menys racions",
+    "more": "Més racions",
+    "servings_one": "{{count}} ració",
+    "servings_other": "{{count}} racions",
+    "toShopping": "Afegir a la compra",
+    "save": "Desar la recepta",
+    "ingredients": "Ingredients",
+    "steps": "Passos",
+    "original": "Recepta original a {{site}}",
+    "checkLola": "La Lola ho ha omplert. Revisa-ho i desa.",
+    "title": "Nom de la recepta",
+    "titlePh": "Lasanya, gaspatxo…",
+    "servingsLabel": "Racions",
+    "minutesLabel": "Minuts en total",
+    "ingredientsPh": "Un per línia: 200 g de farina",
+    "stepsPh": "Un pas per línia",
+    "noneInPhoto": "No s'ha trobat cap recepta a la foto.",
+    "reading": "Llegint la recepta…",
+    "saved": "Recepta desada",
+    "added": "Recepta desada a la teva llista",
+    "allOnList": "Tot ja és a la llista de la compra",
+    "addedToShopping_one": "{{count}} ingredient afegit a la compra",
+    "addedToShopping_other": "{{count}} ingredients afegits a la compra",
+    "err": {
+      "quota": "La Lola ja ha fet molt avui. Torna-ho a provar més tard.",
+      "offline": "Per cercar cal connexió a internet.",
+      "search": "La cerca no ha funcionat. Torna-ho a provar.",
+      "norecipe": "No hi ha cap recepta en aquesta pàgina.",
+      "blocked": "Aquest enllaç no es pot obrir.",
+      "unreachable": "Aquest web no ha respost. Prova-ho més tard.",
+      "import": "No s'ha pogut llegir aquesta recepta."
     }
   }
 }

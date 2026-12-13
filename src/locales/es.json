@@ -262,6 +262,22 @@
       "clearAction": "",
       "clearTitle": "",
       "completion": ""
+    },
+    "recipes": {
+      "name": "Recetas",
+      "homeEmpty": "Aún no hay recetas",
+      "placeholder": "Busca recetas o pega un enlace",
+      "emptyTitle": "Tu recetario está vacío",
+      "emptyMySub": "Busca recetas en la web sin salir de Listas, pega un enlace, fotografía la página de un libro o dicta la tuya.",
+      "emptyFamilySub": "Recetas para que cocine toda la familia. Búscalas en la web, pega un enlace, fotografía un libro o dicta una.",
+      "homeCount_one": "{{count}} receta",
+      "homeCount_other": "{{count}} recetas",
+      "historyTitle": "",
+      "historyEmpty": "",
+      "historyEmptySub": "",
+      "clearAction": "",
+      "clearTitle": "",
+      "completion": ""
     }
   },
   "travel": {
@@ -916,6 +932,57 @@
     "pick": {
       "lola": "Cálida y alegre",
       "butler": "Un mayordomo inglés de los de antes"
+    }
+  },
+  "recipes": {
+    "findOnWeb": "Buscar recetas en la web",
+    "searchMine": "Busca en tus recetas",
+    "filter": "Filtrar recetas",
+    "quick": "Rápidas",
+    "noneMine": "Ninguna receta guardada coincide.",
+    "searchWebFor": "Buscar «{{q}}» en la web",
+    "close": "Cerrar",
+    "searchWebPh": "Plato o ingrediente, o pega un enlace",
+    "searchHint": "Escribe un plato o un ingrediente. Los resultados se abren aquí mismo, listos para guardar.",
+    "searching": "Lola está buscando en la web…",
+    "noResults": "No se encontró nada. Prueba con otras palabras.",
+    "ready_one": "Lista para guardar · {{count}} ingrediente",
+    "ready_other": "Lista para guardar · {{count}} ingredientes",
+    "writeOwn": "Escribir mi propia receta",
+    "edit": "Editar receta",
+    "delete": "Eliminar receta",
+    "new": "Nueva receta",
+    "fewer": "Menos raciones",
+    "more": "Más raciones",
+    "servings_one": "{{count}} ración",
+    "servings_other": "{{count}} raciones",
+    "toShopping": "Añadir a la compra",
+    "save": "Guardar receta",
+    "ingredients": "Ingredientes",
+    "steps": "Pasos",
+    "original": "Receta original en {{site}}",
+    "checkLola": "Lola lo ha rellenado. Revísalo y guarda.",
+    "title": "Nombre de la receta",
+    "titlePh": "Lasaña, gazpacho…",
+    "servingsLabel": "Raciones",
+    "minutesLabel": "Minutos en total",
+    "ingredientsPh": "Uno por línea: 200 g de harina",
+    "stepsPh": "Un paso por línea",
+    "noneInPhoto": "No se encontró ninguna receta en la foto.",
+    "reading": "Leyendo la receta…",
+    "saved": "Receta guardada",
+    "added": "Receta guardada en tu lista",
+    "allOnList": "Todo está ya en la lista de la compra",
+    "addedToShopping_one": "{{count}} ingrediente añadido a la compra",
+    "addedToShopping_other": "{{count}} ingredientes añadidos a la compra",
+    "err": {
+      "quota": "Lola ya ha hecho mucho hoy. Prueba más tarde.",
+      "offline": "Para buscar hace falta conexión a internet.",
+      "search": "La búsqueda no ha funcionado. Inténtalo de nuevo.",
+      "norecipe": "No hay ninguna receta en esa página.",
+      "blocked": "Ese enlace no se puede abrir.",
+      "unreachable": "Esa web no ha respondido. Prueba más tarde.",
+      "import": "No se pudo leer esa receta."
     }
   }
 }
