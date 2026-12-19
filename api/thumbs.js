@@ -55,10 +55,14 @@ async function generate(kind) {
   return Buffer.from(b64, "base64");
 }
 
+// New Supabase secret keys (sb_secret_…) go in the apikey header only; the gateway turns them into
+// service access. The legacy service_role key is a JWT and also goes in Authorization.
+const serviceHeaders = () => (SERVICE.startsWith("eyJ") ? { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` } : { apikey: SERVICE });
+
 async function upload(kind, bytes) {
   const r = await fetch(`${SB}/storage/v1/object/thumbs/${VERSION}/${kind}.webp`, {
     method: "POST",
-    headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "image/webp", "Cache-Control": "max-age=31536000", "x-upsert": "false" },
+    headers: { ...serviceHeaders(), "Content-Type": "image/webp", "Cache-Control": "max-age=31536000", "x-upsert": "false" },
     body: bytes,
   });
   // 409/400 "already exists": someone made it a moment ago; theirs is just as good
