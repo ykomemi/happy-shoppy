@@ -5,6 +5,7 @@
 import { supabase } from "../supabase";
 import { runTool } from "./actions";
 import { openingPrompt } from "./tools";
+import { langName } from "../langs.js";
 
 export const MAX_SESSION_MS = 4 * 60 * 1000; // a conversation ends itself after 4 minutes
 const IDLE_MS = 45 * 1000;                     // or after 45 seconds of nobody talking
@@ -95,9 +96,15 @@ export async function startLola({ lang, scope, persona = "lola", brief, actions,
     opened = true;
     setTimeout(() => {
       onState("thinking");
-      send({ type: "response.create", response: { instructions: openingPrompt({ brief }) } });
+      // A note in the conversation, not response.instructions: those would replace her whole setup
+      // (language, persona, rules) for this reply, and she'd greet in English.
+      note(openingPrompt({ brief, lang }));
+      send({ type: "response.create" });
     }, 400);
   }
+
+  // an instruction for the next reply, added as a system message (the user didn't say it)
+  const note = (text) => send({ type: "conversation.item.create", item: { type: "message", role: "system", content: [{ type: "input_text", text }] } });
 
   // tool calls: run them all, send the results, then let Lola carry on talking
   const handled = new Set();
@@ -117,7 +124,7 @@ export async function startLola({ lang, scope, persona = "lola", brief, actions,
     if (hangUp) {
       // she said goodbye in this reply: let it finish. If she didn't, ask for one short line first.
       const saidSomething = output.some((o) => o.type === "message");
-      if (!saidSomething) send({ type: "response.create", response: { instructions: "Say one short goodbye sentence. Nothing else.", tool_choice: "none" } });
+      if (!saidSomething) { note(`Say one short goodbye sentence in ${langName(lang)} (or the language the user is speaking). Nothing else.`); send({ type: "response.create", response: { tool_choice: "none" } }); }
       finish("done");
       return;
     }

@@ -85,9 +85,14 @@ export const PERSONAS = {
 export function lolaInstructions({ persona = "lola", lang = "en", scope = "family", firstName = "", today = new Date() }) {
   const p = PERSONAS[persona] || PERSONAS.lola;
   const date = today.toISOString().slice(0, 10);
+  const L = langName(lang);
   return [
+    // first and explicit: everything below, the tool results and the item names are in other languages
+    `LANGUAGE: Always speak ${L}. These instructions, tool results and system notes are in English, and list items or names may be in ` +
+      `other languages: none of that changes the language you speak. Switch only when the user speaks to you in another language; ` +
+      `then answer in theirs until they switch again.`,
+    "",
     p.character,
-    `Speak ${langName(lang)} by default. If the user speaks another language, answer in theirs.`,
     firstName ? `The user's first name is ${firstName}.` : "",
     `Today is ${date}. You are working on the user's ${scope === "family" ? "FAMILY lists (everyone in the family sees changes)" : "PRIVATE lists (only this user sees them)"}.`,
     "",
@@ -106,9 +111,10 @@ export function lolaInstructions({ persona = "lola", lang = "en", scope = "famil
   ].filter((l) => l !== "").join("\n");
 }
 
-// What Lola says first
-export function openingPrompt({ brief }) {
+// What Lola says first (sent as a system note; the language is repeated so the first words are right)
+export function openingPrompt({ brief, lang = "en" }) {
+  const L = langName(lang);
   return brief
-    ? "Call get_overview, then greet the user by name if you know it and give a brief of today in at most three short sentences (the most useful things only: urgent notes, birthdays, a trip coming up, what's left to buy). End by asking how you can help."
-    : "Greet the user in a few words and ask how you can help. No brief.";
+    ? `Call get_overview, then greet the user by name if you know it and give a brief of today in ${L}, in at most three short sentences (the most useful things only: urgent notes, birthdays, a trip coming up, what's left to buy). End by asking, in ${L}, how you can help.`
+    : `Greet the user in ${L} in a few words and ask how you can help. No brief.`;
 }
