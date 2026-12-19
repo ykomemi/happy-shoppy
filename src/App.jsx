@@ -38,7 +38,7 @@ import { LolaButton, LolaPanel, assistantName } from "./ui/Lola";
 import { setAssistantName } from "./i18n";
 import { startLola, canTalk, unlockSpeaker } from "./lola/voice";
 import { makeActions, readList } from "./lola/actions";
-import { pickLang, speechLocale } from "./langs";
+import { pickLang, speechLocale, intlLocale } from "./langs";
 import { RecipesPage, RecipeSearch, RecipeView, RecipeEditor } from "./ui/RecipesPage";
 import { findUrl, importRecipe, recipeOf, dataOf, missingForShopping, recipePhotoPrompt, recipeVoicePrompt, parseRecipeReply, RECIPE_EMOJI, estimateNutrition, nutritionStale } from "./recipes";
 import { SettingsPage } from "./ui/SettingsPage";
@@ -1029,11 +1029,11 @@ export default function App() {
       const now = monthKey(new Date());
       const month = items.filter(i => monthKey(spentAt(i)) === now).sort((a, b) => spentAt(b) - spentAt(a));
       const total = sumIn(month, currency).total;
-      text = "💳 " + title + ", " + new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(new Date()) + "\n\n" +
+      text = "💳 " + title + ", " + new Intl.DateTimeFormat(intlLocale(lang), { month: "long", year: "numeric" }).format(new Date()) + "\n\n" +
         month.map(i => categoryOf(i.category).emoji + " " + i.name + " – " + fmtMoney(i.amount, i.currency || "EUR", lang)).join("\n") +
         "\n\n" + t('expenses.total') + ": " + fmtMoney(total, currency, lang);
     } else if (kind === "birthdays") {
-      const fmt = new Intl.DateTimeFormat(lang, { day: "numeric", month: "long" });
+      const fmt = new Intl.DateTimeFormat(intlLocale(lang), { day: "numeric", month: "long" });
       text = "🎂 " + title + "\n\n" + sortUpcoming(items).map(({ item, date, age }) =>
         fmt.format(date) + " – " + item.name + (age != null ? " (" + age + ")" : "")).join("\n");
     } else if (kind === "ideas") {
@@ -1041,7 +1041,7 @@ export default function App() {
       const line = (i) => tagOf(i.category).emoji + " " + i.name + (ideaVotes.countFor(i.id) ? " (👍 " + ideaVotes.countFor(i.id) + ")" : "") + (i.note ? "\n   " + i.note : "");
       text = "💡 " + title + "\n\n" + open.filter(i => i.stage === "doing").map(line).concat(open.filter(i => i.stage !== "doing").map(line)).join("\n\n");
     } else if (kind === "holidays") {
-      const fmt = new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "long" });
+      const fmt = new Intl.DateTimeFormat(intlLocale(lang), { weekday: "short", day: "numeric", month: "long" });
       text = "🎉 " + title + "\n\n" + hday.entries.map((e) => fmt.format(e.date) + " – " + e.name).join("\n");
     } else {
       const todo = listItems.filter(i => !i.done);

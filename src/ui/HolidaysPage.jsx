@@ -4,22 +4,23 @@ import { Icon } from "./icons";
 import { Sheet } from "./Sheet";
 import { TopBar, MoreButton, SkeletonRows } from "./ListPage";
 import { flagOf, countryName, tagOf, regionsOf, supportedCountries, customNext, dayKey, cachedBrief, saveBrief, briefPrompt } from "../holidays";
+import { intlLocale } from "../langs";
 
 function useHolidayText() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || "en";
   return useMemo(() => {
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-    const wd = new Intl.DateTimeFormat(lang, { weekday: "long" });
-    const mon = new Intl.DateTimeFormat(lang, { month: "short" });
-    const long = new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const wd = new Intl.DateTimeFormat(intlLocale(lang), { weekday: "long" });
+    const mon = new Intl.DateTimeFormat(intlLocale(lang), { month: "short" });
+    const long = new Intl.DateTimeFormat(intlLocale(lang), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     return {
       lang,
       when: (days) => (days === 0 ? t("birthdays.today") : days === 1 ? t("birthdays.tomorrow") : t("birthdays.inDays", { count: days })),
       weekday: (d) => cap(wd.format(d)),
       mon: (d) => mon.format(d).replace(".", ""),
       long: (d) => cap(long.format(d)),
-      month: (d) => cap(new Intl.DateTimeFormat(lang, { month: "long" }).format(d)),
+      month: (d) => cap(new Intl.DateTimeFormat(intlLocale(lang), { month: "long" }).format(d)),
       // "Saturday 12" in the same month, "Saturday 2 Jan" across months
       dayOf: (d, from) => wd.format(d) + " " + d.getDate() + (from && d.getMonth() === from.getMonth() ? "" : " " + mon.format(d).replace(".", "")),
     };

@@ -5,6 +5,7 @@ import { Swipeable } from "./ItemRow";
 import { Sheet } from "./Sheet";
 import { TopBar, NetStatus, FamilyToggle, MoreButton, SkeletonRows, firstName } from "./ListPage";
 import { isUrgent } from "../kinds";
+import { intlLocale } from "../langs";
 
 // ─── date helpers ────────────────────────────────────────────────────────────
 const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -16,7 +17,7 @@ function useFmt() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || "en";
   return useMemo(() => {
-    const f = (opts) => new Intl.DateTimeFormat(lang, opts);
+    const f = (opts) => new Intl.DateTimeFormat(intlLocale(lang), opts);
     const time = f({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     const long = f({ weekday: "long", day: "numeric", month: "long" });
     const monthYear = f({ month: "long", year: "numeric" });

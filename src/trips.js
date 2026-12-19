@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { isOffline, newId, noteResult } from "./offline";
 import { parseYmd } from "./weather";
-import { langName } from "./langs";
+import { langName, intlLocale } from "./langs";
 
 export const NO_TRIP = "none";
 const myKey = "trips:my";
@@ -121,7 +121,7 @@ export const flagOf = (cc) => (cc && /^[A-Z]{2}$/.test(cc))
 export function tripDates(trip, lang = "en") {
   if (!trip?.start_date) return "";
   const s = parseYmd(trip.start_date), e = trip.end_date ? parseYmd(trip.end_date) : s;
-  const fmt = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", ...(s.getFullYear() !== e.getFullYear() ? { year: "numeric" } : {}) });
+  const fmt = new Intl.DateTimeFormat(intlLocale(lang), { day: "numeric", month: "short", ...(s.getFullYear() !== e.getFullYear() ? { year: "numeric" } : {}) });
   if (+s === +e) return fmt.format(s);
   try { return fmt.formatRange(s, e); } catch { return `${fmt.format(s)} – ${fmt.format(e)}`; }
 }
@@ -146,6 +146,8 @@ export const TRIP_ESSENTIALS = {
   es: ["Pasaporte o DNI", "Cargador del móvil", "Batería externa", "Cepillo de dientes", "Neceser", "Pijama", "Ropa interior y calcetines", "Reservas y billetes"],
   ca: ["Passaport o DNI", "Carregador del mòbil", "Bateria externa", "Raspall de dents", "Neceser", "Pijama", "Roba interior i mitjons", "Reserves i bitllets"],
   de: ["Reisepass oder Ausweis", "Handy-Ladekabel", "Powerbank", "Zahnbürste", "Kulturbeutel", "Schlafanzug", "Unterwäsche und Socken", "Buchungen und Tickets"],
+  he: ["דרכון או תעודת זהות", "מטען לטלפון", "סוללה ניידת", "מברשת שיניים", "תיק רחצה", "פיג׳מה", "תחתונים וגרביים", "הזמנות וכרטיסים"],
+  ar: ["جواز السفر أو الهوية", "شاحن الهاتف", "بطارية متنقلة", "فرشاة أسنان", "أدوات العناية", "بيجامة", "ملابس داخلية وجوارب", "الحجوزات والتذاكر"],
 };
 export const essentialsFor = (lang) => TRIP_ESSENTIALS[lang] || TRIP_ESSENTIALS.en;
 

@@ -1,7 +1,7 @@
 // ─── EXPENSES ────────────────────────────────────────────────────────────────
 // Tags (categories), expense types, input parsing, money formatting, AI prompts.
 import { amountIn, sumIn } from "./rates";
-import { spokenHint, appLang } from "./langs";
+import { spokenHint, appLang, intlLocale } from "./langs";
 
 export const CURRENCIES = ["EUR", "USD"];
 export const EXPENSE_TYPES = ["online", "instore"];
@@ -25,18 +25,18 @@ export const categoryOf = (id) => CATEGORY_BY_ID[id] || CATEGORY_BY_ID.other;
 
 // Keyword → tag (es / ca / en, common Spanish merchants)
 const CATEGORY_WORDS = {
-  supermarket: ["mercadona", "carrefour", "lidl", "aldi", "bonpreu", "bon preu", "condis", "consum", "caprabo", "eroski", "alcampo", "dia", "ametller", "supermercado", "supermercat", "supermarket", "super", "grocery", "groceries", "compra", "rewe", "edeka", "kaufland", "netto", "penny", "norma", "supermarkt", "einkauf", "lebensmittel", "dm-drogerie", "rossmann"],
-  takeaway: ["glovo", "uber eats", "ubereats", "just eat", "justeat", "deliveroo", "telepizza", "domino", "kebab", "take away", "takeaway", "para llevar", "per emportar", "burger king", "mcdonald", "kfc", "lieferando", "wolt", "imbiss", "döner", "doner", "lieferung"],
-  restaurants: ["restaurante", "restaurant", "bar", "cafe", "café", "cafés", "cafes", "coffee", "starbucks", "esmorzar", "desayuno", "cafetería", "cafeteria", "menú", "menu del dia", "tapas", "brunch", "cena", "sopar", "dinner", "lunch", "comida", "gaststätte", "abendessen", "mittagessen", "frühstück", "bäckerei"],
-  clothes: ["zara", "h&m", "primark", "mango", "pull&bear", "pull and bear", "bershka", "decathlon", "uniqlo", "massimo dutti", "ropa", "roba", "clothes", "zapatos", "sabates", "shoes", "kleidung", "schuhe"],
+  supermarket: ["mercadona", "carrefour", "lidl", "aldi", "bonpreu", "bon preu", "condis", "consum", "caprabo", "eroski", "alcampo", "dia", "ametller", "supermercado", "supermercat", "supermarket", "super", "grocery", "groceries", "compra", "rewe", "edeka", "kaufland", "netto", "penny", "norma", "supermarkt", "einkauf", "lebensmittel", "dm-drogerie", "rossmann", "שופרסל", "רמי לוי", "ויקטורי", "יוחננוף", "كارفور", "لولو", "سوبرماركت", "بقالة"],
+  takeaway: ["glovo", "uber eats", "ubereats", "just eat", "justeat", "deliveroo", "telepizza", "domino", "kebab", "take away", "takeaway", "para llevar", "per emportar", "burger king", "mcdonald", "kfc", "lieferando", "wolt", "imbiss", "döner", "doner", "lieferung", "וולט", "תן ביס", "משלוח", "طلبات", "توصيل"],
+  restaurants: ["restaurante", "restaurant", "bar", "cafe", "café", "cafés", "cafes", "coffee", "starbucks", "esmorzar", "desayuno", "cafetería", "cafeteria", "menú", "menu del dia", "tapas", "brunch", "cena", "sopar", "dinner", "lunch", "comida", "gaststätte", "abendessen", "mittagessen", "frühstück", "bäckerei", "מסעדה", "בית קפה", "مطعم", "مقهى", "كافيه"],
+  clothes: ["zara", "h&m", "primark", "mango", "pull&bear", "pull and bear", "bershka", "decathlon", "uniqlo", "massimo dutti", "ropa", "roba", "clothes", "zapatos", "sabates", "shoes", "kleidung", "schuhe", "בגדים", "נעליים", "ملابس", "أحذية"],
   // shown as "Travel": flights, stays and trips
   flights: ["vueling", "ryanair", "iberia", "easyjet", "el al", "lufthansa", "air europa", "flight", "vuelo", "vol ", "avión", "avio", "billete de avión",
-    "hotel", "hostal", "airbnb", "booking.com", "trip", "travel", "viaje", "viatge", "vacaciones", "vacances", "holiday", "flug", "urlaub", "reise", "eurowings", "condor"],
-  transport: ["taxi", "uber", "cabify", "bolt", "free now", "metro", "bus", "renfe", "tmb", "fgc", "rodalies", "gasolina", "gasolinera", "repsol", "cepsa", "parking", "aparcamiento", "peaje", "train", "tren", "deutsche bahn", "bahn", "bvg", "mvg", "hvv", "tankstelle", "aral", "shell", "fahrkarte", "zug"],
-  subscriptions: ["netflix", "spotify", "hbo", "max", "disney", "prime video", "amazon prime", "apple", "icloud", "youtube", "chatgpt", "openai", "claude", "gym", "gimnasio", "gimnàs", "subscription", "suscripción", "subscripció", "dazn", "movistar+", "abo", "fitnessstudio", "mitgliedschaft"],
-  bills: ["luz", "llum", "agua", "aigua", "gas", "endesa", "naturgy", "iberdrola", "movistar", "vodafone", "orange", "digi", "yoigo", "fibra", "internet", "alquiler", "lloguer", "rent", "factura", "seguro", "assegurança", "insurance", "comunidad", "hipoteca", "electricity", "strom", "miete", "versicherung", "telekom", "nebenkosten", "rundfunkbeitrag"],
-  health: ["farmacia", "farmàcia", "pharmacy", "dentista", "dentist", "médico", "metge", "doctor", "clínica", "clinica", "hospital", "óptica", "optica", "fisio", "apotheke", "arzt", "zahnarzt", "praxis", "krankenhaus", "optiker"],
-  kids: ["escola", "escuela", "colegio", "school", "futbol", "fútbol", "guardería", "guarderia", "llar d'infants", "juguetes", "joguines", "toys", "extraescolar", "campamento", "casal", "schule", "kita", "kindergarten", "spielzeug"],
+    "hotel", "hostal", "airbnb", "booking.com", "trip", "travel", "viaje", "viatge", "vacaciones", "vacances", "holiday", "flug", "urlaub", "reise", "eurowings", "condor", "טיסה", "אל על", "מלון", "חופשה", "طيران", "فندق"],
+  transport: ["taxi", "uber", "cabify", "bolt", "free now", "metro", "bus", "renfe", "tmb", "fgc", "rodalies", "gasolina", "gasolinera", "repsol", "cepsa", "parking", "aparcamiento", "peaje", "train", "tren", "deutsche bahn", "bahn", "bvg", "mvg", "hvv", "tankstelle", "aral", "shell", "fahrkarte", "zug", "מונית", "גט", "רכבת", "אוטובוס", "רב קו", "דלק", "סונול", "חניה", "تاكسي", "كريم", "بنزين", "وقود", "مترو", "حافلة"],
+  subscriptions: ["netflix", "spotify", "hbo", "max", "disney", "prime video", "amazon prime", "apple", "icloud", "youtube", "chatgpt", "openai", "claude", "gym", "gimnasio", "gimnàs", "subscription", "suscripción", "subscripció", "dazn", "movistar+", "abo", "fitnessstudio", "mitgliedschaft", "מנוי", "اشتراك"],
+  bills: ["luz", "llum", "agua", "aigua", "gas", "endesa", "naturgy", "iberdrola", "movistar", "vodafone", "orange", "digi", "yoigo", "fibra", "internet", "alquiler", "lloguer", "rent", "factura", "seguro", "assegurança", "insurance", "comunidad", "hipoteca", "electricity", "strom", "miete", "versicherung", "telekom", "nebenkosten", "rundfunkbeitrag", "חשמל", "ארנונה", "שכירות", "ועד בית", "ביטוח", "בזק", "פרטנר", "סלקום", "كهرباء", "إيجار", "فاتورة", "تأمين"],
+  health: ["farmacia", "farmàcia", "pharmacy", "dentista", "dentist", "médico", "metge", "doctor", "clínica", "clinica", "hospital", "óptica", "optica", "fisio", "apotheke", "arzt", "zahnarzt", "praxis", "krankenhaus", "optiker", "סופר-פארם", "סופר פארם", "בית מרקחת", "מכבי", "כללית", "רופא", "صيدلية", "طبيب", "مستشفى", "عيادة"],
+  kids: ["escola", "escuela", "colegio", "school", "futbol", "fútbol", "guardería", "guarderia", "llar d'infants", "juguetes", "joguines", "toys", "extraescolar", "campamento", "casal", "schule", "kita", "kindergarten", "spielzeug", "בית ספר", "צהרון", "חוג", "مدرسة", "روضة", "حضانة"],
 };
 const ONLINE_WORDS = ["amazon", "netflix", "spotify", "hbo", "disney", "apple", "icloud", "youtube", "chatgpt", "openai", "glovo", "uber eats", "just eat", "deliveroo", "aliexpress", "shein", "temu", "vueling", "ryanair", "iberia", "booking", "airbnb", "online"];
 
@@ -88,7 +88,7 @@ export function toNumber(s) {
 export function fmtMoney(amount, currency = "EUR", lang = "en") {
   const n = Number(amount) || 0;
   try {
-    return new Intl.NumberFormat(lang, { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+    return new Intl.NumberFormat(intlLocale(lang), { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
   } catch {
     return (currency === "USD" ? "$" : "€") + n.toFixed(2);
   }

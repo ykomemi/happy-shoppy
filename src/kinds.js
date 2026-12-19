@@ -92,6 +92,11 @@ export const TRAVEL_EMOJIS = {
   jacke: "🧥", regenschirm: "🌂", sonnenbrille: "🕶️", bargeld: "💶", karte: "💳", schlüssel: "🔑", medikamente: "💊",
   versicherung: "📄", dokumente: "📄", buch: "📖", landkarte: "🗺️", wasser: "💧", kissen: "😴", koffer: "🧳", rucksack: "🎒",
   pflanzen: "🪴", fenster: "🪟", licht: "💡", lichter: "💡",
+  // Hebrew and Arabic
+  דרכון: "🛂", "תעודת זהות": "🪪", "כרטיס עלייה": "🎫", כרטיס: "🎫", טיסה: "✈️", מונית: "🚕", רכבת: "🚆", מלון: "🏨", מטען: "🔌", "סוללה ניידת": "🔋",
+  אוזניות: "🎧", "מברשת שיניים": "🪥", "משקפי שמש": "🕶️", מפתחות: "🔑", בגדים: "👕", נעליים: "👟", מעיל: "🧥", ספר: "📖", מים: "💧", "פיג׳מה": "👕",
+  "جواز السفر": "🛂", الهوية: "🪪", "بطاقة الصعود": "🎫", تذكرة: "🎫", طيران: "✈️", "سيارة الأجرة": "🚕", القطار: "🚆", الفندق: "🏨", شاحن: "🔌", بطارية: "🔋",
+  سماعات: "🎧", "فرشاة أسنان": "🪥", "نظارة شمسية": "🕶️", مفاتيح: "🔑", ملابس: "👕", أحذية: "👟", سترة: "🧥", كتاب: "📖", ماء: "💧", بيجامة: "👕",
 };
 
 // ─── TRAVEL TEMPLATES ────────────────────────────────────────────────────────
@@ -103,6 +108,8 @@ export const TRAVEL_TEMPLATES = [
       es: ["Pasaporte o DNI", "Tarjeta de embarque", "Cargador del móvil", "Auriculares", "Bolsa de líquidos", "Batería externa", "Hacer check-in online"],
       ca: ["Passaport o DNI", "Targeta d'embarcament", "Carregador del mòbil", "Auriculars", "Bossa de líquids", "Bateria externa", "Fer el check-in en línia"],
       de: ["Reisepass oder Ausweis", "Bordkarte", "Handy-Ladekabel", "Kopfhörer", "Flüssigkeitenbeutel", "Powerbank", "Online einchecken"],
+      he: ["דרכון או תעודת זהות", "כרטיס עלייה למטוס", "מטען לטלפון", "אוזניות", "שקית נוזלים", "סוללה ניידת", "צ׳ק־אין אונליין"],
+      ar: ["جواز السفر أو الهوية", "بطاقة الصعود", "شاحن الهاتف", "سماعات", "كيس السوائل", "بطارية متنقلة", "تسجيل الوصول عبر الإنترنت"],
     },
   },
   {
@@ -112,6 +119,8 @@ export const TRAVEL_TEMPLATES = [
       es: ["Reservar el taxi", "Dirección de recogida", "Confirmación de la reserva", "Tarjeta o efectivo", "Móvil cargado"],
       ca: ["Reservar el taxi", "Adreça de recollida", "Confirmació de la reserva", "Targeta o efectiu", "Mòbil carregat"],
       de: ["Taxi bestellen", "Abholadresse", "Buchungsbestätigung", "Karte oder Bargeld", "Handy aufgeladen"],
+      he: ["להזמין מונית", "כתובת איסוף", "אישור הזמנה", "כרטיס אשראי או מזומן", "טלפון טעון"],
+      ar: ["حجز سيارة الأجرة", "عنوان الاستلام", "تأكيد الحجز", "بطاقة أو نقود", "هاتف مشحون"],
     },
   },
   {
@@ -121,6 +130,8 @@ export const TRAVEL_TEMPLATES = [
       es: ["Billete de tren", "DNI", "Cargador del móvil", "Snacks", "Agua", "Libro"],
       ca: ["Bitllet de tren", "DNI", "Carregador del mòbil", "Snacks", "Aigua", "Llibre"],
       de: ["Zugticket", "Ausweis", "Handy-Ladekabel", "Snacks", "Wasser", "Buch"],
+      he: ["כרטיס רכבת", "תעודת זהות", "מטען לטלפון", "חטיפים", "מים", "ספר"],
+      ar: ["تذكرة القطار", "بطاقة الهوية", "شاحن الهاتف", "وجبات خفيفة", "ماء", "كتاب"],
     },
   },
   {
@@ -130,6 +141,8 @@ export const TRAVEL_TEMPLATES = [
       es: ["Reserva del hotel", "Dirección del hotel", "Cepillo de dientes", "Neceser", "Pijama", "Cargador del móvil"],
       ca: ["Reserva de l'hotel", "Adreça de l'hotel", "Raspall de dents", "Neceser", "Pijama", "Carregador del mòbil"],
       de: ["Hotelbuchung", "Hoteladresse", "Zahnbürste", "Kulturbeutel", "Schlafanzug", "Handy-Ladekabel"],
+      he: ["הזמנת המלון", "כתובת המלון", "מברשת שיניים", "תיק רחצה", "פיג׳מה", "מטען לטלפון"],
+      ar: ["حجز الفندق", "عنوان الفندق", "فرشاة أسنان", "أدوات العناية", "بيجامة", "شاحن الهاتف"],
     },
   },
   {
@@ -139,6 +152,8 @@ export const TRAVEL_TEMPLATES = [
       es: ["Ropa", "Zapatos", "Chaqueta", "Cepillo de dientes", "Gafas de sol", "Llaves", "Regar las plantas"],
       ca: ["Roba", "Sabates", "Jaqueta", "Raspall de dents", "Ulleres de sol", "Claus", "Regar les plantes"],
       de: ["Kleidung", "Schuhe", "Jacke", "Zahnbürste", "Sonnenbrille", "Schlüssel", "Pflanzen gießen"],
+      he: ["בגדים", "נעליים", "מעיל", "מברשת שיניים", "משקפי שמש", "מפתחות", "להשקות את העציצים"],
+      ar: ["ملابس", "أحذية", "سترة", "فرشاة أسنان", "نظارة شمسية", "مفاتيح", "سقي النباتات"],
     },
   },
 ];
