@@ -76,7 +76,7 @@ function NotifySection({ user, showToast }) {
   );
 }
 
-export function SettingsPage({ settings, setSettings, memory, onClearHistory, onClearMemory, user, logout, activeList, onBack, showToast, fam }) {
+export function SettingsPage({ settings, setSettings, memory, onClearHistory, onClearMemory, user, logout, activeList, onBack, showToast, fam, thumbsState }) {
   const { t } = useTranslation();
   const name = user?.user_metadata?.full_name || user?.email || "";
   const avatar = user?.user_metadata?.avatar_url;
@@ -170,6 +170,16 @@ export function SettingsPage({ settings, setSettings, memory, onClearHistory, on
               </button>
             );
           })}
+        </div>
+      </Section>
+
+      <Section title={t("settings.thumbs")} note={t("settings.thumbsNote." + (settings.cardThumbs === "photos" ? thumbsState || "ready" : "icons"))}>
+        <div className="seg-cell">
+          <Segmented
+            value={settings.cardThumbs === "photos" ? "photos" : "icons"}
+            onChange={(v) => setSettings((s) => ({ ...s, cardThumbs: v }))}
+            options={[{ value: "icons", label: t("settings.thumbsIcons") }, { value: "photos", label: t("settings.thumbsPhotos") }]}
+          />
         </div>
       </Section>
 

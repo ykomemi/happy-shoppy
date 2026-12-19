@@ -119,7 +119,18 @@
     "startLists": "Totes les llistes",
     "startListsSub": "La llista de les teves llistes",
     "startLast": "Última llista",
-    "startLastSub": "La llista que vas fer servir per última vegada"
+    "startLastSub": "La llista que vas fer servir per última vegada",
+    "thumbs": "Miniatures de les llistes",
+    "thumbsIcons": "Icones",
+    "thumbsPhotos": "Fotos",
+    "thumbsNote": {
+      "icons": "Les targetes de Llistes mostren una icona per a cada llista.",
+      "making": "Creant les fotos. La primera vegada triga fins a un minut.",
+      "ready": "Les targetes de Llistes mostren una foto per a cada llista.",
+      "setup": "Les fotos encara no estan configurades al servidor. De moment les targetes mantenen les icones.",
+      "offline": "Les fotos necessiten connexió la primera vegada. Fins aleshores, les targetes mantenen les icones.",
+      "error": "Ara no s'han pogut crear les fotos. Les targetes mantenen les icones; torna-ho a provar més tard."
+    }
   },
   "nav": {
     "list": "Llista",

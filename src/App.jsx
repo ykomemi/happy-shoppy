@@ -1,10 +1,10 @@
-import { useState, useRef, useEffect, useLayoutEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useShoppingList, useListSummaries, OfflineError, looksLikePile } from './useShoppingList';
 import { isOffline } from "./offline";
 import { THEMES, applyTheme } from "./theme";
 import { getEmojiFor } from "./emoji";
-import { KINDS, myItemsKey, voicePrompt, photoPrompt, noteVoicePrompt, notePhotoPrompt, parseNote, localNote } from "./kinds";
+import { KINDS, myItemsKey, voicePrompt, photoPrompt, noteVoicePrompt, notePhotoPrompt, parseNote, localNote, KIND_ORDER } from "./kinds";
 import { Icon, LogoMark } from "./ui/icons";
 import { ListPage, Composer, TemplateChips } from "./ui/ListPage";
 import { HomePage, KIND_ICON } from "./ui/HomePage"; // KIND_ICON: one icon per list, shared with Home and Today
@@ -44,6 +44,7 @@ import { findUrl, importRecipe, recipeOf, dataOf, missingForShopping, recipePhot
 import { SettingsPage } from "./ui/SettingsPage";
 import { Sheet, ConfirmSheet } from "./ui/Sheet";
 import "./styles.css";
+import { ensureThumbs } from "./thumbs";
 
 function fileToBase64(file) {
   return new Promise((res, rej) => {
@@ -155,6 +156,24 @@ export default function App() {
   const [page, setPage] = useState(start.last ? "list" : start.root);
   const [activeList, setActiveList] = useState(() => load("activeList", "family"));
   const [settings, setSettings] = useState(() => load("shopSettings", { theme: "default", historyLimit: 3, language: deviceLanguage() }));
+  // Photo thumbnails on the Home cards: the stored photos load straight away; if one is missing,
+  // the server makes it (once, for everyone) and the cards try again.
+  const photos = settings.cardThumbs === "photos";
+  const [thumbsState, setThumbsState] = useState(null); // null | making | ready | setup | offline | error
+  const [photosVer, setPhotosVer] = useState(0);
+  const thumbsAsked = useRef(false);
+  const fillThumbs = useCallback(async () => {
+    if (thumbsAsked.current) return;
+    thumbsAsked.current = true;
+    setThumbsState("making");
+    const state = await ensureThumbs(KIND_ORDER);
+    setThumbsState(state);
+    if (state === "ready") setPhotosVer(Date.now());
+    else thumbsAsked.current = false; // try again next time a photo is missing
+  }, []);
+  // switched on just now (not on every start: then a missing photo is noticed by the card itself)
+  const photosWas = useRef(photos);
+  useEffect(() => { if (photos && !photosWas.current) fillThumbs(); photosWas.current = photos; }, [photos, fillThumbs]);
   const [memories, setMemories] = useState(() => ({
     shopping: load(KINDS.shopping.memoryKey, []),
     travel: load(KINDS.travel.memoryKey, []),
@@ -1426,7 +1445,8 @@ export default function App() {
         )}
         {!kind && page === "list" && (
           <HomePage scope={activeList} onToggleScope={toggleScope} summary={summary} onOpen={openKind} onSettings={openHomeSettings}
-            onOverview={() => switchHome("overview")} currency={currency} />
+            onOverview={() => switchHome("overview")} currency={currency}
+            photos={photos} photosVer={photosVer} onPhotoMissing={fillThumbs} />
         )}
         {kind && page === "list" && !["notes", "expenses", "birthdays", "holidays", "ideas", "recipes"].includes(kind) && (
           <ListPage
@@ -1517,7 +1537,7 @@ export default function App() {
         {kind && kind !== "notes" && kind !== "ideas" && page === "history" && <HistoryPage kind={kind} history={history} restoreList={restoreList} onBack={goBack} scope={activeList} onToggleScope={toggleScope} />}
         {page === "settings" && (
           <SettingsPage
-            settings={settings} setSettings={setSettings}
+            settings={settings} setSettings={setSettings} thumbsState={thumbsState}
             memory={[...memories.shopping, ...memories.travel, ...(memories.expenses || [])]}
             onClearHistory={() => setSheet("clearHistory")}
             onClearMemory={() => { setMemories({ shopping: [], travel: [], expenses: [] }); showToast(t('settings.memoryCleared')); }}

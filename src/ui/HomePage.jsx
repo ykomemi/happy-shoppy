@@ -7,6 +7,7 @@ import { monthTotal, fmtMoney } from "../expenses";
 import { useRates } from "../rates";
 import { sortUpcoming } from "../birthdays";
 import { cachedUpcoming, cacheIsStale, refreshCache, daysFrom } from "../holidays";
+import { thumbUrl } from "../thumbs";
 
 export const KIND_ICON = { shopping: Icon.Cart, travel: Icon.Plane, notes: Icon.Pencil, expenses: Icon.Wallet, birthdays: Icon.Cake, holidays: Icon.Flag, ideas: Icon.Bulb, recipes: Icon.Pot };
 
@@ -218,7 +219,19 @@ function useCardReorder() {
   return { order, listRef, bind, settled, moved };
 }
 
-export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, onOverview, currency = "EUR" }) {
+// The card's tile: the list's icon, or its photo when photos are on (the icon stays if the photo won't load)
+function KindTile({ kind, Glyph, photos, ver, onMissing }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [ver]);
+  const photo = photos && !broken;
+  return (
+    <span className={"kind-tile" + (photo ? " has-photo" : "")} aria-hidden>
+      {photo ? <img className="kind-photo" src={thumbUrl(kind) + (ver ? "?r=" + ver : "")} alt="" loading="lazy" decoding="async" onError={() => { setBroken(true); onMissing?.(kind); }} /> : <Glyph />}
+    </span>
+  );
+}
+
+export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, onOverview, currency = "EUR", photos = false, photosVer = 0, onPhotoMissing }) {
   useRates(currency);
   const { t, i18n } = useTranslation();
   const { order, listRef, bind, settled, moved } = useCardReorder();
@@ -245,7 +258,7 @@ export function HomePage({ scope, onToggleScope, summary, onOpen, onSettings, on
           const { count, countText, preview } = kindInfo(kind, s, { t, lang: i18n.language, currency, hdays });
           return (
             <button key={kind} {...bind(kind)} className="kind-card" style={{ "--k": KINDS[kind].color, "--k-soft": KINDS[kind].soft, animationDelay: i * 60 + "ms" }} onClick={() => onOpen(kind)}>
-              <span className="kind-tile" aria-hidden><Glyph /></span>
+              <KindTile kind={kind} Glyph={Glyph} photos={photos} ver={photosVer} onMissing={onPhotoMissing} />
               <span className="kind-body">
                 <span className="kind-top">
                   <span className="kind-name">{t(`kinds.${kind}.name`)}</span>
