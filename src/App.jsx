@@ -38,6 +38,7 @@ import { LolaButton, LolaPanel, assistantName } from "./ui/Lola";
 import { setAssistantName } from "./i18n";
 import { startLola, canTalk, unlockSpeaker } from "./lola/voice";
 import { makeActions, readList } from "./lola/actions";
+import { pickLang, speechLocale } from "./langs";
 import { RecipesPage, RecipeSearch, RecipeView, RecipeEditor } from "./ui/RecipesPage";
 import { findUrl, importRecipe, recipeOf, dataOf, missingForShopping, recipePhotoPrompt, recipeVoicePrompt, parseRecipeReply, RECIPE_EMOJI, estimateNutrition, nutritionStale } from "./recipes";
 import { SettingsPage } from "./ui/SettingsPage";
@@ -123,10 +124,9 @@ function parseItems(text) {
   }
 }
 
-// First launch only: English, Spanish or Catalan, following the phone
+// First launch only: the phone's language if the app has it, otherwise English
 function deviceLanguage() {
-  const l = ((navigator.languages && navigator.languages[0]) || navigator.language || "en").toLowerCase();
-  return l.startsWith("ca") ? "ca" : l.startsWith("es") ? "es" : "en";
+  return pickLang((navigator.languages && navigator.languages[0]) || navigator.language || "en");
 }
 
 const cleanNote = (text) => (text || "").replace(/```[a-z]*|```/g, "").trim().replace(/^"(.*)"$/s, "$1").trim();
@@ -1184,7 +1184,7 @@ export default function App() {
     if (!SR) { showToast(t('list.voiceNotSupported')); return; }
     const recognition = new SR();
     voiceRef.current = recognition;
-    recognition.lang = { es: "es-ES", ca: "ca-ES", en: "en-US" }[i18n.language] || "es-ES";
+    recognition.lang = speechLocale(i18n.language);
     recognition.interimResults = false;
     recognition.continuous = kind === "notes"; // let people talk longer for notes
     recognition.onstart = () => { setListening(true); if (navigator.vibrate) navigator.vibrate(10); };

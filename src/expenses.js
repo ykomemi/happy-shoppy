@@ -1,6 +1,7 @@
 // ─── EXPENSES ────────────────────────────────────────────────────────────────
 // Tags (categories), expense types, input parsing, money formatting, AI prompts.
 import { amountIn, sumIn } from "./rates";
+import { spokenHint, appLang } from "./langs";
 
 export const CURRENCIES = ["EUR", "USD"];
 export const EXPENSE_TYPES = ["online", "instore"];
@@ -24,18 +25,18 @@ export const categoryOf = (id) => CATEGORY_BY_ID[id] || CATEGORY_BY_ID.other;
 
 // Keyword → tag (es / ca / en, common Spanish merchants)
 const CATEGORY_WORDS = {
-  supermarket: ["mercadona", "carrefour", "lidl", "aldi", "bonpreu", "bon preu", "condis", "consum", "caprabo", "eroski", "alcampo", "dia", "ametller", "supermercado", "supermercat", "supermarket", "super", "grocery", "groceries", "compra"],
-  takeaway: ["glovo", "uber eats", "ubereats", "just eat", "justeat", "deliveroo", "telepizza", "domino", "kebab", "take away", "takeaway", "para llevar", "per emportar", "burger king", "mcdonald", "kfc"],
-  restaurants: ["restaurante", "restaurant", "bar", "cafe", "café", "cafés", "cafes", "coffee", "starbucks", "esmorzar", "desayuno", "cafetería", "cafeteria", "menú", "menu del dia", "tapas", "brunch", "cena", "sopar", "dinner", "lunch", "comida"],
-  clothes: ["zara", "h&m", "primark", "mango", "pull&bear", "pull and bear", "bershka", "decathlon", "uniqlo", "massimo dutti", "ropa", "roba", "clothes", "zapatos", "sabates", "shoes"],
+  supermarket: ["mercadona", "carrefour", "lidl", "aldi", "bonpreu", "bon preu", "condis", "consum", "caprabo", "eroski", "alcampo", "dia", "ametller", "supermercado", "supermercat", "supermarket", "super", "grocery", "groceries", "compra", "rewe", "edeka", "kaufland", "netto", "penny", "norma", "supermarkt", "einkauf", "lebensmittel", "dm-drogerie", "rossmann"],
+  takeaway: ["glovo", "uber eats", "ubereats", "just eat", "justeat", "deliveroo", "telepizza", "domino", "kebab", "take away", "takeaway", "para llevar", "per emportar", "burger king", "mcdonald", "kfc", "lieferando", "wolt", "imbiss", "döner", "doner", "lieferung"],
+  restaurants: ["restaurante", "restaurant", "bar", "cafe", "café", "cafés", "cafes", "coffee", "starbucks", "esmorzar", "desayuno", "cafetería", "cafeteria", "menú", "menu del dia", "tapas", "brunch", "cena", "sopar", "dinner", "lunch", "comida", "gaststätte", "abendessen", "mittagessen", "frühstück", "bäckerei"],
+  clothes: ["zara", "h&m", "primark", "mango", "pull&bear", "pull and bear", "bershka", "decathlon", "uniqlo", "massimo dutti", "ropa", "roba", "clothes", "zapatos", "sabates", "shoes", "kleidung", "schuhe"],
   // shown as "Travel": flights, stays and trips
   flights: ["vueling", "ryanair", "iberia", "easyjet", "el al", "lufthansa", "air europa", "flight", "vuelo", "vol ", "avión", "avio", "billete de avión",
-    "hotel", "hostal", "airbnb", "booking.com", "trip", "travel", "viaje", "viatge", "vacaciones", "vacances", "holiday"],
-  transport: ["taxi", "uber", "cabify", "bolt", "free now", "metro", "bus", "renfe", "tmb", "fgc", "rodalies", "gasolina", "gasolinera", "repsol", "cepsa", "parking", "aparcamiento", "peaje", "train", "tren"],
-  subscriptions: ["netflix", "spotify", "hbo", "max", "disney", "prime video", "amazon prime", "apple", "icloud", "youtube", "chatgpt", "openai", "claude", "gym", "gimnasio", "gimnàs", "subscription", "suscripción", "subscripció", "dazn", "movistar+"],
-  bills: ["luz", "llum", "agua", "aigua", "gas", "endesa", "naturgy", "iberdrola", "movistar", "vodafone", "orange", "digi", "yoigo", "fibra", "internet", "alquiler", "lloguer", "rent", "factura", "seguro", "assegurança", "insurance", "comunidad", "hipoteca", "electricity"],
-  health: ["farmacia", "farmàcia", "pharmacy", "dentista", "dentist", "médico", "metge", "doctor", "clínica", "clinica", "hospital", "óptica", "optica", "fisio"],
-  kids: ["escola", "escuela", "colegio", "school", "futbol", "fútbol", "guardería", "guarderia", "llar d'infants", "juguetes", "joguines", "toys", "extraescolar", "campamento", "casal"],
+    "hotel", "hostal", "airbnb", "booking.com", "trip", "travel", "viaje", "viatge", "vacaciones", "vacances", "holiday", "flug", "urlaub", "reise", "eurowings", "condor"],
+  transport: ["taxi", "uber", "cabify", "bolt", "free now", "metro", "bus", "renfe", "tmb", "fgc", "rodalies", "gasolina", "gasolinera", "repsol", "cepsa", "parking", "aparcamiento", "peaje", "train", "tren", "deutsche bahn", "bahn", "bvg", "mvg", "hvv", "tankstelle", "aral", "shell", "fahrkarte", "zug"],
+  subscriptions: ["netflix", "spotify", "hbo", "max", "disney", "prime video", "amazon prime", "apple", "icloud", "youtube", "chatgpt", "openai", "claude", "gym", "gimnasio", "gimnàs", "subscription", "suscripción", "subscripció", "dazn", "movistar+", "abo", "fitnessstudio", "mitgliedschaft"],
+  bills: ["luz", "llum", "agua", "aigua", "gas", "endesa", "naturgy", "iberdrola", "movistar", "vodafone", "orange", "digi", "yoigo", "fibra", "internet", "alquiler", "lloguer", "rent", "factura", "seguro", "assegurança", "insurance", "comunidad", "hipoteca", "electricity", "strom", "miete", "versicherung", "telekom", "nebenkosten", "rundfunkbeitrag"],
+  health: ["farmacia", "farmàcia", "pharmacy", "dentista", "dentist", "médico", "metge", "doctor", "clínica", "clinica", "hospital", "óptica", "optica", "fisio", "apotheke", "arzt", "zahnarzt", "praxis", "krankenhaus", "optiker"],
+  kids: ["escola", "escuela", "colegio", "school", "futbol", "fútbol", "guardería", "guarderia", "llar d'infants", "juguetes", "joguines", "toys", "extraescolar", "campamento", "casal", "schule", "kita", "kindergarten", "spielzeug"],
 };
 const ONLINE_WORDS = ["amazon", "netflix", "spotify", "hbo", "disney", "apple", "icloud", "youtube", "chatgpt", "openai", "glovo", "uber eats", "just eat", "deliveroo", "aliexpress", "shein", "temu", "vueling", "ryanair", "iberia", "booking", "airbnb", "online"];
 
@@ -134,7 +135,7 @@ const SHAPE = '{"name":"short merchant or description","amount":12.5,"currency":
 export function expenseVoicePrompt(transcript, defaultCurrency) {
   return (
     "You are an expense-tracking assistant in Barcelona, Spain. Speech recognition captured: \"" + transcript + "\"\n\n" +
-    "The user may speak English, Spanish, Catalan or a mix. Extract EVERY expense mentioned (what was paid and how much).\n" +
+    spokenHint(appLang()) + " Extract EVERY expense mentioned (what was paid and how much).\n" +
     "- amount is a number (\"cuarenta y cinco con veinte\" → 45.2). Skip anything without an amount.\n" +
     "- currency: EUR unless they clearly say dollars; default " + defaultCurrency + ".\n" +
     "- category: best match. type: online if bought online/app/subscription, instore if in a shop/restaurant, else null.\n" +

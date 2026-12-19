@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { isOffline, newId, noteResult } from "./offline";
 import { parseYmd } from "./weather";
+import { langName } from "./langs";
 
 export const NO_TRIP = "none";
 const myKey = "trips:my";
@@ -144,10 +145,10 @@ export const TRIP_ESSENTIALS = {
   en: ["Passport or ID", "Phone charger", "Power bank", "Toothbrush", "Toiletries", "Pyjamas", "Underwear and socks", "Bookings and tickets"],
   es: ["Pasaporte o DNI", "Cargador del móvil", "Batería externa", "Cepillo de dientes", "Neceser", "Pijama", "Ropa interior y calcetines", "Reservas y billetes"],
   ca: ["Passaport o DNI", "Carregador del mòbil", "Bateria externa", "Raspall de dents", "Neceser", "Pijama", "Roba interior i mitjons", "Reserves i bitllets"],
+  de: ["Reisepass oder Ausweis", "Handy-Ladekabel", "Powerbank", "Zahnbürste", "Kulturbeutel", "Schlafanzug", "Unterwäsche und Socken", "Buchungen und Tickets"],
 };
 export const essentialsFor = (lang) => TRIP_ESSENTIALS[lang] || TRIP_ESSENTIALS.en;
 
-const LANG_NAME = { es: "Spanish", ca: "Catalan" };
 
 export function weatherLine(w) {
   if (!w) return "unknown";
@@ -168,7 +169,7 @@ export function tripPrompt(trip, weather, lang, essentials, home = "ES") {
     "List 6 to 14 items specific to THIS destination, season, weather and kind of trip: clothes for the weather, plug adapter if the sockets differ from home, " +
     "visa or entry paperwork if needed from home, local currency if it differs, gear for the activities mentioned, and to-dos before leaving. " +
     "No generic filler. Each item short (2 to 5 words). why: under 8 words, the concrete reason.\n" +
-    `Write in ${LANG_NAME[lang] || "English"}.\n\n` +
+    `Write in ${langName(lang)}.\n\n` +
     'Return ONLY a JSON array, no markdown: [{"name":"item","emoji":"one emoji","why":"reason"}]'
   );
 }

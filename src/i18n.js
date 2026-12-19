@@ -5,6 +5,8 @@ import LanguageDetector from "i18next-browser-languagedetector";
 import en from "./locales/en.json";
 import es from "./locales/es.json";
 import ca from "./locales/ca.json";
+import de from "./locales/de.json";
+import { setAppLang } from "./langs";
 
 const ASSISTANT = { who: "Lola", theWho: "la Lola", TheWho: "La Lola" };
 
@@ -16,8 +18,12 @@ i18n
       en: { translation: en },
       es: { translation: es },
       ca: { translation: ca },
+      de: { translation: de },
     },
     fallbackLng: "en",
+    supportedLngs: ["en", "es", "ca", "de"],
+    nonExplicitSupportedLngs: true,
+    load: "languageOnly",
     detection: {
       order: ["localStorage", "navigator"],
       lookupLocalStorage: "shopLanguage",
@@ -27,6 +33,10 @@ i18n
     // article before it, so it also gets {{theWho}} / {{TheWho}}: "la Lola", "l'Arthur"
     interpolation: { escapeValue: false, defaultVariables: ASSISTANT },
   });
+
+// Prompts built outside React read the app language from langs.js
+setAppLang(i18n.language);
+i18n.on("languageChanged", setAppLang);
 
 // Called when the person picks their assistant. Mutates the same object i18next holds on to.
 export function setAssistantName(name) {

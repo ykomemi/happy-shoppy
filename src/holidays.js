@@ -5,6 +5,7 @@
 // ("YYYY-MM-DD") and hday_yearly (true = every year on that day/month).
 
 import { useEffect, useMemo, useState } from "react";
+import { langName } from "./langs";
 
 const CONFIG_KEY = "holidaysConfig";
 const CACHE_KEY = "holidaysUpcoming";
@@ -177,7 +178,7 @@ export function saveBrief(entry, lang, text) {
   save(BRIEF_KEY, all);
 }
 export function briefPrompt(entry, lang, countryNames) {
-  const language = { es: "Spanish", ca: "Catalan", en: "English" }[lang] || "English";
+  const language = langName(lang);
   return `Explain the holiday "${entry.name}" (${countryNames}) for a family calendar app. Write in ${language}: one or two short, plain sentences on what it marks and how people usually observe it. No dates, no greeting, no markdown. If you are not sure what it is, reply with just: ?`;
 }
 

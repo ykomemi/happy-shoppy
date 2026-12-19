@@ -4,6 +4,7 @@
 // Lola's instructions and tools fixed on the server. The OpenAI key never leaves the server,
 // and the phone can't turn the session into anything other than Lola.
 import { TOOL_DEFS, lolaInstructions, PERSONAS } from "../src/lola/tools.js";
+import { pickLang } from "../src/langs.js";
 
 const SB = process.env.VITE_SUPABASE_URL;
 const ANON = process.env.VITE_SUPABASE_ANON_KEY;
@@ -23,7 +24,7 @@ export default async function handler(req, res) {
   const user = await who.json();
 
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-  const lang = ["en", "es", "ca"].includes(body.lang) ? body.lang : "en";
+  const lang = pickLang(body.lang);
   const scope = body.scope === "my" ? "my" : "family";
   const persona = PERSONAS[body.persona] ? body.persona : "lola";
   const firstName = String(user?.user_metadata?.full_name || "").trim().split(/\s+/)[0].slice(0, 40);

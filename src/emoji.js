@@ -3,6 +3,16 @@ import { guessCategory, categoryOf } from "./expenses";
 
 // ─── EMOJIS ──────────────────────────────────────────────────────────────────
 export const EMOJIS = {
+  // German first: its words are longer and more specific ("salat" before "sal", "eier" not "ei")
+  milch:"🥛",käse:"🧀",joghurt:"🥛",sahne:"🫙",eier:"🥚",brötchen:"🥖",brotes:"🌱",brot:"🍞",mehl:"🌾",
+  äpfel:"🍎",apfel:"🍎",banane:"🍌",zitrone:"🍋",erdbeer:"🍓",trauben:"🍇",birne:"🍐",kirsch:"🍒",pfirsich:"🍑",
+  ananas:"🍍",kartoffel:"🥔",zwiebel:"🧅",knoblauch:"🧄",karotte:"🥕",möhre:"🥕",paprika:"🫑",gurke:"🥒",
+  brokkoli:"🥦",blumenkohl:"🥦",salat:"🥬",spinat:"🥬",pilze:"🍄",champignon:"🍄",
+  hähnchen:"🍗",hühnchen:"🍗",rindfleisch:"🥩",hackfleisch:"🥩",schwein:"🥩",wurst:"🌭",würstchen:"🌭",schinken:"🥩",speck:"🥓",
+  lachs:"🐟",thunfisch:"🐟",fisch:"🐟",garnelen:"🦐",nudeln:"🍝",reis:"🍚",linsen:"🫘",bohnen:"🫘",kichererbsen:"🫘",
+  essig:"🫙",zucker:"🍬",salz:"🧂",honig:"🍯",marmelade:"🍯",wasser:"💧",saft:"🧃",kaffee:"☕",bier:"🍺",wein:"🍷",
+  schokolade:"🍫",kekse:"🍪",kuchen:"🎂",nüsse:"🥜",mandeln:"🥜",suppe:"🍲",tiefkühl:"🧊",
+  seife:"🧼",toilettenpapier:"🧻",küchenrolle:"🧻",waschmittel:"🫧",spülmittel:"🫧",putzmittel:"🧹",windeln:"👶",
   // Dairy
   milk:"🥛",leche:"🥛",llet:"🥛",butter:"🧈",mantequilla:"🧈",
   mantega:"🧈",cheese:"🧀",queso:"🧀",formatge:"🧀",yogurt:"🥛",

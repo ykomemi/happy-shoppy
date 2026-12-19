@@ -200,6 +200,9 @@ const UNITS = [
   "cups?", "tazas?", "tasses?", "tbsp", "tablespoons?", "tsp", "teaspoons?", "cucharadas?", "cucharaditas?", "culleradetes?", "cullerades?",
   "oz", "ounces?", "lbs?", "pounds?", "pinch(?:es)?", "pizcas?", "pessic", "cloves?", "dientes?", "grans?", "cans?", "latas?", "llaunes?",
   "slices?", "rodajas?", "lonchas?", "llesques?", "bunch(?:es)?", "manojos?", "handfuls?", "puñados?", "sobres?", "packets?", "sticks?",
+  // German
+  "EL", "TL", "Essl[öo]ffel", "Teel[öo]ffel", "Msp", "Prisen?", "St[üu]ck", "Stk", "Bund", "Becher", "Dosen?", "Packungen?", "Pck",
+  "P[äa]ckchen", "Tassen?", "Zehen?", "Scheiben?", "Handvoll", "Gl[äa]ser", "Glas", "Liter",
 ];
 const UNIT_RE = new RegExp(`^(${UNITS.join("|")})\\.?(?=\\s|$)`, "i");
 // longest forms first: "1 1/2", "1½", "1/2", then "1,5" / "2"

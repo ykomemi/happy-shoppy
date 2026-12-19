@@ -6,14 +6,11 @@ import { THEMES, THEME_ORDER } from "../theme";
 import { KINDS } from "../kinds";
 import { TopBar } from "./ListPage";
 import { FamilySection } from "./FamilyPages";
+import { LANGS } from "../langs";
 import { LolaAvatar, assistantName } from "./Lola";
 import { pushStatus, enablePush, disablePush, loadNotify, saveNotify, syncReminders, sendTest, NOTIFY_KINDS } from "../notify";
 
-const LANGUAGES = [
-  { value: "en", label: "English" },
-  { value: "es", label: "Español" },
-  { value: "ca", label: "Català" },
-];
+const LANGUAGES = Object.entries(LANGS).map(([value, l]) => ({ value, label: l.label }));
 
 function Section({ title, children, note }) {
   return (

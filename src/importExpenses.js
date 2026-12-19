@@ -12,18 +12,18 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const norm = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
 const ROLES = {
-  date: ["fecha", "fecha operacion", "fecha valor", "f valor", "f operacion", "date", "data", "dia", "day", "transaction date", "booking date", "posted", "fecha contable", "data operacio", "data valor"],
-  name: ["concepto", "descripcion", "description", "comercio", "merchant", "detalle", "details", "payee", "beneficiario", "movimiento", "texto", "memo", "establecimiento", "concepte", "descripcio", "observaciones", "mas datos", "comentario", "nombre", "name", "item", "gasto", "expense", "title", "titulo"],
-  amount: ["importe", "amount", "cantidad", "monto", "total", "import", "precio", "price", "euros", "eur", "valor", "value", "cost", "coste", "spent", "gastado"],
-  debit: ["cargo", "cargos", "debe", "debit", "debito", "withdrawal", "withdrawals", "money out", "paid out", "salida", "carrec"],
-  credit: ["abono", "abonos", "haber", "credit", "credito", "deposit", "deposits", "money in", "paid in", "entrada", "ingreso", "ingresos"],
-  category: ["categoria", "category", "tag", "etiqueta", "categoria gasto", "tipo de gasto", "group", "grupo"],
-  currency: ["moneda", "currency", "divisa", "moneda importe"],
+  date: ["fecha", "fecha operacion", "fecha valor", "f valor", "f operacion", "date", "data", "dia", "day", "transaction date", "booking date", "posted", "fecha contable", "data operacio", "data valor", "datum", "buchungstag", "buchungsdatum", "wertstellung", "valuta", "valutadatum"],
+  name: ["concepto", "descripcion", "description", "comercio", "merchant", "detalle", "details", "payee", "beneficiario", "movimiento", "texto", "memo", "establecimiento", "concepte", "descripcio", "observaciones", "mas datos", "comentario", "nombre", "name", "item", "gasto", "expense", "title", "titulo", "verwendungszweck", "beschreibung", "empfanger", "auftraggeber empfanger", "zahlungsempfanger", "buchungstext", "handler", "bezeichnung"],
+  amount: ["importe", "amount", "cantidad", "monto", "total", "import", "precio", "price", "euros", "eur", "valor", "value", "cost", "coste", "spent", "gastado", "betrag", "betrag eur", "umsatz", "preis", "summe"],
+  debit: ["cargo", "cargos", "debe", "debit", "debito", "withdrawal", "withdrawals", "money out", "paid out", "salida", "carrec", "soll", "lastschrift", "ausgang"],
+  credit: ["abono", "abonos", "haber", "credit", "credito", "deposit", "deposits", "money in", "paid in", "entrada", "ingreso", "ingresos", "haben", "gutschrift", "eingang"],
+  category: ["categoria", "category", "tag", "etiqueta", "categoria gasto", "tipo de gasto", "group", "grupo", "kategorie"],
+  currency: ["moneda", "currency", "divisa", "moneda importe", "wahrung"],
 };
-const SKIP = ["saldo", "balance", "disponible", "available"];
+const SKIP = ["saldo", "balance", "disponible", "available", "kontostand"];
 
 // Columns about the account, not the spending: the holder's name, card or account numbers
-const HOLDER = /\b(titular|holder|cardholder|payer|ordenante|cuenta|account|iban|tarjeta|card|numero|number|nif|dni)\b/;
+const HOLDER = /\b(titular|holder|cardholder|payer|ordenante|cuenta|account|iban|tarjeta|card|numero|number|nif|dni|konto|kontonummer|karte|kartennummer|inhaber)\b/;
 const isHolder = (header) => HOLDER.test(norm(header)) && !/\b(merchant|comercio|concepto|description|descripcion|payee|beneficiario)\b/.test(norm(header));
 
 function roleOf(header) {
