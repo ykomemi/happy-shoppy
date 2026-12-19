@@ -7,6 +7,7 @@ import { supabase } from "./supabase";
 import { getFamilyId } from "./family";
 import { myItemsKey } from "./kinds";
 import { enqueue, flush, writeCache, readCache, applyOps, itemsCacheKey, newId, isOffline } from "./offline";
+import { spokenHint, appLang, langName } from "./langs";
 
 export const IDEA_TAGS = [
   { id: "home", emoji: "🏠" },
@@ -22,7 +23,7 @@ export const IDEA_TAGS = [
 export const tagOf = (id) => IDEA_TAGS.find((t) => t.id === id) || IDEA_TAGS[IDEA_TAGS.length - 1];
 const TAG_IDS = IDEA_TAGS.map((t) => t.id).join(", ");
 
-const LANG = "Write in the language the person used (English, Spanish or Catalan; keep their mix if they mixed).";
+const LANG = () => "Write in the language the person used; keep their mix if they mixed. " + spokenHint(appLang());
 const JSON_IDEA = 'Return ONLY a JSON object, no markdown: {"title":"…","pitch":"…","tag":"…"}';
 
 export function ideaVoicePrompt(transcript) {
@@ -31,7 +32,7 @@ export function ideaVoicePrompt(transcript) {
     "Understand the idea, then:\n" +
     "- title: a short, catchy name for it (2 to 6 words), no ending period.\n" +
     "- pitch: one or two sentences saying what it is and why it's worth doing, keeping every concrete detail they gave (places, names, numbers, dates). Don't invent details.\n" +
-    "- tag: the best fit from: " + TAG_IDS + ".\n" + LANG + "\n\n" + JSON_IDEA
+    "- tag: the best fit from: " + TAG_IDS + ".\n" + LANG() + "\n\n" + JSON_IDEA
   );
 }
 export function ideaPhotoPrompt() {
@@ -40,7 +41,7 @@ export function ideaPhotoPrompt() {
     "- title: a short, catchy name (2 to 6 words).\n" +
     "- pitch: one or two sentences on what it is and why it's worth doing, using what's visible. Don't invent details.\n" +
     "- tag: the best fit from: " + TAG_IDS + ".\n" +
-    'If there is nothing to work with, return {"title":"","pitch":"","tag":"other"}.\n' + LANG + "\n\n" + JSON_IDEA
+    'If there is nothing to work with, return {"title":"","pitch":"","tag":"other"}.\n' + LANG() + "\n\n" + JSON_IDEA
   );
 }
 
@@ -55,7 +56,7 @@ export function planPrompt(idea, target, lang) {
     "You are a smart family assistant. Turn this idea into concrete next steps.\n" +
     "Idea: \"" + idea.name + "\"" + (idea.note ? "\nDetails: \"" + idea.note + "\"" : "") + "\n\n" +
     "Think about what it really takes to make it happen, then list only useful, specific steps. No filler like \"plan it\" or \"enjoy\".\n" +
-    "Write in " + ({ es: "Spanish", ca: "Catalan" }[lang] || "English") + ", unless the idea itself is written in another of English/Spanish/Catalan; then use that.\n\n" +
+    "Write in " + langName(lang) + ", unless the idea itself is written in another language; then use that one.\n\n" +
     "Return ONLY a JSON array, no markdown: " + shape
   );
 }

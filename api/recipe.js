@@ -7,6 +7,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { parseRecipeHtml, metaOf, pageText, normaliseRecipe, cleanNutrition } from "../src/recipeParse.js";
+import { langName, pickLang } from "../src/langs.js";
 
 const SB = process.env.VITE_SUPABASE_URL;
 const ANON = process.env.VITE_SUPABASE_ANON_KEY;
@@ -69,12 +70,11 @@ async function responses(body, model) {
   });
 }
 const outputText = (d) => (d.output || []).flatMap((o) => o.type === "message" ? o.content || [] : []).map((c) => c.text || "").join("");
-const LANG = { en: "English", es: "Spanish", ca: "Catalan" };
 
 export async function searchWeb(q, lang) {
   const body = {
     tools: [{ type: "web_search", search_context_size: "low", user_location: { type: "approximate", country: "ES" } }],
-    input: `Find 8 recipe pages on the web for: "${q}". Prefer well-known recipe sites in ${LANG[lang] || "English"} and English. ` +
+    input: `Find 8 recipe pages on the web for: "${q}". Prefer well-known recipe sites in ${langName(lang)} and English. ` +
       "Each result must be ONE recipe page (not a list of recipes, not a video, not a shop). " +
       'Answer ONLY with a JSON array, no markdown: [{"url":"https://…","title":"recipe name","site":"site name"}]',
   };
@@ -169,7 +169,7 @@ export default async function handler(req, res) {
   if (!token) return res.status(401).json({ error: "signin" });
   if (!OPENAI_KEY) return res.status(503).json({ error: "not-configured" });
   const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
-  const lang = ["en", "es", "ca"].includes(body.lang) ? body.lang : "en";
+  const lang = pickLang(body.lang);
 
   try {
     if (body.action === "search") {

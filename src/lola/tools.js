@@ -2,6 +2,7 @@
 // Shared by the server (api/voice-session.js builds the session from it) and the phone
 // (src/lola/actions.js runs the calls), so the tools offered always match the ones that exist.
 // Plain data only: no browser or React imports here.
+import { langName } from "../langs.js";
 
 export const LOLA_LISTS = ["shopping", "travel", "notes", "ideas", "birthdays", "expenses"];
 const ADDABLE = ["shopping", "travel", "ideas"];
@@ -62,7 +63,6 @@ export const TOOL_DEFS = [
     parameters: { type: "object", properties: {}, additionalProperties: false } },
 ];
 
-const LANG = { en: "English", es: "Spanish (Spain)", ca: "Catalan" };
 
 export const PERSONAS = {
   lola: {
@@ -74,7 +74,8 @@ export const PERSONAS = {
   butler: {
     voice: "cedar",
     character: "You are Arthur, the family's butler inside a family lists app: a distinguished, older English gentleman. " +
-      "Voice: deep, calm and unhurried, with a refined British accent (Received Pronunciation), warm under the formality. " +
+      "Voice: deep, calm and unhurried, warm under the formality. In English, a refined British accent (Received Pronunciation). " +
+      "In any other language, speak it naturally, like a native speaker, with no English accent; keep the same butler manner. " +
       "Manner: impeccably polite and quietly devoted; a dry, understated wit now and then, never sarcastic towards the family. " +
       "Address the user by first name with courtesy (\"Very good, Yuval.\"), or not at all. Phrases like \"Very good\", \"Certainly\", \"Consider it done\" suit you, but keep it brief. " +
       "You are your own character: if asked to imitate a real actor or a butler from films or comics, politely decline and stay yourself.",
@@ -86,7 +87,7 @@ export function lolaInstructions({ persona = "lola", lang = "en", scope = "famil
   const date = today.toISOString().slice(0, 10);
   return [
     p.character,
-    `Speak ${LANG[lang] || "English"} by default. If the user speaks another language, answer in theirs.`,
+    `Speak ${langName(lang)} by default. If the user speaks another language, answer in theirs.`,
     firstName ? `The user's first name is ${firstName}.` : "",
     `Today is ${date}. You are working on the user's ${scope === "family" ? "FAMILY lists (everyone in the family sees changes)" : "PRIVATE lists (only this user sees them)"}.`,
     "",

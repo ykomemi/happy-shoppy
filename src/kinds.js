@@ -1,6 +1,7 @@
 // ─── LIST KINDS ──────────────────────────────────────────────────────────────
 // One config per list type. `color` fills tiles/checks, `text` is the darker
 // shade used for accent-colored text so it stays readable on cream/white.
+import { spokenHint, appLang } from "./langs";
 export const KINDS = {
   shopping: {
     color: "#D4A73D", text: "#8F6A12", soft: "#F6ECD0",
@@ -81,6 +82,16 @@ export const TRAVEL_EMOJIS = {
   suitcase: "🧳", maleta: "🧳", bag: "🎒", mochila: "🎒", motxilla: "🎒",
   plants: "🪴", plantas: "🪴", plantes: "🪴", window: "🪟", ventanas: "🪟", finestres: "🪟",
   lights: "💡", luces: "💡", llums: "💡",
+  // German (compounds split on hyphens; 4+ letter keys also match as a prefix)
+  reisepass: "🛂", ausweis: "🪪", personalausweis: "🪪", bordkarte: "🎫", fahrkarte: "🎫", zugticket: "🎫",
+  flug: "✈️", flughafen: "✈️", einchecken: "✈️", auto: "🚗", tankstelle: "⛽", tanken: "⛽", parkplatz: "🅿️", parken: "🅿️",
+  zug: "🚆", bahn: "🚆", ferienwohnung: "🏠", wohnung: "🏠", buchung: "🗓️", buchungen: "🗓️", bestätigung: "🗓️", buchungsbestätigung: "🗓️",
+  adresse: "📍", abholadresse: "📍", hoteladresse: "📍", ladekabel: "🔌", ladegerät: "🔌", powerbank: "🔋", kopfhörer: "🎧", handy: "📱",
+  kamera: "📷", sonnencreme: "🧴", flüssigkeiten: "🧴", flüssigkeitenbeutel: "🧴", kulturbeutel: "🧴", zahnbürste: "🪥",
+  kleidung: "👕", schlafanzug: "👕", unterwäsche: "👕", socken: "👕", schuhe: "👟", badeanzug: "🩱", badehose: "🩱", handtuch: "🏖️",
+  jacke: "🧥", regenschirm: "🌂", sonnenbrille: "🕶️", bargeld: "💶", karte: "💳", schlüssel: "🔑", medikamente: "💊",
+  versicherung: "📄", dokumente: "📄", buch: "📖", landkarte: "🗺️", wasser: "💧", kissen: "😴", koffer: "🧳", rucksack: "🎒",
+  pflanzen: "🪴", fenster: "🪟", licht: "💡", lichter: "💡",
 };
 
 // ─── TRAVEL TEMPLATES ────────────────────────────────────────────────────────
@@ -91,6 +102,7 @@ export const TRAVEL_TEMPLATES = [
       en: ["Passport or ID", "Boarding pass", "Phone charger", "Headphones", "Liquids bag", "Power bank", "Check in online"],
       es: ["Pasaporte o DNI", "Tarjeta de embarque", "Cargador del móvil", "Auriculares", "Bolsa de líquidos", "Batería externa", "Hacer check-in online"],
       ca: ["Passaport o DNI", "Targeta d'embarcament", "Carregador del mòbil", "Auriculars", "Bossa de líquids", "Bateria externa", "Fer el check-in en línia"],
+      de: ["Reisepass oder Ausweis", "Bordkarte", "Handy-Ladekabel", "Kopfhörer", "Flüssigkeitenbeutel", "Powerbank", "Online einchecken"],
     },
   },
   {
@@ -99,6 +111,7 @@ export const TRAVEL_TEMPLATES = [
       en: ["Book the taxi", "Pickup address", "Booking confirmation", "Card or cash", "Phone charged"],
       es: ["Reservar el taxi", "Dirección de recogida", "Confirmación de la reserva", "Tarjeta o efectivo", "Móvil cargado"],
       ca: ["Reservar el taxi", "Adreça de recollida", "Confirmació de la reserva", "Targeta o efectiu", "Mòbil carregat"],
+      de: ["Taxi bestellen", "Abholadresse", "Buchungsbestätigung", "Karte oder Bargeld", "Handy aufgeladen"],
     },
   },
   {
@@ -107,6 +120,7 @@ export const TRAVEL_TEMPLATES = [
       en: ["Train ticket", "ID card", "Phone charger", "Snacks", "Water", "Book"],
       es: ["Billete de tren", "DNI", "Cargador del móvil", "Snacks", "Agua", "Libro"],
       ca: ["Bitllet de tren", "DNI", "Carregador del mòbil", "Snacks", "Aigua", "Llibre"],
+      de: ["Zugticket", "Ausweis", "Handy-Ladekabel", "Snacks", "Wasser", "Buch"],
     },
   },
   {
@@ -115,6 +129,7 @@ export const TRAVEL_TEMPLATES = [
       en: ["Hotel booking", "Hotel address", "Toothbrush", "Toiletries", "Pyjamas", "Phone charger"],
       es: ["Reserva del hotel", "Dirección del hotel", "Cepillo de dientes", "Neceser", "Pijama", "Cargador del móvil"],
       ca: ["Reserva de l'hotel", "Adreça de l'hotel", "Raspall de dents", "Neceser", "Pijama", "Carregador del mòbil"],
+      de: ["Hotelbuchung", "Hoteladresse", "Zahnbürste", "Kulturbeutel", "Schlafanzug", "Handy-Ladekabel"],
     },
   },
   {
@@ -123,27 +138,28 @@ export const TRAVEL_TEMPLATES = [
       en: ["Clothes", "Shoes", "Jacket", "Toothbrush", "Sunglasses", "Keys", "Water the plants"],
       es: ["Ropa", "Zapatos", "Chaqueta", "Cepillo de dientes", "Gafas de sol", "Llaves", "Regar las plantas"],
       ca: ["Roba", "Sabates", "Jaqueta", "Raspall de dents", "Ulleres de sol", "Claus", "Regar les plantes"],
+      de: ["Kleidung", "Schuhe", "Jacke", "Zahnbürste", "Sonnenbrille", "Schlüssel", "Pflanzen gießen"],
     },
   },
 ];
 
 // ─── AI PROMPTS ──────────────────────────────────────────────────────────────
-const LANG_RULE =
-  "IMPORTANT: Return text in the SAME language the user used. Do not translate. Mixed English/Spanish/Catalan is normal in Barcelona; keep each word as spoken.";
+// a getter, so it follows the app's language at the time of the call
+const langRule = () => "IMPORTANT: Return text in the SAME language the user used. " + spokenHint(appLang());
 
 export function voicePrompt(kind, transcript) {
   if (kind === "notes") {
     return (
       "You are a dictation assistant. Speech recognition captured this note: \"" + transcript + "\"\n\n" +
       "Clean it up: fix punctuation, capitalisation and obvious speech-recognition mistakes. Do not summarise, shorten, add content or change the meaning.\n\n" +
-      LANG_RULE + "\n\nReturn ONLY the cleaned note text, no quotes, no markdown."
+      langRule() + "\n\nReturn ONLY the cleaned note text, no quotes, no markdown."
     );
   }
   if (kind === "shopping") {
     // Unchanged from the original, proven shopping prompt
     return (
       "You are a multilingual shopping list assistant working in Barcelona, Spain. The user just spoke and the speech recognition captured: \"" + transcript + "\"\n\n" +
-      "The user may have spoken in English, Spanish, Catalan, or a natural mix of all three (very common in Barcelona).\n\n" +
+      spokenHint(appLang()) + "\n\n" +
       "Your job:\n" +
       "- Extract ALL items that could be bought in a supermarket\n" +
       "- Understand quantities in any language (dos, two, dues, 2)\n" +
@@ -163,7 +179,7 @@ export function voicePrompt(kind, transcript) {
     "Your job:\n- " + what + "\n" +
     "- Understand quantities in any language (dos, two, dues, 2)\n" +
     "- If a word sounds like a valid item even if misspelled by speech recognition, include it\n\n" +
-    LANG_RULE + "\n\n" +
+    langRule() + "\n\n" +
     "Return ONLY valid JSON, no markdown, no explanation:\n" +
     "[{\"name\":\"item name\",\"qty\":\"quantity or empty string\"}]\n\n" +
     "If nothing relevant was detected return: []"
@@ -182,7 +198,7 @@ export function noteVoicePrompt(transcript) {
     "Think about what the person wants to remember, then:\n" +
     "- title: a short, specific title (2 to 7 words) that says what the note is about, like a task or a subject. No ending period.\n" +
     "- description: the full note, cleaned up: fix punctuation, capitalisation and obvious speech-recognition mistakes. Keep every detail (names, numbers, dates, places). Do not summarise or add anything. If the whole note fits in the title, use an empty string.\n" +
-    URGENT_RULE + LANG_RULE + "\n\n" + NOTE_JSON
+    URGENT_RULE + langRule() + "\n\n" + NOTE_JSON
   );
 }
 export function notePhotoPrompt() {

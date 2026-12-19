@@ -1,6 +1,7 @@
 // ─── BIRTHDAYS ───────────────────────────────────────────────────────────────
 // A birthday is an item with bday_day (1-31), bday_month (1-12) and an
 // optional bday_year. Everything below works on the local calendar day.
+import { spokenHint, appLang } from "./langs";
 
 const DAY = 86400000;
 const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -44,7 +45,7 @@ export function birthdayVoicePrompt(transcript) {
   const year = new Date().getFullYear();
   return (
     "You are a birthday-list assistant. Speech recognition captured: \"" + transcript + "\"\n\n" +
-    "Extract every person's birthday mentioned. People speak English, Spanish or Catalan, often mixed.\n" +
+    "Extract every person's birthday mentioned. " + spokenHint(appLang()) + "\n" +
     "Return ONLY a JSON array, no other text:\n" +
     '[{"name":"Dana","day":14,"month":3,"year":1990,"note":null}]\n\n' +
     "Rules:\n" +

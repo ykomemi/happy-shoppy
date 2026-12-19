@@ -1,6 +1,7 @@
 // Recipes in the app: talking to /api/recipe, Lola prompts for camera and voice, and small helpers.
 import { supabase } from "./supabase";
 import { normaliseRecipe, shoppingItem, parseIngredient } from "./recipeParse";
+import { langName } from "./langs";
 
 export const RECIPE_EMOJI = "🍳";
 
@@ -47,7 +48,7 @@ export const recipePhotoPrompt = () =>
   "This photo shows a recipe (a cookbook page, a magazine, a handwritten card or a screenshot). Transcribe it into structured form, " +
   "in the language it is written in. " + RULES + "\nReturn ONLY JSON, no markdown: " + SHAPE + '. If there is no recipe, return {"none":true}.';
 export const recipeVoicePrompt = (heard, lang) =>
-  `Someone dictated a recipe in a family app. Turn it into a clean, structured recipe in ${lang === "es" ? "Spanish" : lang === "ca" ? "Catalan" : "English"} ` +
+  `Someone dictated a recipe in a family app. Turn it into a clean, structured recipe in ${langName(lang)} ` +
   "(keep their quantities; fill obvious gaps like the order of steps, never invent ingredients). " + RULES +
   "\nReturn ONLY JSON, no markdown: " + SHAPE + `\n\nDictated: "${heard}"`;
 

@@ -1,6 +1,7 @@
 // Far-field voice: record the mic ourselves so we control gain and noise,
 // stop when the person stops talking, and send the audio to /api/transcribe.
 // The phone's built-in speech recognition is the fallback.
+import { langName, appLang } from "./langs";
 
 const TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
@@ -95,7 +96,7 @@ export function blobToBase64(blob) {
 export function transcribePrompt(kind, words = []) {
   const what = { shopping: "a shopping list", travel: "a packing and travel to-do list", notes: "a note", expenses: "an expense with an amount",
     birthdays: "a birthday with a name and a date", ideas: "an idea" }[kind] || "a list";
-  const base = `Someone dictating ${what} in a family list app. They may mix Spanish, Catalan and English.`;
+  const base = `Someone dictating ${what} in a family list app, usually in ${langName(appLang())}; they may mix in Spanish, Catalan or English.`;
   const vocab = [...new Set(words.filter(Boolean))].slice(0, 40).join(", ");
   return (vocab ? `${base} Words they often use: ${vocab}.` : base).slice(0, 780);
 }
