@@ -119,7 +119,18 @@
     "startLists": "Alle Listen",
     "startListsSub": "Die Übersicht deiner Listen",
     "startLast": "Letzte Liste",
-    "startLastSub": "Die Liste, die du zuletzt benutzt hast"
+    "startLastSub": "Die Liste, die du zuletzt benutzt hast",
+    "thumbs": "Vorschaubilder der Listen",
+    "thumbsIcons": "Symbole",
+    "thumbsPhotos": "Fotos",
+    "thumbsNote": {
+      "icons": "Die Karten unter Listen zeigen für jede Liste ein Symbol.",
+      "making": "Die Fotos werden erstellt. Beim ersten Mal dauert das bis zu einer Minute.",
+      "ready": "Die Karten unter Listen zeigen für jede Liste ein Foto.",
+      "setup": "Fotos sind auf dem Server noch nicht eingerichtet. Die Karten behalten vorerst ihre Symbole.",
+      "offline": "Beim ersten Mal brauchen die Fotos eine Verbindung. Bis dahin behalten die Karten ihre Symbole.",
+      "error": "Die Fotos konnten gerade nicht erstellt werden. Die Karten behalten ihre Symbole; versuch es später noch einmal."
+    }
   },
   "nav": {
     "list": "Liste",
