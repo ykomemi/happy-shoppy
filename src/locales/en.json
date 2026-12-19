@@ -119,7 +119,18 @@
     "startLists": "All lists",
     "startListsSub": "The list of your lists",
     "startLast": "Last list",
-    "startLastSub": "The list you used last"
+    "startLastSub": "The list you used last",
+    "thumbs": "List thumbnails",
+    "thumbsIcons": "Icons",
+    "thumbsPhotos": "Photos",
+    "thumbsNote": {
+      "icons": "The cards on Lists show an icon for each list.",
+      "making": "Making the photos. The first time takes up to a minute.",
+      "ready": "The cards on Lists show a photo for each list.",
+      "setup": "Photos aren't set up on the server yet. The cards keep their icons for now.",
+      "offline": "The photos need a connection the first time. The cards keep their icons until then.",
+      "error": "The photos couldn't be made right now. The cards keep their icons; try again later."
+    }
   },
   "nav": {
     "list": "List",

@@ -119,7 +119,18 @@
     "startLists": "Todas las listas",
     "startListsSub": "La lista de tus listas",
     "startLast": "Última lista",
-    "startLastSub": "La lista que usaste por última vez"
+    "startLastSub": "La lista que usaste por última vez",
+    "thumbs": "Miniaturas de las listas",
+    "thumbsIcons": "Iconos",
+    "thumbsPhotos": "Fotos",
+    "thumbsNote": {
+      "icons": "Las tarjetas de Listas muestran un icono para cada lista.",
+      "making": "Creando las fotos. La primera vez tarda hasta un minuto.",
+      "ready": "Las tarjetas de Listas muestran una foto para cada lista.",
+      "setup": "Las fotos aún no están configuradas en el servidor. Por ahora las tarjetas mantienen sus iconos.",
+      "offline": "Las fotos necesitan conexión la primera vez. Hasta entonces, las tarjetas mantienen sus iconos.",
+      "error": "Ahora no se han podido crear las fotos. Las tarjetas mantienen sus iconos; inténtalo más tarde."
+    }
   },
   "nav": {
     "list": "Lista",

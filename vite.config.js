@@ -38,6 +38,12 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//, /\.html$/],
         runtimeCaching: [
           {
+            // the Home cards' photos (Supabase Storage, another origin): kept for offline once seen
+            urlPattern: /\/storage\/v1\/object\/public\/thumbs\//i,
+            handler: 'CacheFirst',
+            options: { cacheName: 'card-photos', cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 } }
+          },
+          {
             urlPattern: /\/assets\/(rubik|noto-sans-arabic)-.*\.woff2$/i,
             handler: 'CacheFirst',
             options: { cacheName: 'script-fonts', expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 } }
