@@ -5,6 +5,9 @@ import { Intro } from './ui/Intro.jsx'
 import { THEMES, applyTheme } from './theme.js'
 import '@fontsource-variable/fredoka'
 import '@fontsource-variable/figtree'
+// Hebrew and Arabic letters: fallbacks after each theme's font; each alphabet's file loads only when used
+import '@fontsource-variable/rubik/wght.css'
+import '@fontsource-variable/noto-sans-arabic'
 import './i18n.js'
 
 // The animated intro (dots growing into the three bars) is kept but switched off:

@@ -6,7 +6,9 @@ import en from "./locales/en.json";
 import es from "./locales/es.json";
 import ca from "./locales/ca.json";
 import de from "./locales/de.json";
-import { setAppLang } from "./langs";
+import he from "./locales/he.json";
+import ar from "./locales/ar.json";
+import { setAppLang, isRtl, pickLang } from "./langs";
 
 const ASSISTANT = { who: "Lola", theWho: "la Lola", TheWho: "La Lola" };
 
@@ -19,9 +21,11 @@ i18n
       es: { translation: es },
       ca: { translation: ca },
       de: { translation: de },
+      he: { translation: he },
+      ar: { translation: ar },
     },
     fallbackLng: "en",
-    supportedLngs: ["en", "es", "ca", "de"],
+    supportedLngs: ["en", "es", "ca", "de", "he", "ar"],
     nonExplicitSupportedLngs: true,
     load: "languageOnly",
     detection: {
@@ -35,8 +39,15 @@ i18n
   });
 
 // Prompts built outside React read the app language from langs.js
-setAppLang(i18n.language);
-i18n.on("languageChanged", setAppLang);
+// <html lang dir> follow the language, so Hebrew and Arabic lay out right-to-left
+function applyLang(l) {
+  setAppLang(l);
+  if (typeof document === "undefined") return;
+  document.documentElement.lang = pickLang(l);
+  document.documentElement.dir = isRtl(l) ? "rtl" : "ltr";
+}
+applyLang(i18n.language);
+i18n.on("languageChanged", applyLang);
 
 // Called when the person picks their assistant. Mutates the same object i18next holds on to.
 export function setAssistantName(name) {

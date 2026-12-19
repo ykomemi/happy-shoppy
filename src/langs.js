@@ -5,6 +5,8 @@ export const LANGS = {
   es: { label: "Español", name: "Spanish (Spain)", speech: "es-ES" },
   ca: { label: "Català", name: "Catalan", speech: "ca-ES" },
   de: { label: "Deutsch", name: "German", speech: "de-DE" },
+  he: { label: "עברית", name: "Hebrew", speech: "he-IL" },
+  ar: { label: "العربية", name: "Arabic", speech: "ar-SA" },
 };
 export const LANG_CODES = Object.keys(LANGS);
 
@@ -26,3 +28,11 @@ export const spokenHint = (l) =>
 let current = "en";
 export const setAppLang = (l) => { current = pickLang(l); };
 export const appLang = () => current;
+
+// The locale for dates and numbers: Arabic keeps Western digits (1, 2, 3) so prices and amounts read the same
+export const intlLocale = (l) => (pickLang(l) === "ar" ? "ar-u-nu-latn" : pickLang(l));
+
+// Right-to-left languages, and the sign to multiply sideways movement by (swipes, sliders)
+export const RTL = ["he", "ar"];
+export const isRtl = (l) => RTL.includes(pickLang(l));
+export const rtlSign = () => (typeof document !== "undefined" && document.documentElement.dir === "rtl" ? -1 : 1);

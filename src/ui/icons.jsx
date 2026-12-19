@@ -141,13 +141,14 @@ export const Icon = {
       <path d="M13.8 7l3.2 3.2M4.5 19.5h15" />
     </svg>
   ),
+  // Back and Next point the other way in right-to-left languages
   Back: (p) => (
-    <svg {...base} strokeWidth={2.3} {...p}>
+    <svg {...base} strokeWidth={2.3} {...p} className={"rtl-flip " + (p.className || "")}>
       <path d="M15 5l-7 7 7 7" />
     </svg>
   ),
   Next: (p) => (
-    <svg {...base} strokeWidth={2.3} {...p}>
+    <svg {...base} strokeWidth={2.3} {...p} className={"rtl-flip " + (p.className || "")}>
       <path d="M9 5l7 7-7 7" />
     </svg>
   ),

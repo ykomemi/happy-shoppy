@@ -8,6 +8,7 @@
 import { supabase } from "./supabase";
 import { nextBirthday, isBirthday } from "./birthdays";
 import { loadPlaces, computeUpcoming, tagOf } from "./holidays";
+import { intlLocale } from "./langs";
 
 const PREF_KEY = "notify";
 const SIG_KEY = "notify:sig";
@@ -76,7 +77,7 @@ const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2,
 export async function buildReminders({ t, lang, kinds, now = new Date() }) {
   const out = [];
   const until = new Date(now.getTime() + 366 * DAY);
-  const fmtWd = new Intl.DateTimeFormat(lang, { weekday: "long" });
+  const fmtWd = new Intl.DateTimeFormat(intlLocale(lang), { weekday: "long" });
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
   if (kinds.birthdays) {

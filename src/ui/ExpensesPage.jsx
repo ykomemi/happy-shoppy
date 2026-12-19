@@ -9,6 +9,7 @@ import {
   CATEGORIES, categoryOf, fmtMoney, spentAt, monthKey, toNumber, guessCategory,
 } from "../expenses";
 import { useRates, sumIn, amountIn } from "../rates";
+import { rtlSign, intlLocale } from "../langs";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -37,7 +38,7 @@ function useDayLabel() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || "en";
   return useMemo(() => {
-    const long = new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long" });
+    const long = new Intl.DateTimeFormat(intlLocale(lang), { weekday: "long", day: "numeric", month: "long" });
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
     return (d) => {
       const today = new Date();
@@ -80,7 +81,7 @@ function MonthSummary({ items, currency, onStats, month, onMonth, first }) {
   const total = sum.total;
   const before = sumIn(inMonth(k - 1), currency).total;
   const count = inMonth(k).length;
-  const name = (() => { const s = new Intl.DateTimeFormat(i18n.language || "en", { month: "long", year: "numeric" }).format(keyDate(k)); return s.charAt(0).toUpperCase() + s.slice(1); })();
+  const name = (() => { const s = new Intl.DateTimeFormat(intlLocale(i18n.language || "en"), { month: "long", year: "numeric" }).format(keyDate(k)); return s.charAt(0).toUpperCase() + s.slice(1); })();
   const canBack = onMonth && first != null && k > first, canFwd = onMonth && k < nowKey;
   let vs = null;
   if (before > 0 && total > 0) {
@@ -224,7 +225,7 @@ export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack
   const found = filtering ? sumIn(sorted, currency) : null;
   const year = new Date().getFullYear();
   const dayName = (d) => (filtering && new Date(d).getFullYear() !== year)
-    ? new Intl.DateTimeFormat(i18n.language || "en", { day: "numeric", month: "long", year: "numeric" }).format(d) : dayLabel(d);
+    ? new Intl.DateTimeFormat(intlLocale(i18n.language || "en"), { day: "numeric", month: "long", year: "numeric" }).format(d) : dayLabel(d);
 
   return (
     <div className="page">
@@ -264,7 +265,7 @@ export function ExpensesPage({ activeList, onToggleScope, items, booting, onBack
           <FilterBar query={query} setQuery={setQuery} tag={tag} setTag={setTag} type={type} setType={setType} tags={tags} types={types} />
           {groups.length === 0 && (filtering
             ? <p className="month-empty">{t("expenses.noMatch")}</p>
-            : <p className="month-empty">{t("expenses.noneInMonth", { month: new Intl.DateTimeFormat(i18n.language || "en", { month: "long", year: "numeric" }).format(keyDate(month)) })}</p>)}
+            : <p className="month-empty">{t("expenses.noneInMonth", { month: new Intl.DateTimeFormat(intlLocale(i18n.language || "en"), { month: "long", year: "numeric" }).format(keyDate(month)) })}</p>)}
           {groups.map((g) => (
             <div key={g.d}>
               <div className="section-head">
@@ -328,13 +329,13 @@ export function ExpenseStats({ items, currency, onBack, onOpen }) {
   }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setOpen(null); }, [sel]);
   const converted = list.some((it) => (it.currency || "EUR") !== currency);
-  const lineDate = useMemo(() => new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "short" }), [lang]);
+  const lineDate = useMemo(() => new Intl.DateTimeFormat(intlLocale(lang), { weekday: "short", day: "numeric", month: "short" }), [lang]);
 
   const fmt = useMemo(() => {
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-    const short = new Intl.DateTimeFormat(lang, { month: "short" });
-    const long = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" });
-    const compact = new Intl.NumberFormat(lang, { style: "currency", currency, notation: "compact", maximumFractionDigits: 1 });
+    const short = new Intl.DateTimeFormat(intlLocale(lang), { month: "short" });
+    const long = new Intl.DateTimeFormat(intlLocale(lang), { month: "long", year: "numeric" });
+    const compact = new Intl.NumberFormat(intlLocale(lang), { style: "currency", currency, notation: "compact", maximumFractionDigits: 1 });
     return {
       short: (k) => cap(short.format(keyToDate(k)).replace(".", "")),
       long: (k) => cap(long.format(keyToDate(k))),
@@ -343,7 +344,7 @@ export function ExpenseStats({ items, currency, onBack, onOpen }) {
   }, [lang, currency]);
 
   const scroller = useRef();
-  useEffect(() => { const el = scroller.current; if (el) el.scrollLeft = el.scrollWidth; }, []);
+  useEffect(() => { const el = scroller.current; if (el) el.scrollLeft = el.scrollWidth * rtlSign(); }, []); // newest month in view (it's on the left in RTL)
 
   // Average of the months before the selected one, from the first month with a spending (up to 12 months)
   const avg = useMemo(() => {
@@ -479,7 +480,7 @@ export function ExpenseDetail({ item, onClose, onEdit, onDelete, onMove, scope }
   const { t, i18n } = useTranslation();
   const money = useMoney();
   const cat = categoryOf(item.category);
-  const when = new Intl.DateTimeFormat(i18n.language || "en", { weekday: "short", day: "numeric", month: "long", year: "numeric" }).format(spentAt(item));
+  const when = new Intl.DateTimeFormat(intlLocale(i18n.language || "en"), { weekday: "short", day: "numeric", month: "long", year: "numeric" }).format(spentAt(item));
   const rows = [
     [t("expenses.date"), when],
     [t("expenses.type"), typeLabel(t, item.expense_type) || t("expenses.typeNone")],
@@ -526,7 +527,7 @@ export function BulkDeleteSheet({ items, scope, currency, onClose, onConfirm }) 
   const lang = i18n.language || "en";
   const money = useMoney();
   const [pick, setPick] = useState(null); // { label, ids, total }
-  const monthName = (k) => { const s = new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(new Date(Math.floor(k / 12), k % 12, 1)); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const monthName = (k) => { const s = new Intl.DateTimeFormat(intlLocale(lang), { month: "long", year: "numeric" }).format(new Date(Math.floor(k / 12), k % 12, 1)); return s.charAt(0).toUpperCase() + s.slice(1); };
   const sum = (list) => sumIn(list, currency).total;
   const months = useMemo(() => {
     const by = new Map();
@@ -603,8 +604,8 @@ export function ImportSheet({ state, scope, onClose, onConfirm, onPickAgain, onP
   const { t, i18n } = useTranslation();
   const lang = i18n.language || "en";
   const money = useMoney();
-  const short = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short" });
-  const full = new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", year: "numeric" });
+  const short = new Intl.DateTimeFormat(intlLocale(lang), { day: "numeric", month: "short" });
+  const full = new Intl.DateTimeFormat(intlLocale(lang), { day: "numeric", month: "short", year: "numeric" });
   const rows = state.rows || [];
   const totals = rows.reduce((m, r) => { m[r.currency] = (m[r.currency] || 0) + r.amount; return m; }, {});
   const first = rows.length ? new Date(rows[rows.length - 1].spent_at) : null, last = rows.length ? new Date(rows[0].spent_at) : null;
@@ -756,7 +757,7 @@ export function ExpenseEditor({ draft, defaultCurrency, onClose, onSave, onDelet
   const { i18n } = useTranslation();
   const sym = useMemo(() => {
     try {
-      const parts = new Intl.NumberFormat(i18n.language || "en", { style: "currency", currency }).formatToParts(1);
+      const parts = new Intl.NumberFormat(intlLocale(i18n.language || "en"), { style: "currency", currency }).formatToParts(1);
       const ci = parts.findIndex((x) => x.type === "currency"), ii = parts.findIndex((x) => x.type === "integer");
       return { text: parts[ci].value, first: ci < ii };
     } catch { return { text: currency === "USD" ? "$" : "€", first: true }; }

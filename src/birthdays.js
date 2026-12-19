@@ -1,7 +1,7 @@
 // ─── BIRTHDAYS ───────────────────────────────────────────────────────────────
 // A birthday is an item with bday_day (1-31), bday_month (1-12) and an
 // optional bday_year. Everything below works on the local calendar day.
-import { spokenHint, appLang } from "./langs";
+import { spokenHint, appLang, intlLocale } from "./langs";
 
 const DAY = 86400000;
 const sod = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
@@ -36,7 +36,7 @@ export function sortUpcoming(items, now = new Date()) {
 
 export const monthNames = (lang) =>
   Array.from({ length: 12 }, (_, i) => {
-    const s = new Intl.DateTimeFormat(lang, { month: "long" }).format(new Date(2024, i, 1));
+    const s = new Intl.DateTimeFormat(intlLocale(lang), { month: "long" }).format(new Date(2024, i, 1));
     return s.charAt(0).toUpperCase() + s.slice(1);
   });
 

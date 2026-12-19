@@ -5,6 +5,7 @@ import { Swipeable } from "./ItemRow";
 import { Sheet } from "./Sheet";
 import { TopBar, MoreButton, SkeletonRows } from "./ListPage";
 import { sortUpcoming, nextBirthday, monthNames, daysInMonth } from "../birthdays";
+import { intlLocale } from "../langs";
 
 const initials = (name) =>
   (name || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -13,14 +14,14 @@ function useBdayText() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || "en";
   return useMemo(() => {
-    const short = new Intl.DateTimeFormat(lang, { weekday: "short", day: "numeric", month: "short" });
-    const long = new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long" });
+    const short = new Intl.DateTimeFormat(intlLocale(lang), { weekday: "short", day: "numeric", month: "short" });
+    const long = new Intl.DateTimeFormat(intlLocale(lang), { weekday: "long", day: "numeric", month: "long" });
     const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
     return {
       when: (days) => (days === 0 ? t("birthdays.today") : days === 1 ? t("birthdays.tomorrow") : t("birthdays.inDays", { count: days })),
       short: (d) => cap(short.format(d)),
       long: (d) => cap(long.format(d)),
-      month: (d) => cap(new Intl.DateTimeFormat(lang, { month: "long" }).format(d)),
+      month: (d) => cap(new Intl.DateTimeFormat(intlLocale(lang), { month: "long" }).format(d)),
     };
   }, [lang, t]);
 }

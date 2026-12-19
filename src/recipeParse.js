@@ -203,6 +203,10 @@ const UNITS = [
   // German
   "EL", "TL", "Essl[öo]ffel", "Teel[öo]ffel", "Msp", "Prisen?", "St[üu]ck", "Stk", "Bund", "Becher", "Dosen?", "Packungen?", "Pck",
   "P[äa]ckchen", "Tassen?", "Zehen?", "Scheiben?", "Handvoll", "Gl[äa]ser", "Glas", "Liter",
+  // Hebrew
+  "כפיות", "כפית", "כפות", "כף", "כוסות", "כוס", "גרם", "ק\"ג", "ק״ג", "מ\"ל", "מ״ל", "ליטר", "קורט", "שיני", "שן", "חבילות", "חבילה", "פחיות", "פחית", "פרוסות", "פרוסה",
+  // Arabic (two-word units first)
+  "ملاعق كبيرة", "ملعقة كبيرة", "ملاعق صغيرة", "ملعقة صغيرة", "ملاعق", "ملعقة", "أكواب", "كوب", "غرام", "كغ", "غ", "مل", "لتر", "رشة", "فصوص", "فص", "علب", "علبة", "شرائح", "شريحة",
 ];
 const UNIT_RE = new RegExp(`^(${UNITS.join("|")})\\.?(?=\\s|$)`, "i");
 // longest forms first: "1 1/2", "1½", "1/2", then "1,5" / "2"

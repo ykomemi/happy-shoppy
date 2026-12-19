@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Icon } from "./icons";
+import { rtlSign } from "../langs";
 
 const OPEN_X = -88;
 
@@ -19,7 +20,8 @@ export function Swipeable({ onTap, onDelete, deleteLabel, isNew, removing, class
   function move(e) {
     const s = st.current;
     if (!s) return;
-    const mx = e.clientX - s.x, my = e.clientY - s.y;
+    // dx is kept in reading direction: negative = towards the row's end (left in LTR, right in RTL)
+    const mx = (e.clientX - s.x) * rtlSign(), my = e.clientY - s.y;
     if (!s.axis) {
       if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
       s.axis = Math.abs(mx) > Math.abs(my) ? "x" : "y";
@@ -55,7 +57,7 @@ export function Swipeable({ onTap, onDelete, deleteLabel, isNew, removing, class
       <div
         ref={rowRef}
         className={"no-select " + className + (dragging ? " dragging" : "")}
-        style={{ transform: dx ? `translateX(${dx}px)` : undefined }}
+        style={{ transform: dx ? `translateX(${dx * rtlSign()}px)` : undefined }}
         role={role} aria-checked={ariaChecked} tabIndex={0}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onClick={click} onKeyDown={onKeyDown}

@@ -58,6 +58,10 @@ import { KINDS } from "./kinds";
 const FONT_UI = '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif';
 const FONT_DISPLAY = '"Fredoka Variable", "Fredoka", -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
 
+// Each theme's font has Latin letters only: Hebrew and Arabic fall through to these, right after it
+const SCRIPT_FONTS = '"Rubik Variable", "Noto Sans Arabic Variable"';
+const withScripts = (stack) => stack.replace(/,/, ", " + SCRIPT_FONTS + ",");
+
 export function applyTheme(T, kind) {
   const K = T.followsKind && kind ? KINDS[kind] : null;
   const accent = K ? K.color : T.accent;
@@ -75,7 +79,7 @@ export function applyTheme(T, kind) {
     "login-bg": loginBg,
     "on-accent": T.onAccent, tag: K ? K.soft : T.tag, "tag-ink": K ? K.text : T.tagInk, danger: T.danger,
     "bar-bg": T.bar || (T.dark ? "rgba(26,29,39,0.72)" : (T.followsKind ? "rgba(255,251,236,0.78)" : "rgba(255,255,255,0.72)")),
-    "font-ui": T.fontUi || FONT_UI, "font-display": T.fontDisplay || FONT_DISPLAY,
+    "font-ui": withScripts(T.fontUi || FONT_UI), "font-display": withScripts(T.fontDisplay || FONT_DISPLAY),
     "sheet-shadow": T.dark ? "0 -10px 40px rgba(0,0,0,0.6)" : "0 -10px 40px rgba(22,24,29,0.14)",
   };
   Object.entries(map).forEach(([k, v]) => r.setProperty("--" + k, v));

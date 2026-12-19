@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
+import { appLang } from "../langs";
 
 // The assistants' faces: drawn illustrations. Their expression follows the conversation:
 // they blink, the ring breathes while listening, and the mouth moves while they talk.
@@ -108,7 +109,9 @@ const FACES = {
 </>,
 };
 export const ASSISTANTS = { lola: "Lola", butler: "Arthur" }; // ids are fixed; names are what people see
-export const assistantName = (who) => ASSISTANTS[who] || ASSISTANTS.lola;
+// In Hebrew and Arabic the names are written in their own script
+const LOCAL_NAMES = { he: { lola: "לולה", butler: "ארתור" }, ar: { lola: "لولا", butler: "آرثر" } };
+export const assistantName = (who) => LOCAL_NAMES[appLang()]?.[who] || ASSISTANTS[who] || ASSISTANTS.lola;
 
 export function LolaAvatar({ size = 56, state = "idle", who = "lola" }) {
   return (

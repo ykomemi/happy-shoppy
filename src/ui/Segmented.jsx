@@ -1,4 +1,5 @@
-// iOS-style segmented control with a sliding thumb.
+// iOS-style segmented control with a sliding thumb (slides the other way in right-to-left).
+import { rtlSign } from "../langs";
 export function Segmented({ value, onChange, options }) {
   const idx = Math.max(0, options.findIndex((o) => o.value === value));
   const n = options.length;
@@ -6,7 +7,7 @@ export function Segmented({ value, onChange, options }) {
     <div className="segmented" role="group">
       <span
         className="thumb"
-        style={{ width: `calc((100% - 4px) / ${n})`, transform: `translateX(${idx * 100}%)` }}
+        style={{ width: `calc((100% - 4px) / ${n})`, transform: `translateX(${idx * 100 * rtlSign()}%)` }}
         aria-hidden
       />
       {options.map((o) => (

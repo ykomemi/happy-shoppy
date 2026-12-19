@@ -8,6 +8,7 @@ import { monthKey, monthTotals, averageBefore, fmtMoney } from "../expenses";
 import { useRates } from "../rates";
 import { sortUpcoming } from "../birthdays";
 import { daysFrom } from "../holidays";
+import { intlLocale } from "../langs";
 
 const DAY = 86400000;
 const AHEAD = 14; // "Coming up" looks two weeks ahead
@@ -71,12 +72,12 @@ export function OverviewPage({ scope, onToggleScope, summary, onOpen, onLists, o
   if (!KINDS[last]) last = null;
   const lastInfo = last ? kindInfo(last, summary[last], { t, lang, currency, hdays }) : null;
 
-  const dateLine = cap(new Intl.DateTimeFormat(lang, { weekday: "long", day: "numeric", month: "long" }).format(now));
+  const dateLine = cap(new Intl.DateTimeFormat(intlLocale(lang), { weekday: "long", day: "numeric", month: "long" }).format(now));
   const when = (e) => {
     const day = e.days === 0 ? t("overview.today") : e.days === 1 ? t("overview.tomorrow") : t("overview.inDays", { count: e.days });
-    return e.time ? day + ", " + new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit" }).format(e.time) : day;
+    return e.time ? day + ", " + new Intl.DateTimeFormat(intlLocale(lang), { hour: "numeric", minute: "2-digit" }).format(e.time) : day;
   };
-  const shortMonth = new Intl.DateTimeFormat(lang, { month: "short" });
+  const shortMonth = new Intl.DateTimeFormat(intlLocale(lang), { month: "short" });
   const fmt = (n) => fmtMoney(n, currency, lang);
 
   const diff = money.avg?.value ? Math.round(((money.total - money.avg.value) / money.avg.value) * 100) : null;

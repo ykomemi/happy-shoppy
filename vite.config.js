@@ -32,9 +32,16 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // Hebrew and Arabic fonts: not pre-downloaded for everyone; cached on first use (below)
+        globIgnores: ['**/rubik-*.woff2', '**/noto-sans-arabic-*.woff2'],
         importScripts: ['push-sw.js'],
         navigateFallbackDenylist: [/^\/api\//, /\.html$/],
         runtimeCaching: [
+          {
+            urlPattern: /\/assets\/(rubik|noto-sans-arabic)-.*\.woff2$/i,
+            handler: 'CacheFirst',
+            options: { cacheName: 'script-fonts', expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 } }
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'CacheFirst',
