@@ -945,7 +945,8 @@
     "pick": {
       "lola": "Herzlich und fröhlich",
       "butler": "Ein echter englischer Butler"
-    }
+    },
+    "yourTurn": "Du bist dran, sprich"
   },
   "recipes": {
     "findOnWeb": "Rezepte im Web finden",

@@ -945,7 +945,8 @@
     "pick": {
       "lola": "Cálida y alegre",
       "butler": "Un mayordomo inglés de los de antes"
-    }
+    },
+    "yourTurn": "Te toca, habla"
   },
   "recipes": {
     "findOnWeb": "Buscar recetas en la web",

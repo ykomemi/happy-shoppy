@@ -55,7 +55,12 @@ export default async function handler(req, res) {
         tool_choice: "auto",
         ...(withEffort ? { reasoning: { effort: REASONING } } : {}),
         audio: {
-          input: { turn_detection: { type: "semantic_vad" }, transcription: { model: "gpt-4o-mini-transcribe" } },
+          input: {
+            // a phone held near the mouth: filter the room (TV, kids) so it isn't taken for the user speaking
+            noise_reduction: { type: "near_field" },
+            turn_detection: { type: "semantic_vad", interrupt_response: true },
+            transcription: { model: "gpt-4o-mini-transcribe" },
+          },
           output: { voice: PERSONAS[persona].voice },
         },
       },

@@ -495,6 +495,7 @@ export default function App() {
   const aiName = assistantName(assistant);
   setAssistantName(aiName); // "Arthur is thinking…" when Arthur is the one picked
   const [lola, setLola] = useState(null); // null | { status, hearing, lines, muted }
+  const lolaLevel = useRef(0); // the mic's loudness, read by the meter without re-rendering the app
   async function talkToLola() {
     if (lola) return;
     if (!canTalk()) { showToast(t('lola.err.unsupported', { name: aiName })); return; }
@@ -516,11 +517,13 @@ export default function App() {
           if (status === "ended") {
             lolaRef.current = null; setLola(null);
             if (["idle", "time", "lost"].includes(detail)) showToast(t('lola.ended.' + detail, { name: aiName }));
+            else if (detail === "failed") showToast(t('lola.err.connect', { name: aiName }));
             return;
           }
           setLola((l) => l && { ...l, status, hearing: detail === "hearing" });
         },
         onLine: (line) => setLola((l) => l && { ...l, lines: [...l.lines, line].slice(-6) }),
+        onLevel: (v) => { lolaLevel.current = v; },
       });
       if (brief) try { localStorage.setItem("lola:briefDay", today); } catch { /* storage blocked */ }
     } catch (e) {
@@ -1548,7 +1551,7 @@ export default function App() {
       </main>
 
       {settings.lola && user && (lola
-        ? <LolaPanel {...lola} who={assistant} onMute={lolaMute} onEnd={() => lolaRef.current?.end()} raised={!!showComposer} low={!kind} />
+        ? <LolaPanel {...lola} who={assistant} levelRef={lolaLevel} onMute={lolaMute} onEnd={() => lolaRef.current?.end()} raised={!!showComposer} low={!kind} />
         : (page === "list" || page === "overview" || page === "stats") && !inputFocused &&
           <LolaButton onClick={talkToLola} who={assistant} raised={!!showComposer} low={!kind} />)}
 
