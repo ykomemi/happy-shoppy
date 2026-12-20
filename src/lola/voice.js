@@ -9,6 +9,12 @@ import { langName } from "../langs.js";
 
 export const MAX_SESSION_MS = 4 * 60 * 1000; // a conversation ends itself after 4 minutes
 const IDLE_MS = 45 * 1000;                     // or after 45 seconds of nobody talking
+export const CONNECT_MS = 15 * 1000;           // a call that hasn't connected by now won't
+export const BLIP_MS = 5 * 1000;               // a dropped connection gets this long to come back
+
+// One audio context, made inside the tap (phones only let a tap start sound): it measures the
+// mic for the level meter and plays the "your turn" chime.
+let tapCtx = null;
 
 export class VoiceError extends Error {
   constructor(code) { super(code); this.code = code; }
@@ -17,6 +23,7 @@ export class VoiceError extends Error {
 // Call this inside the tap that starts the conversation: phones only let a page play sound
 // that a tap unlocked. Without it the first words come out after the speaker wakes up.
 export function unlockSpeaker() {
+  try { tapCtx = tapCtx || new (window.AudioContext || window.webkitAudioContext)(); tapCtx.resume?.(); } catch { tapCtx = null; }
   const audio = document.createElement("audio");
   audio.autoplay = true;
   audio.setAttribute("playsinline", "");
@@ -28,9 +35,24 @@ export function canTalk() {
   return typeof window !== "undefined" && !!window.RTCPeerConnection && !!navigator.mediaDevices?.getUserMedia;
 }
 
+// "Your turn": two soft notes and a short buzz, the first time she hands over to you in a call
+export function turnCue() {
+  try { navigator.vibrate?.(30); } catch { /* no vibration */ }
+  const ctx = tapCtx; if (!ctx) return;
+  try {
+    const t0 = ctx.currentTime;
+    [[660, 0], [880, 0.11]].forEach(([f, at]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(0.07, t0 + at + 0.02); g.gain.linearRampToValueAtTime(0, t0 + at + 0.1);
+      o.connect(g).connect(ctx.destination); o.start(t0 + at); o.stop(t0 + at + 0.12);
+    });
+  } catch { /* no sound */ }
+}
+
 // onState("connecting" | "listening" | "thinking" | "speaking" | "ended", detail)
-// onLine({ who: "lola" | "you", text })
-export async function startLola({ lang, scope, persona = "lola", brief, actions, onState, onLine, audio = unlockSpeaker() }) {
+// onLine({ who: "lola" | "you", text }) · onLevel(0..1): how loud the mic is, for the meter
+export async function startLola({ lang, scope, persona = "lola", brief, actions, onState, onLine, onLevel, audio = unlockSpeaker() }) {
   onState("connecting");
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.access_token) throw new VoiceError("signin");
@@ -64,13 +86,36 @@ export async function startLola({ lang, scope, persona = "lola", brief, actions,
   pc.addTrack(mic.getAudioTracks()[0], mic);
   const dc = pc.createDataChannel("oai-events");
 
-  let ended = false, idleTimer = null, maxTimer = null;
-  let speaking = false, closing = false, closeTimer = null;
+  let ended = false, idleTimer = null, maxTimer = null, connectTimer = null, blipTimer = null;
+  let speaking = false, closing = false, closeTimer = null, cued = false, meterStop = null;
+
+  // the mic's loudness, ~15 times a second, so the screen can show it's hearing you
+  if (onLevel && tapCtx) {
+    try {
+      const an = tapCtx.createAnalyser(); an.fftSize = 512;
+      tapCtx.createMediaStreamSource(mic).connect(an);
+      const buf = new Uint8Array(an.fftSize); let raf = 0, last = 0;
+      const tick = (now) => {
+        raf = requestAnimationFrame(tick);
+        if (now - last < 66) return; last = now;
+        an.getByteTimeDomainData(buf);
+        let sum = 0; for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+        onLevel(Math.min(1, Math.sqrt(sum / buf.length) * 4));
+      };
+      raf = requestAnimationFrame(tick);
+      meterStop = () => { cancelAnimationFrame(raf); onLevel(0); };
+    } catch { meterStop = null; }
+  }
+  const yourTurn = () => {
+    onState("listening");
+    if (!cued) { cued = true; turnCue(); }
+  };
   const send = (ev) => { if (dc.readyState === "open") dc.send(JSON.stringify(ev)); };
   const end = (reason = "done") => {
     if (ended) return;
     ended = true;
-    clearTimeout(idleTimer); clearTimeout(maxTimer); clearTimeout(closeTimer);
+    clearTimeout(idleTimer); clearTimeout(maxTimer); clearTimeout(closeTimer); clearTimeout(connectTimer); clearTimeout(blipTimer);
+    meterStop?.();
     try { dc.close(); } catch { /* already closed */ }
     try { pc.close(); } catch { /* already closed */ }
     mic.getTracks().forEach((t) => t.stop());
@@ -111,7 +156,7 @@ export async function startLola({ lang, scope, persona = "lola", brief, actions,
   async function onResponseDone(r) {
     const output = r?.output || [];
     const calls = output.filter((o) => o.type === "function_call" && !handled.has(o.call_id));
-    if (!calls.length) { if (closing) finish(closing); else { onState("listening"); idle(); } return; }
+    if (!calls.length) { if (closing) finish(closing); else if (!speaking) { yourTurn(); idle(); } return; }
     onState("thinking");
     let hangUp = false;
     for (const c of calls) {
@@ -143,7 +188,7 @@ export async function startLola({ lang, scope, persona = "lola", brief, actions,
         break;
       case "output_audio_buffer.stopped":
         speaking = false;
-        if (closing) finish(closing); else { onState("listening"); idle(); }
+        if (closing) finish(closing); else { yourTurn(); idle(); }
         break;
       case "conversation.item.input_audio_transcription.completed": if (ev.transcript?.trim()) onLine({ who: "you", text: ev.transcript.trim() }); break;
       case "response.output_audio_transcript.done":
@@ -153,8 +198,17 @@ export async function startLola({ lang, scope, persona = "lola", brief, actions,
       default: break;
     }
   };
-  dc.onopen = () => { dcOpen = true; greet(); };
-  pc.onconnectionstatechange = () => { if (["failed", "closed", "disconnected"].includes(pc.connectionState)) end("lost"); };
+  dc.onopen = () => { dcOpen = true; clearTimeout(connectTimer); greet(); };
+  // "disconnected" is often a blip (Wi-Fi to mobile data, a weak signal) that heals by itself:
+  // give it a few seconds. "failed" won't come back.
+  pc.onconnectionstatechange = () => {
+    const s = pc.connectionState;
+    if (s === "connected") { clearTimeout(blipTimer); blipTimer = null; return; }
+    if (s === "failed" || s === "closed") { end(opened ? "lost" : "failed"); return; }
+    if (s === "disconnected" && !blipTimer) blipTimer = setTimeout(() => { if (pc.connectionState !== "connected") end("lost"); }, window.__lolaBlipMs || BLIP_MS);
+  };
+  // never sit on "Connecting…": if the line isn't up in time, say so
+  connectTimer = setTimeout(() => { if (!dcOpen) end("failed"); }, window.__lolaConnectMs || CONNECT_MS);
 
   try {
     await pc.setLocalDescription(await pc.createOffer());

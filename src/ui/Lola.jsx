@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Icon } from "./icons";
 import { appLang } from "../langs";
+import { useRef, useEffect } from "react";
 
 // The assistants' faces: drawn illustrations. Their expression follows the conversation:
 // they blink, the ring breathes while listening, and the mouth moves while they talk.
@@ -134,20 +135,39 @@ export function LolaButton({ onClick, raised, low, who = "lola" }) {
 
 // While talking: a small card above the button. Not a sheet, so the list stays in view and
 // you can watch the changes land.
-export function LolaPanel({ status, hearing, lines, muted, onMute, onEnd, raised, low, who = "lola" }) {
+// Five little bars that move with your voice while it's your turn: proof she can hear you.
+// Reads the level from a ref on every frame, so the rest of the app doesn't re-render.
+function MicMeter({ levelRef, active }) {
+  const el = useRef(null);
+  useEffect(() => {
+    if (!active) return;
+    let raf = 0;
+    const tick = () => { raf = requestAnimationFrame(tick); el.current?.style.setProperty("--lv", String(levelRef?.current || 0)); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [active, levelRef]);
+  return <span ref={el} className={"lola-meter" + (active ? " on" : "")} aria-hidden>{[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ "--i": i }} />)}</span>;
+}
+
+export function LolaPanel({ status, hearing, lines, muted, onMute, onEnd, raised, low, who = "lola", levelRef }) {
   const { t } = useTranslation();
+  const yourTurn = status === "listening" && !muted;
   const face = status === "speaking" ? "speaking" : status === "thinking" || status === "connecting" ? "thinking" : "listening";
   const label = status === "connecting" ? t("lola.connecting") : status === "thinking" ? t("lola.thinking")
-    : status === "speaking" ? t("lola.speaking") : hearing ? t("lola.hearing") : t("lola.listening");
+    : status === "speaking" ? t("lola.speaking") : hearing ? t("lola.hearing") : t("lola.yourTurn");
   const lola = [...lines].reverse().find((l) => l.who === "lola");
   const you = [...lines].reverse().find((l) => l.who === "you");
   return (
-    <div className={"lola-panel" + (raised ? " raised" : "") + (low ? " low" : "")} role="dialog" aria-label={assistantName(who)} data-testid="lola-panel">
+    <div className={"lola-panel" + (raised ? " raised" : "") + (low ? " low" : "") + (yourTurn ? " your-turn" : "") + " is-" + status} role="dialog" aria-label={assistantName(who)} data-testid="lola-panel">
       <div className="lola-head">
         <LolaAvatar size={44} state={face} who={who} />
         <div className="lola-who">
           <strong>{assistantName(who)}</strong>
-          <span className="lola-status" aria-live="polite">{muted ? t("lola.muted") : label}</span>
+          <span className="lola-status" aria-live="polite" data-testid="lola-status">
+            {status === "connecting" && <span className="lola-spin" aria-hidden />}
+            {muted ? t("lola.muted") : label}
+            <MicMeter levelRef={levelRef} active={yourTurn} />
+          </span>
         </div>
         <button type="button" className={"lola-btn" + (muted ? " on" : "")} onClick={onMute} aria-pressed={muted}
           aria-label={muted ? t("lola.unmute") : t("lola.mute")}>

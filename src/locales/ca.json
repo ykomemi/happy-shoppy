@@ -945,7 +945,8 @@
     "pick": {
       "lola": "Càlida i alegre",
       "butler": "Un majordom anglès de debò"
-    }
+    },
+    "yourTurn": "Et toca, parla"
   },
   "recipes": {
     "findOnWeb": "Cercar receptes al web",

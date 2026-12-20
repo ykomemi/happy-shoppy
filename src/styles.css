@@ -1518,3 +1518,16 @@ html.soft-tiles .kind-tile svg { stroke-width: 2.1; }
 /* Home cards with photos (Settings → Appearance → List thumbnails → Photos) */
 .kind-tile.has-photo { background: var(--k-soft); overflow: hidden; box-shadow: none; }
 .kind-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* The call: whose turn it is, at a glance */
+.lola-status { display: inline-flex; align-items: center; gap: 8px; }
+.lola-panel.your-turn .lola-status { color: var(--accent-text); font-weight: 700; font-size: 14.5px; }
+.lola-panel.your-turn .lola-btn:not(.end):not(.on) { box-shadow: 0 0 0 2px var(--accent); animation: lolaTurn 1.6s ease-in-out infinite; }
+@keyframes lolaTurn { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent); } }
+.lola-meter { display: none; align-items: center; gap: 2px; height: 14px; }
+.lola-meter.on { display: inline-flex; }
+.lola-meter i { width: 3px; border-radius: 2px; background: var(--accent); height: 4px;
+  height: calc(4px + 10px * min(1, var(--lv, 0) * (1.6 - .25 * var(--i)))); transition: height .07s linear; }
+.lola-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--hairline); border-top-color: var(--accent); animation: lolaSpin .8s linear infinite; }
+@keyframes lolaSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lola-panel.your-turn .lola-btn, .lola-spin { animation: none; } }

@@ -89,8 +89,9 @@ export function lolaInstructions({ persona = "lola", lang = "en", scope = "famil
   return [
     // first and explicit: everything below, the tool results and the item names are in other languages
     `LANGUAGE: Always speak ${L}. These instructions, tool results and system notes are in English, and list items or names may be in ` +
-      `other languages: none of that changes the language you speak. Switch only when the user speaks to you in another language; ` +
-      `then answer in theirs until they switch again.`,
+      `other languages: none of that changes the language you speak. Switch only when the user clearly speaks whole sentences to you ` +
+      `in another language, or asks you to; then answer in theirs until they switch again. A single foreign word, a product or place name, ` +
+      `an accent, background voices or unclear audio never count. When unsure, stay in ${L}.`,
     "",
     p.character,
     firstName ? `The user's first name is ${firstName}.` : "",
